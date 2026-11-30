@@ -9,6 +9,7 @@ from core.db import TaskLog, TaskRunModel, engine
 from core.task_runtime import (
     AttemptOutcome,
     AttemptResult,
+    LocalPostSuccessError,
     NonRetryableRegisterError,
     RegisterTaskStore,
     SkipCurrentAttemptRequested,
@@ -63,6 +64,11 @@ class RegisterTaskRequest(BaseModel):
     executor_type: str = "protocol"
     captcha_solver: str = "yescaptcha"
     extra: dict = Field(default_factory=dict)
+
+
+class SimulateRegistrationRequest(BaseModel):
+    platform_id: str
+    scenario: str
 
 
 class TaskLogBatchDeleteRequest(BaseModel):
@@ -342,6 +348,20 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
     if not is_platform_enabled(prepared.platform):
         raise HTTPException(400, f"{prepared.platform} 平台已下线，不再支持注册")
 
+    if prepared.platform == "muse":
+        from platforms.muse.registration_engine import validate_profile
+        from core.plugin_catalog import list_catalog
+
+        entry = next((item for item in list_catalog() if item["id"] == "muse"), {})
+        if "register" not in entry.get("effective_capabilities", []):
+            raise HTTPException(400, "Muse 注册能力当前不可用")
+        if prepared.executor_type not in ("headed", "headless"):
+            raise HTTPException(400, "Muse 当前支持浏览器执行，协议执行层待接入")
+        try:
+            validate_profile(prepared.extra)
+        except NonRetryableRegisterError as exc:
+            raise HTTPException(400, str(exc)) from None
+
     mail_provider = prepared.extra.get("mail_provider") or config_store.get(
         "mail_provider", ""
     )
@@ -349,6 +369,16 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
         prepared.extra["luckmail_project_code"] = LUCKMAIL_PROJECT_CODES.get(
             prepared.platform, prepared.platform
         )
+
+    specified_email = str(prepared.email or "").strip()
+    if prepared.platform == "muse" and specified_email:
+        from core.base_mailbox import mailbox_provider_supports_fixed_address
+
+        if not mailbox_provider_supports_fixed_address(mail_provider):
+            raise HTTPException(
+                400,
+                "当前邮箱服务不支持指定已有地址，请留空由任务自动分配，未创建新邮箱",
+            )
 
     return prepared
 
@@ -435,6 +465,60 @@ def _auto_upload_integrations(task_id: str, account):
     threading.Thread(target=_run, daemon=True).start()
 
 
+
+
+
+
+def _log_task_exit_probe(task_id: str, prepared: dict) -> None:
+    """Record the task-start request through the snapshot exit. Never log the connection."""
+    if not prepared.get("use_shifter"):
+        return
+    safe = prepared.get("safe") or {}
+    proxy_loc = " / ".join(
+        part for part in (
+            safe.get("proxy_country") or safe.get("proxy_country_name"),
+            safe.get("proxy_region"),
+            safe.get("proxy_city"),
+        )
+        if part
+    ) or "未知地区"
+    direct_loc = " / ".join(
+        part for part in (
+            safe.get("direct_country") or safe.get("direct_country_name"),
+            safe.get("direct_region"),
+            safe.get("direct_city"),
+        )
+        if part
+    ) or "未知地区"
+    proxy_ip = safe.get("proxy_ip") or "未知"
+    direct_ip = safe.get("direct_ip") or "未知"
+    _log(
+        task_id,
+        "任务经快照中的 Shifter 出口请求测试端点，观测到 "
+        + f"{proxy_ip}，{proxy_loc}；直连对照 {direct_ip}，{direct_loc}",
+    )
+    if safe.get("exit_confirmed"):
+        _log(task_id, "两边 IP 不同，可确认为 Shifter 出口（以当次直连对照为准，不能只看地区）")
+    else:
+        _log(task_id, "无法确认为 Shifter 出口：出口与当次直连对照相同或对照未完成")
+
+
+def _apply_task_exit_snapshot(task_id: str) -> dict:
+    """Read the saved task exit at the start of this run and persist a safe snapshot."""
+    from core import shifter as _shifter
+
+    prepared = _shifter.prepare_task_exit()
+    _task_store.update_meta(task_id, {"registration_task_exit": prepared["safe"]})
+    _persist_task_snapshot(task_id)
+    _log(
+        task_id,
+        "任务出口快照："
+        + _shifter.task_exit_label(prepared["provider"])
+        + "（本次运行中途更改不影响）",
+    )
+    return prepared
+
+
 def _run_register(task_id: str, req: RegisterTaskRequest):
     from core.registry import get
     from core.base_platform import RegisterConfig
@@ -464,20 +548,43 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
             remaining -= chunk
 
     try:
-        PlatformCls = get(req.platform)
-
-        # 预先计算 merged_extra，所有线程共享只读副本，避免每线程重复调用 config_store
-        from core.config_store import config_store as _cs
-        _base_extra = _cs.get_all().copy()
-        _base_extra.update(
-            {k: v for k, v in req.extra.items() if v is not None and v != ""}
-        )
-
         # 批量预取代理（无固定代理时），减少每线程单独查 DB
         from core.proxy_pool import proxy_pool as _proxy_pool
+        from core import shifter as _shifter
+
+        prepared_exit = _apply_task_exit_snapshot(task_id)
+        _use_shifter_exit = bool(prepared_exit["use_shifter"])
+        _shifter_base_proxy_url = prepared_exit.get("proxy_url")
+        _shifter_proxy_url = _shifter_base_proxy_url
+        _attempt_sid_lock = threading.Lock()
+        _used_attempt_sids: set[str] = set()
+        _last_observed_exit_ip = str((prepared_exit.get("safe") or {}).get("proxy_ip") or "") or None
+        if prepared_exit["provider"] == _shifter.PROVIDER_SHIFTER and not prepared_exit["ok"]:
+            reason = str(prepared_exit["safe"].get("reason") or "Shifter 任务出口不可用")
+            _log(task_id, f"[FAIL] Shifter 任务出口不可用，任务失败：{reason}")
+            _task_store.finish(
+                task_id,
+                status="failed",
+                success=success,
+                registered=0,
+                skipped=skipped,
+                errors=errors,
+                error=reason,
+            )
+            _persist_task_snapshot(task_id)
+            _task_store.cleanup()
+            return
+        if _use_shifter_exit and req.proxy:
+            _log(task_id, "已忽略任务表单中的代理覆盖，仍使用 Shifter 出口")
+        if _use_shifter_exit:
+            _log(task_id, "已确认 Shifter 出口可用；本次运行使用 Shifter 连接，不计入手动代理池")
+            _log_task_exit_probe(task_id, prepared_exit)
+        else:
+            _log(task_id, "任务出口为手动代理，沿用现有已启用代理池")
+
         _prefetched_proxies: list[str] = []
         _prefetch_lock = threading.Lock()
-        if not req.proxy and req.count > 1:
+        if not _use_shifter_exit and not req.proxy and req.count > 1:
             with Session(engine) as _s:
                 from core.db import ProxyModel
                 from sqlmodel import select as _sel
@@ -487,6 +594,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                 _prefetched_proxies = [p.url for p in _active if p.url]
 
         def _get_proxy() -> Optional[str]:
+            if _use_shifter_exit:
+                return _shifter_proxy_url
             if req.proxy:
                 return req.proxy
             if _prefetched_proxies:
@@ -495,6 +604,15 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                         import random
                         return random.choice(_prefetched_proxies)
             return _proxy_pool.get_next()
+
+        PlatformCls = get(req.platform)
+
+        # 预先计算 merged_extra，所有线程共享只读副本，避免每线程重复调用 config_store
+        from core.config_store import config_store as _cs
+        _base_extra = _cs.get_all().copy()
+        _base_extra.update(
+            {k: v for k, v in req.extra.items() if v is not None and v != ""}
+        )
 
         def _build_mailbox(proxy: Optional[str]):
             return create_mailbox(
@@ -524,6 +642,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
             result = _do_one_round(i, 1, total_rounds)
             dead_end_rounds = 1 if _is_dead_end(result) else 0
             for round_no in range(2, total_rounds + 1):
+                if req.platform == "muse" and not result.retryable:
+                    break
                 if result.outcome != AttemptOutcome.FAILED:
                     break
                 if control.is_stop_requested():
@@ -552,14 +672,20 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     result.email,
                     "failed",
                     error=result.message,
+                    detail={
+                        "task_id": task_id,
+                        "stage": (result.detail or {}).get("stage") or "",
+                        "official_result": (result.detail or {}).get("official_result") or "",
+                    },
                 )
             return result
 
         def _do_one_round(i: int, round_no: int, rounds: int):
-            nonlocal next_start_time
+            nonlocal next_start_time, _last_observed_exit_ip
             _proxy = None
             current_email = req.email or ""
             attempt_id: int | None = None
+            _platform = None
             round_suffix = f"（第 {round_no}/{rounds} 轮）" if rounds > 1 else ""
             try:
                 control.checkpoint()
@@ -583,6 +709,39 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                         next_start_time = time.time() + req.register_delay_seconds
                 control.checkpoint(attempt_id=attempt_id)
 
+                if _use_shifter_exit:
+                    if not _shifter_base_proxy_url:
+                        raise NonRetryableRegisterError("Shifter 基础连接快照缺失，未回退直连")
+                    with _attempt_sid_lock:
+                        used = set(_used_attempt_sids)
+                        last_ip = _last_observed_exit_ip
+                    derived = _shifter.prepare_attempt_exit(
+                        _shifter_base_proxy_url,
+                        last_observed_ip=last_ip,
+                        used_sids=used,
+                        probe=True,
+                    )
+                    with _attempt_sid_lock:
+                        _used_attempt_sids.update(derived.get("used_sids") or [])
+                        if derived.get("sid"):
+                            _used_attempt_sids.add(derived["sid"])
+                    if not derived.get("ok") or not derived.get("proxy_url"):
+                        reason = str(derived.get("reason") or "派生 Shifter 会话失败")
+                        raise NonRetryableRegisterError(
+                            f"{reason}，未回退直连，未中途更换会话继续"
+                        )
+                    _proxy = derived["proxy_url"]
+                    with _attempt_sid_lock:
+                        if derived.get("ip"):
+                            _last_observed_exit_ip = derived["ip"]
+                    safe = derived.get("safe") or {}
+                    if safe.get("reason") == "未确认换新" or derived.get("reason") == "未确认换新":
+                        _log(task_id, "本轮派生出口与上次已观测 IP 相同，未确认换新")
+                    elif safe.get("reallocated"):
+                        _log(task_id, "本轮已有界重新分配会话并完成出口探测")
+                    else:
+                        _log(task_id, "本轮已派生独立 Shifter 会话并完成出口探测")
+
                 merged_extra = _base_extra
 
                 _config = RegisterConfig(
@@ -603,12 +762,19 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                 _persist_task_snapshot(task_id)
                 _log(task_id, f"开始注册第 {i + 1}/{req.count} 个账号{round_suffix}")
                 if _proxy:
-                    _log(task_id, f"使用代理: {_proxy}")
+                    if _use_shifter_exit:
+                        _log(task_id, "使用 Shifter 出口")
+                    else:
+                        _log(task_id, f"使用代理: {_proxy}")
                 account = _platform.register(
                     email=req.email or None,
                     password=req.password,
                 )
-                current_email = account.email or current_email
+                current_email = (
+                    account.email
+                    or getattr(_platform, "_last_attempt_email", "")
+                    or current_email
+                )
                 # 手机号注册且没绑上邮箱时，account.email 存的是号码，没有域名可校验
                 if (
                     str(merged_extra.get("mail_provider", "")).strip() == "cfworker"
@@ -654,11 +820,36 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                                 "luckmail_base_url",
                                 merged_extra.get("luckmail_base_url"),
                             )
-                saved_account = save_account(account)
-                if _proxy:
+                try:
+                    saved_account = save_account(account)
+                except Exception as exc:
+                    fail_msg = f"官网流程已完成，但本地保存失败：{exc}"
+                    if _use_shifter_exit:
+                        fail_msg = _shifter.redact_text(
+                            fail_msg,
+                            _shifter.get_api_token(),
+                            proxy_url=_proxy or _shifter_base_proxy_url or "",
+                        )
+                    _log(task_id, f"[FAIL] {fail_msg}")
+                    official = getattr(getattr(account, "status", None), "value", "") or ""
+                    return AttemptResult.failed(
+                        fail_msg,
+                        retryable=False,
+                        email=current_email,
+                        result_code="local_persist_failed",
+                        detail={
+                            "task_id": task_id,
+                            "stage": "account_persist",
+                            "official_result": official,
+                        },
+                    )
+                if _proxy and not _use_shifter_exit:
                     _proxy_pool.report_success(_proxy)
                 _log(task_id, f"[OK] 注册成功: {account.email}")
-                _save_task_log(req.platform, account.email, "success")
+                _save_task_log(req.platform, account.email, "success", detail={
+                    "task_id": task_id,
+                    "account_status": account.status.value,
+                })
                 _auto_upload_integrations(task_id, saved_account or account)
                 cashier_url = (account.extra or {}).get("cashier_url", "")
                 if cashier_url:
@@ -667,25 +858,81 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     _persist_task_snapshot(task_id)
                 return AttemptResult.success()
             except SkipCurrentAttemptRequested as e:
+                current_email = getattr(_platform, "_last_attempt_email", "") or current_email
                 _log(task_id, f"[SKIP] 已跳过当前账号: {e}")
                 _save_task_log(
                     req.platform,
                     current_email,
                     "skipped",
                     error=str(e),
+                    detail={"task_id": task_id, "stage": getattr(_platform, "_last_failure_stage", "") or ""},
                 )
                 return AttemptResult.skipped(str(e))
             except StopTaskRequested as e:
+                current_email = getattr(_platform, "_last_attempt_email", "") or current_email
                 _log(task_id, f"[STOP] {e}")
+                _save_task_log(
+                    req.platform,
+                    current_email,
+                    "stopped",
+                    error=str(e),
+                    detail={"task_id": task_id, "stage": getattr(_platform, "_last_failure_stage", "") or ""},
+                )
                 return AttemptResult.stopped(str(e))
-            except Exception as e:
-                if _proxy:
-                    _proxy_pool.report_fail(_proxy)
-                _log(task_id, f"[FAIL] 注册失败{round_suffix}: {e}")
+            except LocalPostSuccessError as e:
+                recovered = getattr(e, "account", None)
+                current_email = (
+                    getattr(recovered, "email", "")
+                    or getattr(_platform, "_last_attempt_email", "")
+                    or current_email
+                )
+                fail_msg = str(e)
+                if _use_shifter_exit:
+                    fail_msg = _shifter.redact_text(
+                        fail_msg,
+                        _shifter.get_api_token(),
+                        proxy_url=_proxy or _shifter_base_proxy_url or "",
+                    )
+                if recovered is not None:
+                    try:
+                        save_account(recovered)
+                    except Exception as persist_exc:
+                        _log(task_id, f"[FAIL] 可恢复结果再次保存失败：{type(persist_exc).__name__}")
+                official = ""
+                if recovered is not None:
+                    official = getattr(getattr(recovered, "status", None), "value", "") or ""
+                _log(task_id, f"[FAIL] {fail_msg}")
                 return AttemptResult.failed(
-                    str(e),
+                    fail_msg,
+                    retryable=False,
+                    email=current_email,
+                    result_code="local_post_success",
+                    detail={
+                        "task_id": task_id,
+                        "stage": getattr(e, "stage", "") or "local_post_success",
+                        "official_result": official or "waitlisted",
+                    },
+                )
+            except Exception as e:
+                current_email = getattr(_platform, "_last_attempt_email", "") or current_email
+                fail_msg = str(e)
+                if _use_shifter_exit:
+                    fail_msg = _shifter.redact_text(
+                        fail_msg,
+                        _shifter.get_api_token(),
+                        proxy_url=_proxy or _shifter_base_proxy_url or "",
+                    )
+                if _proxy and not _use_shifter_exit:
+                    _proxy_pool.report_fail(_proxy)
+                _log(task_id, f"[FAIL] 注册失败{round_suffix}: {fail_msg}")
+                return AttemptResult.failed(
+                    fail_msg,
                     retryable=not isinstance(e, NonRetryableRegisterError),
                     email=current_email,
+                    detail={
+                        "task_id": task_id,
+                        "stage": getattr(_platform, "_last_failure_stage", "") or "",
+                    },
                 )
             finally:
                 control.finish_attempt(attempt_id)
@@ -1156,6 +1403,316 @@ def create_bind_2fa_task(req: Bind2faTaskRequest, background_tasks: BackgroundTa
         _log(task_id, f"忽略不存在的账号: {missing_ids}")
     background_tasks.add_task(_run_bind_2fa, task_id, account_ids, req)
     return {"task_id": task_id, "total": len(account_ids), "missing_ids": missing_ids}
+
+
+
+def _save_simulation_history(
+    *,
+    task_id: str,
+    platform_id: str,
+    status: str,
+    error: str = "",
+    detail: dict | None = None,
+) -> None:
+    """同步写入历史明细，并把 task_id 放进 detail_json，无需改表。"""
+    with Session(engine) as s:
+        log = TaskLog(
+            platform=platform_id,
+            email="",
+            status=status,
+            error=error,
+            detail_json=json.dumps(detail or {}, ensure_ascii=False),
+        )
+        s.add(log)
+        s.commit()
+
+
+def _build_simulation_context(
+    task_id: str,
+    platform_id: str,
+    scenario: str,
+    *,
+    task_exit: str = "manual",
+    proxy: Optional[str] = None,
+):
+    from core.simulation import SimulationContext
+
+    control = _task_store.control_for(task_id)
+
+    def _set_progress(current: int, total: int) -> None:
+        safe_total = max(int(total), 0)
+        safe_current = max(0, int(current))
+        _task_store.set_progress(task_id, f"{safe_current}/{safe_total}")
+        _persist_task_snapshot(task_id)
+
+    return SimulationContext(
+        task_id=task_id,
+        platform_id=platform_id,
+        scenario=scenario,
+        log=lambda message: _log(task_id, message),
+        set_progress=_set_progress,
+        checkpoint=lambda: control.checkpoint(),
+        task_exit=task_exit,
+        proxy=proxy,
+    )
+
+
+def _run_simulation(task_id: str, platform_id: str, scenario: str) -> None:
+    """执行一次模拟任务。不进入 _run_register，不保存正式账号，不触发自动上传。"""
+    from core.plugin_catalog import get_capability_entrypoint
+    from core.simulation import SIMULATE_REGISTRATION_CAPABILITY, SIMULATION_MODE
+    from core.task_runtime import AttemptOutcome, AttemptResult
+
+    from core import shifter as _shifter
+
+    control = _task_store.control_for(task_id)
+    _task_store.mark_running(task_id)
+    _persist_task_snapshot(task_id)
+
+    result = None
+    unexpected = False
+    try:
+        prepared_exit = _apply_task_exit_snapshot(task_id)
+        if prepared_exit["provider"] == _shifter.PROVIDER_SHIFTER and not prepared_exit["ok"]:
+            reason = str(prepared_exit["safe"].get("reason") or "Shifter 任务出口不可用")
+            _log(task_id, f"[FAIL] Shifter 任务出口不可用，任务失败：{reason}")
+            _task_store.finish(
+                task_id,
+                status="failed",
+                success=0,
+                registered=0,
+                skipped=0,
+                errors=[reason],
+                error=reason,
+            )
+            _persist_task_snapshot(task_id)
+            _save_simulation_history(
+                task_id=task_id,
+                platform_id=platform_id,
+                status="failed",
+                error=reason,
+                detail={"task_id": task_id, "mode": SIMULATION_MODE, "scenario": scenario},
+            )
+            return
+        if prepared_exit["use_shifter"]:
+            _log(task_id, "已确认 Shifter 出口可用；本次模拟注册使用 Shifter 连接，不计入手动代理池")
+            _log_task_exit_probe(task_id, prepared_exit)
+        else:
+            _log(task_id, "任务出口为手动代理；本次模拟不改走 Shifter")
+
+        runner = get_capability_entrypoint(platform_id, SIMULATE_REGISTRATION_CAPABILITY)
+        if runner is None:
+            raise RuntimeError("模拟入口不可用")
+        context = _build_simulation_context(
+            task_id,
+            platform_id,
+            scenario,
+            task_exit=prepared_exit["provider"],
+            proxy=prepared_exit.get("proxy_url") if prepared_exit["use_shifter"] else None,
+        )
+        result = runner(context, scenario=scenario)
+        if not isinstance(result, AttemptResult):
+            raise RuntimeError("模拟入口未返回 AttemptResult")
+    except StopTaskRequested as exc:
+        _log(task_id, f"[STOP] {exc}")
+        _task_store.finish(
+            task_id,
+            status="stopped",
+            success=0,
+            registered=0,
+            skipped=0,
+            errors=[],
+            error=str(exc),
+        )
+        _task_store.update_meta(
+            task_id,
+            {"mode": SIMULATION_MODE, "scenario": scenario, "result_code": "stopped"},
+        )
+        _persist_task_snapshot(task_id)
+        return
+    except Exception as exc:
+        # 不要在这里再读配置存储（例如 get_api_token）：出口准备若因配置不可读失败，
+        # 第二次读取会再次抛错并逃逸，任务会停在 running。
+        unexpected = True
+        reason = _shifter.redact_text(str(exc))
+        result = AttemptResult.failed(
+            f"模拟执行异常: {reason}",
+            retryable=False,
+            result_code="unexpected_error",
+            detail={"exception_type": type(exc).__name__},
+        )
+        _log(task_id, f"[FAIL] {result.message}")
+        _task_store.finish(
+            task_id,
+            status="failed",
+            success=0,
+            registered=0,
+            skipped=0,
+            errors=[result.message],
+            error=result.message,
+        )
+        _persist_task_snapshot(task_id)
+        try:
+            _save_simulation_history(
+                task_id=task_id,
+                platform_id=platform_id,
+                status="failed",
+                error=result.message,
+                detail={
+                    "task_id": task_id,
+                    "mode": SIMULATION_MODE,
+                    "scenario": scenario,
+                    "result_code": "unexpected_error",
+                },
+            )
+        except Exception:
+            pass
+        return
+
+    if result is None:
+        result = AttemptResult.failed(
+            "模拟未返回结果",
+            retryable=False,
+            result_code="unexpected_error",
+        )
+        unexpected = True
+
+    result_code = result.result_code or (
+        "ok" if result.outcome == AttemptOutcome.SUCCESS else "unexpected_error"
+    )
+    meta_patch = {
+        "mode": SIMULATION_MODE,
+        "scenario": scenario,
+        "result_code": result_code,
+    }
+    if result.http_status is not None:
+        meta_patch["http_status"] = result.http_status
+    if result.detail:
+        meta_patch["detail"] = dict(result.detail)
+    _task_store.update_meta(task_id, meta_patch)
+
+    history_detail = {
+        "task_id": task_id,
+        "mode": SIMULATION_MODE,
+        "scenario": scenario,
+        "result_code": result_code,
+    }
+    if result.http_status is not None:
+        history_detail["http_status"] = result.http_status
+
+    if result.outcome == AttemptOutcome.SUCCESS:
+        _task_store.finish(
+            task_id,
+            status="done",
+            success=1,
+            registered=1,
+            skipped=0,
+            errors=[],
+        )
+        _persist_task_snapshot(task_id)
+        _save_simulation_history(
+            task_id=task_id,
+            platform_id=platform_id,
+            status="success",
+            detail=history_detail,
+        )
+        return
+
+    errors = [result.message] if result.message else ["模拟失败"]
+    # 预期失败保持终态 done；意外异常单独标记为 failed。
+    final_status = "failed" if unexpected or result_code == "unexpected_error" else "done"
+    _task_store.finish(
+        task_id,
+        status=final_status,
+        success=0,
+        registered=1,
+        skipped=0,
+        errors=errors,
+        error=result.message,
+    )
+    _persist_task_snapshot(task_id)
+    _save_simulation_history(
+        task_id=task_id,
+        platform_id=platform_id,
+        status="failed",
+        error=result.message,
+        detail=history_detail,
+    )
+
+
+def enqueue_simulate_registration_task(
+    platform_id: str,
+    scenario: str,
+    *,
+    background_tasks: BackgroundTasks | None = None,
+) -> str:
+    from core.plugin_catalog import get_capability_entrypoint, get_entry
+    from core.simulation import (
+        SIMULATE_REGISTRATION_CAPABILITY,
+        SIMULATION_MODE,
+        SIMULATION_SCENARIOS,
+    )
+
+    normalized_id = str(platform_id or "").strip().lower()
+    normalized_scenario = str(scenario or "").strip()
+    if normalized_scenario not in SIMULATION_SCENARIOS:
+        raise HTTPException(400, f"不支持的模拟场景: {scenario}")
+
+    entry = get_entry(normalized_id)
+    if entry is None:
+        raise HTTPException(400, f"平台 '{platform_id}' 不存在")
+
+    runner = get_capability_entrypoint(normalized_id, SIMULATE_REGISTRATION_CAPABILITY)
+    if runner is None:
+        if entry.status == "placeholder":
+            reason = f"平台 '{entry.display_name}' 为占位，不可提交模拟任务"
+        elif entry.status == "disabled":
+            reason = f"平台 '{entry.display_name}' 已禁用，不可提交模拟任务"
+        elif not entry.compatible or not entry.load_ok:
+            reason = entry.diagnostic or "插件不可执行，无法提交模拟任务"
+        else:
+            reason = "模拟能力未启用或入口不可用"
+        raise HTTPException(400, reason)
+
+    task_id = f"task_{int(time.time() * 1000)}"
+    _task_store.create(
+        task_id,
+        platform=normalized_id,
+        total=1,
+        source=SIMULATION_MODE,
+        meta={
+            "mode": SIMULATION_MODE,
+            "scenario": normalized_scenario,
+            "kind": "simulate_registration",
+        },
+    )
+    _persist_task_snapshot(task_id)
+    if background_tasks is None:
+        thread = threading.Thread(
+            target=_run_simulation,
+            args=(task_id, normalized_id, normalized_scenario),
+            daemon=True,
+        )
+        thread.start()
+    else:
+        background_tasks.add_task(
+            _run_simulation, task_id, normalized_id, normalized_scenario
+        )
+    return task_id
+
+
+@router.post("/simulate-registration")
+def create_simulate_registration_task(
+    req: SimulateRegistrationRequest,
+    background_tasks: BackgroundTasks,
+):
+    """独立于旧注册入口。先校验场景和有效模拟能力，再创建任务。"""
+    task_id = enqueue_simulate_registration_task(
+        req.platform_id,
+        req.scenario,
+        background_tasks=background_tasks,
+    )
+    return {"task_id": task_id}
 
 
 @router.post("/register")

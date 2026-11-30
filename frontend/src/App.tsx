@@ -24,6 +24,8 @@ import TaskHistory from '@/pages/TaskHistory'
 import RunningTasks from '@/pages/RunningTasks'
 import Payments from '@/pages/Payments'
 import Login from '@/pages/Login'
+import MusePlatformPage from '@/pages/MusePlatformPage'
+import PlatformPlaceholderPage from '@/pages/PlatformPlaceholderPage'
 import { applyThemeVars, darkTheme, lightTheme } from './theme'
 import { apiFetch, clearToken, getToken } from '@/lib/utils'
 
@@ -63,7 +65,11 @@ function AppContent() {
     (localStorage.getItem('theme') as 'dark' | 'light') || 'dark'
   )
   const [collapsed, setCollapsed] = useState(false)
-  const [platforms, setPlatforms] = useState<{ key: string; label: string }[]>([])
+  const [platforms, setPlatforms] = useState<{
+    key: string
+    label: string
+    effectiveCapabilities: string[]
+  }[]>([])
   const [hasPassword, setHasPassword] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
@@ -79,7 +85,11 @@ function AppContent() {
 
   useEffect(() => {
     apiFetch('/platforms')
-      .then(d => setPlatforms((d || []).map((p: any) => ({ key: p.name, label: p.display_name }))))
+      .then(d => setPlatforms((d || []).map((p: any) => ({
+        key: p.name || p.id,
+        label: p.display_name,
+        effectiveCapabilities: Array.isArray(p.effective_capabilities) ? p.effective_capabilities : [],
+      }))))
       .catch(() => {})
   }, [])
 
@@ -91,6 +101,7 @@ function AppContent() {
     if (path === '/') return ['/']
     if (path.startsWith('/accounts')) return [path]
     if (path === '/icloud') return ['/icloud']
+    if (path.startsWith('/platforms/')) return [path]
     if (path === '/history') return ['/history']
     if (path === '/proxies') return ['/proxies']
     if (path === '/settings') return ['/settings']
@@ -119,11 +130,18 @@ function AppContent() {
       key: '/accounts',
       icon: <UserOutlined />,
       label: '平台管理',
-      children: platforms.map(p => ({
-        // iCloud 有主号 + 隐私邮箱的专属控制台，不走通用账号列表。
-        key: p.key === 'icloud' ? '/icloud' : `/accounts/${p.key}`,
-        label: p.label,
-      })),
+      children: [
+        ...platforms
+          .filter((p) => p.effectiveCapabilities.includes('register'))
+          .map((p) => ({
+            // iCloud 有主号 + 隐私邮箱的专属控制台，不走通用账号列表。
+            key: p.key === 'icloud' ? '/icloud' : `/accounts/${p.key}`,
+            label: p.label,
+          })),
+        { key: '/platforms/muse', label: 'Muse 注册' },
+        { key: '/platforms/claude', label: 'Claude' },
+        { key: '/platforms/grok', label: 'Grok' },
+      ],
     },
     {
       key: '/history',
@@ -232,6 +250,9 @@ function AppContent() {
             <Route path="/accounts/:platform" element={<Accounts />} />
             <Route path="/register" element={<RegisterTaskPage />} />
             <Route path="/icloud" element={<ICloudPage />} />
+            <Route path="/platforms/muse" element={<MusePlatformPage />} />
+            <Route path="/platforms/claude" element={<PlatformPlaceholderPage platformId="claude" />} />
+            <Route path="/platforms/grok" element={<PlatformPlaceholderPage platformId="grok" />} />
             <Route path="/running-tasks" element={<RunningTasks />} />
             <Route path="/payments" element={<Payments />} />
             <Route path="/history" element={<TaskHistory />} />

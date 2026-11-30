@@ -219,8 +219,10 @@ const TAB_ITEMS = [
       },
       {
         title: 'TempMail.lol',
-        desc: '自动生成邮箱，无需配置，需要代理访问（CN IP 被封）',
-        fields: [],
+        desc: '使用 TempMail.lol 账号的 API Key 创建邮箱',
+        fields: [
+          { key: 'tempmail_lol_api_key', label: 'API Key', secret: true },
+        ],
       },
       {
         title: 'DuckMail',

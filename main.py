@@ -64,9 +64,12 @@ async def lifespan(app: FastAPI):
     _print_runtime_info()
     init_db()
     load_all()
+    from core.plugin_catalog import load_catalog, list_catalog
+    diagnostics = load_catalog()
     print("[OK] 数据库初始化完成")
-    from core.registry import list_platforms
-    print(f"[OK] 已加载平台: {[p['name'] for p in list_platforms()]}")
+    print(f"[OK] 已加载平台: {[p['name'] for p in list_catalog()]}")
+    for message in diagnostics:
+        print(f"[WARN] 插件目录: {message}")
     from core.scheduler import scheduler
     scheduler.start()
     from services.solver_manager import start_async
@@ -151,6 +154,10 @@ if os.path.isdir(_static_dir):
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def spa_fallback(full_path: str):
+        # 未注册的 /api/* 不能退回 index.html，否则前端会把 HTML 当成 JSON 解析。
+        path = str(full_path or "").lstrip("/")
+        if path == "api" or path.startswith("api/"):
+            return JSONResponse({"detail": "接口不存在"}, status_code=404)
         return FileResponse(os.path.join(_static_dir, "index.html"))
 
 

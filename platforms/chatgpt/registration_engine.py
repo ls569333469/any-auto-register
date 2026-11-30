@@ -249,6 +249,7 @@ class ChatGPTRegistrationEngine:
             sms_callback=sms_callback if sms_callback is not None else self._build_sms_callback(),
             env_overrides=self._env_overrides(),
             on_password=self._on_password,
+            otp_log=self.log if self.register_flow == REGISTER_FLOW_EMAIL else None,
             # 不开 2FA 就一个钩子都不挂：挂上会顺带关掉 callback 前那次 Codex 抢跑
             on_session_ready=self._on_session_ready if self.bind_2fa else None,
         )
@@ -258,14 +259,9 @@ class ChatGPTRegistrationEngine:
     # ── 协议层注入点 ──
 
     def _on_password(self, email: str, password: str) -> None:
-        """密码在 OpenAI 侧一生效就记下来。
-
-        协议层是在 ``POST user/register`` 成功后立刻回调的，此时账号已经在
-        OpenAI 那边建好了。后续任何一步失败（最常见的是 OTP 超时），这行日志
-        就是这个号唯一的线索 —— 没有它，号既登不进去也找不回来。
-        """
+        """记住平台确认的密码，供后续流程使用。"""
         self.password = password
-        self.log(f"密码已在 OpenAI 侧生效: {email} / {password}")
+        self.log("注册密码已提交并获平台确认")
 
     def _on_session_ready(self, flow: AuthFlow, access_token: str) -> None:
         """session 一到手就绑 2FA（Codex 授权之前）。

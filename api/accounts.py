@@ -343,6 +343,14 @@ def _do_check(account_id: int):
                          password=acc.password, user_id=acc.user_id,
                          region=acc.region, token=acc.token,
                          extra=json.loads(acc.extra_json or "{}"))
+            if not getattr(plugin, "supports_validity_check", True):
+                with Session(engine) as s:
+                    a = s.get(AccountModel, account_id)
+                    if a:
+                        a.updated_at = datetime.now(timezone.utc)
+                        s.add(a)
+                        s.commit()
+                return
             valid = plugin.check_valid(obj)
             with Session(engine) as s:
                 a = s.get(AccountModel, account_id)

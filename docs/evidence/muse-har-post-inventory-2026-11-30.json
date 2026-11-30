@@ -1,0 +1,1955 @@
+{
+  "purpose": "只读 HAR 结构取证；不包含请求字段值、响应凭证、查询参数值或 Cookie",
+  "files": [
+    {
+      "file": "muse.ai.har",
+      "bytes": 5367566,
+      "sha256": "a96db0b7682d52994f4743027a0cc7e43950c29926241627f62925a580fbc653",
+      "entries": 96,
+      "business_posts": [
+        {
+          "entry_index_zero_based": 0,
+          "host": "auth.meta.com",
+          "path": "/hatch/session/bootstrap/",
+          "status": 302,
+          "request_mime": "application/x-www-form-urlencoded",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "form_field_names": [
+            "frl_access_token"
+          ]
+        },
+        {
+          "entry_index_zero_based": 76,
+          "host": "muse.ai",
+          "path": "/api/auth/check",
+          "status": 403,
+          "request_mime": "",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "form_field_names": [],
+          "response_schema": {
+            "type": "string",
+            "reason": "string",
+            "status": "number"
+          }
+        }
+      ],
+      "other_post_groups": [
+        {
+          "host": "muse.ai",
+          "path": "/_vercel/speed-insights/vitals",
+          "count": 2
+        },
+        {
+          "host": "muse.ai",
+          "path": "/api/falco",
+          "count": 8
+        },
+        {
+          "host": "muse.ai",
+          "path": "/api/marketing/x-marketing/pixel/context",
+          "count": 1
+        },
+        {
+          "host": "muse.ai",
+          "path": "/b285ce8087e921d8/view",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "muse3.ai.har",
+      "bytes": 18519504,
+      "sha256": "cdc550b80117c36e8388144e2aa1db5538d1b5bedacc17dca355592182e2a837",
+      "entries": 246,
+      "business_posts": [
+        {
+          "entry_index_zero_based": 81,
+          "host": "muse.ai",
+          "path": "/api/auth/native/restart",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {},
+          "response_schema": {
+            "csrf_token": "string",
+            "flow_state": "string",
+            "tos": {
+              "clause": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "text": "string"
+                  },
+                  {
+                    "text": "string",
+                    "token": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "documents": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "label": "string",
+                          "url": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "body": "string",
+                    "body_runs": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "text": "string"
+                        },
+                        {
+                          "text": "string",
+                          "style": "string"
+                        }
+                      ]
+                    },
+                    "variants": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "is_f3": "boolean",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "is_f3": "boolean",
+                          "source_app": "string",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "content_version": "string"
+            },
+            "saved_accounts_available": "boolean",
+            "saved_accounts": {
+              "type": "array",
+              "item_schemas": []
+            },
+            "password_encryption": {
+              "key_id": "number",
+              "public_key": "string"
+            }
+          }
+        },
+        {
+          "entry_index_zero_based": 101,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 119,
+          "host": "muse.ai",
+          "path": "/api/auth/native/send-otp",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "contact_point": "string",
+            "region": "string"
+          },
+          "response_schema": {
+            "registration_state": "string",
+            "password_login_available": "boolean",
+            "flow": "string",
+            "has_muse_account": "boolean"
+          }
+        },
+        {
+          "entry_index_zero_based": 120,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 123,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "is_checked": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                },
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 155,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "is_checked": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 193,
+          "host": "muse.ai",
+          "path": "/api/auth/native/confirm-otp",
+          "status": 200,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "otp_code": "string",
+            "remember_device": "boolean",
+            "supports_muse_link_transparency": "boolean",
+            "security_key_related_origins": "boolean"
+          },
+          "response_schema": {
+            "registration_state": "string",
+            "requires_name": "boolean",
+            "masked_contact": "string",
+            "tos": {
+              "clause": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "text": "string"
+                  },
+                  {
+                    "text": "string",
+                    "token": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "documents": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "label": "string",
+                          "url": "string"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "content_version": "string"
+            }
+          }
+        },
+        {
+          "entry_index_zero_based": 194,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 196,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 198,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 203,
+          "host": "muse.ai",
+          "path": "/api/auth/native/register-completion",
+          "status": 403,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "date_of_birth": "string",
+            "first_name": "string",
+            "last_name": "string",
+            "tos_content_version": "string",
+            "remember_device": "boolean"
+          },
+          "response_schema": {
+            "type": "string",
+            "title": "string",
+            "detail": "string",
+            "status": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 204,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                },
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 205,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "exception_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 206,
+          "host": "muse.ai",
+          "path": "/api/auth/native/restart",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "resume": "boolean"
+          },
+          "response_schema": {
+            "csrf_token": "string",
+            "flow_state": "string",
+            "tos": {
+              "clause": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "text": "string"
+                  },
+                  {
+                    "text": "string",
+                    "token": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "documents": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "label": "string",
+                          "url": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "body": "string",
+                    "body_runs": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "text": "string"
+                        },
+                        {
+                          "text": "string",
+                          "style": "string"
+                        }
+                      ]
+                    },
+                    "variants": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "is_f3": "boolean",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "is_f3": "boolean",
+                          "source_app": "string",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "content_version": "string"
+            },
+            "saved_accounts_available": "boolean",
+            "saved_accounts": {
+              "type": "array",
+              "item_schemas": []
+            },
+            "password_encryption": {
+              "key_id": "number",
+              "public_key": "string"
+            }
+          }
+        },
+        {
+          "entry_index_zero_based": 224,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 228,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 238,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        }
+      ],
+      "other_post_groups": [
+        {
+          "host": "ad.doubleclick.net",
+          "path": "/activity",
+          "count": 3
+        },
+        {
+          "host": "alb.reddit.com",
+          "path": "/rp",
+          "count": 1
+        },
+        {
+          "host": "analytics-ipv6.tiktokw.us",
+          "path": "/ipv6/enrich_ipv6",
+          "count": 1
+        },
+        {
+          "host": "analytics.tiktok.com",
+          "path": "/api/v2/pixel",
+          "count": 4
+        },
+        {
+          "host": "analytics.tiktok.com",
+          "path": "/api/v2/pixel/act",
+          "count": 1
+        },
+        {
+          "host": "muse.ai",
+          "path": "/_vercel/speed-insights/vitals",
+          "count": 3
+        },
+        {
+          "host": "muse.ai",
+          "path": "/api/falco",
+          "count": 16
+        },
+        {
+          "host": "muse.ai",
+          "path": "/api/marketing/x-marketing/pixel/context",
+          "count": 1
+        },
+        {
+          "host": "muse.ai",
+          "path": "/b285ce8087e921d8/view",
+          "count": 1
+        },
+        {
+          "host": "tr.snapchat.com",
+          "path": "/p",
+          "count": 1
+        },
+        {
+          "host": "www.google.com",
+          "path": "/ccm/collect",
+          "count": 5
+        },
+        {
+          "host": "www.google.com",
+          "path": "/rmkt/collect/18401545244/",
+          "count": 1
+        },
+        {
+          "host": "www.google.com",
+          "path": "/rmkt/collect/721340463/",
+          "count": 1
+        },
+        {
+          "host": "x-marketing.fbthirdpartypixel.com",
+          "path": "/tr/collect/",
+          "count": 9
+        }
+      ]
+    },
+    {
+      "file": "muse4.ai.har",
+      "bytes": 20113810,
+      "sha256": "0f7dce8b41e9afbea3d522c6a5736df5c3f9b1e568ca30a7316c431d49a076f2",
+      "entries": 275,
+      "business_posts": [
+        {
+          "entry_index_zero_based": 80,
+          "host": "muse.ai",
+          "path": "/api/auth/native/restart",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {},
+          "response_schema": {
+            "csrf_token": "string",
+            "flow_state": "string",
+            "tos": {
+              "clause": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "text": "string"
+                  },
+                  {
+                    "text": "string",
+                    "token": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "documents": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "label": "string",
+                          "url": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "body": "string",
+                    "body_runs": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "text": "string"
+                        },
+                        {
+                          "text": "string",
+                          "style": "string"
+                        }
+                      ]
+                    },
+                    "variants": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "is_f3": "boolean",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "is_f3": "boolean",
+                          "source_app": "string",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "content_version": "string"
+            },
+            "saved_accounts_available": "boolean",
+            "saved_accounts": {
+              "type": "array",
+              "item_schemas": []
+            },
+            "password_encryption": {
+              "key_id": "number",
+              "public_key": "string"
+            }
+          }
+        },
+        {
+          "entry_index_zero_based": 99,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 196,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 199,
+          "host": "muse.ai",
+          "path": "/api/auth/native/send-otp",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "contact_point": "string",
+            "region": "string"
+          },
+          "response_schema": {
+            "registration_state": "string",
+            "password_login_available": "boolean",
+            "flow": "string",
+            "has_muse_account": "boolean"
+          }
+        },
+        {
+          "entry_index_zero_based": 200,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 203,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "is_checked": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                },
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 205,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "is_checked": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 223,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 231,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 232,
+          "host": "muse.ai",
+          "path": "/api/auth/native/send-otp",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "contact_point": "string",
+            "region": "string"
+          },
+          "response_schema": {
+            "registration_state": "string",
+            "password_login_available": "boolean",
+            "flow": "string",
+            "has_muse_account": "boolean"
+          }
+        },
+        {
+          "entry_index_zero_based": 233,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 234,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "is_checked": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                },
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 236,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "is_checked": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 237,
+          "host": "muse.ai",
+          "path": "/api/auth/native/confirm-otp",
+          "status": 200,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "otp_code": "string",
+            "remember_device": "boolean",
+            "supports_muse_link_transparency": "boolean",
+            "security_key_related_origins": "boolean"
+          },
+          "response_schema": {
+            "registration_state": "string",
+            "requires_name": "boolean",
+            "masked_contact": "string",
+            "tos": {
+              "clause": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "text": "string"
+                  },
+                  {
+                    "text": "string",
+                    "token": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "documents": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "label": "string",
+                          "url": "string"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "content_version": "string"
+            }
+          }
+        },
+        {
+          "entry_index_zero_based": 238,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 239,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string",
+                    "flow_source": "string"
+                  },
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 241,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 243,
+          "host": "muse.ai",
+          "path": "/api/auth/native/register-completion",
+          "status": 403,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-caa-reg-entry-point",
+            "x-hatch-csrf-token",
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "date_of_birth": "string",
+            "first_name": "string",
+            "last_name": "string",
+            "tos_content_version": "string",
+            "remember_device": "boolean"
+          },
+          "response_schema": {
+            "type": "string",
+            "title": "string",
+            "detail": "string",
+            "status": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 244,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                },
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "contact_point_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 245,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "state": "string",
+                  "event_category": "string",
+                  "event_step": "string",
+                  "event_flow": "string",
+                  "entry_point": "string",
+                  "exception_type": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        },
+        {
+          "entry_index_zero_based": 247,
+          "host": "muse.ai",
+          "path": "/api/auth/native/restart",
+          "status": 201,
+          "request_mime": "application/json",
+          "hatch_header_names": [
+            "x-hatch-waterfall-id"
+          ],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "resume": "boolean"
+          },
+          "response_schema": {
+            "csrf_token": "string",
+            "flow_state": "string",
+            "tos": {
+              "clause": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "text": "string"
+                  },
+                  {
+                    "text": "string",
+                    "token": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "type": "array",
+                "item_schemas": [
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "documents": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "label": "string",
+                          "url": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "token": "string",
+                    "kind": "string",
+                    "title": "string",
+                    "body": "string",
+                    "body_runs": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "text": "string"
+                        },
+                        {
+                          "text": "string",
+                          "style": "string"
+                        }
+                      ]
+                    },
+                    "variants": {
+                      "type": "array",
+                      "item_schemas": [
+                        {
+                          "is_f3": "boolean",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "is_f3": "boolean",
+                          "source_app": "string",
+                          "title": "string",
+                          "body": "string",
+                          "body_runs": {
+                            "type": "array",
+                            "item_schemas": [
+                              {
+                                "text": "string"
+                              },
+                              {
+                                "text": "string",
+                                "style": "string"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "content_version": "string"
+            },
+            "saved_accounts_available": "boolean",
+            "saved_accounts": {
+              "type": "array",
+              "item_schemas": []
+            },
+            "password_encryption": {
+              "key_id": "number",
+              "public_key": "string"
+            }
+          }
+        },
+        {
+          "entry_index_zero_based": 264,
+          "host": "muse.ai",
+          "path": "/api/auth/caa-events",
+          "status": 202,
+          "request_mime": "application/json",
+          "hatch_header_names": [],
+          "cookie_header_present": false,
+          "set_cookie_header_present": false,
+          "request_schema": {
+            "events": {
+              "type": "array",
+              "item_schemas": [
+                {
+                  "table": "string",
+                  "event_name": "string",
+                  "event_category": "string",
+                  "event_flow": "string",
+                  "event_step": "string",
+                  "extra_client_data": {
+                    "is_native": "string"
+                  },
+                  "waterfall_id": "string",
+                  "client_time_ms": "number"
+                }
+              ]
+            }
+          },
+          "response_schema": {
+            "accepted": "number"
+          }
+        }
+      ],
+      "other_post_groups": [
+        {
+          "host": "ad.doubleclick.net",
+          "path": "/activity",
+          "count": 3
+        },
+        {
+          "host": "alb.reddit.com",
+          "path": "/rp",
+          "count": 1
+        },
+        {
+          "host": "analytics-ipv6.tiktokw.us",
+          "path": "/ipv6/enrich_ipv6",
+          "count": 1
+        },
+        {
+          "host": "analytics.tiktok.com",
+          "path": "/api/v2/pixel",
+          "count": 4
+        },
+        {
+          "host": "analytics.tiktok.com",
+          "path": "/api/v2/pixel/act",
+          "count": 1
+        },
+        {
+          "host": "muse.ai",
+          "path": "/_vercel/speed-insights/vitals",
+          "count": 1
+        },
+        {
+          "host": "muse.ai",
+          "path": "/api/falco",
+          "count": 13
+        },
+        {
+          "host": "muse.ai",
+          "path": "/api/marketing/x-marketing/pixel/context",
+          "count": 1
+        },
+        {
+          "host": "muse.ai",
+          "path": "/b285ce8087e921d8/view",
+          "count": 1
+        },
+        {
+          "host": "tr.snapchat.com",
+          "path": "/p",
+          "count": 1
+        },
+        {
+          "host": "www.google.com",
+          "path": "/ccm/collect",
+          "count": 5
+        },
+        {
+          "host": "www.google.com",
+          "path": "/rmkt/collect/18401545244/",
+          "count": 1
+        },
+        {
+          "host": "www.google.com",
+          "path": "/rmkt/collect/721340463/",
+          "count": 1
+        },
+        {
+          "host": "x-marketing.fbthirdpartypixel.com",
+          "path": "/tr/collect/",
+          "count": 9
+        }
+      ]
+    }
+  ]
+}

@@ -103,6 +103,10 @@ class Scheduler:
                     token=acc.token,
                     extra=json.loads(acc.extra_json or "{}"),
                 )
+                if not getattr(plugin, "supports_validity_check", True):
+                    results.setdefault("unsupported", 0)
+                    results["unsupported"] += 1
+                    continue
                 valid = plugin.check_valid(account_obj)
                 with Session(engine) as s:
                     a = s.get(AccountModel, acc.id)

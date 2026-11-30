@@ -54,6 +54,7 @@ import {
 const { Text } = Typography
 
 const STATUS_COLORS: Record<string, string> = {
+  waitlisted: 'processing',
   registered: 'default',
   trial: 'success',
   subscribed: 'success',
@@ -1279,7 +1280,7 @@ export default function Accounts() {
       dataIndex: 'status',
       key: 'status',
       width: 110,
-      render: (status: string) => <Tag color={STATUS_COLORS[status] || 'default'}>{status}</Tag>,
+      render: (status: string) => <Tag color={STATUS_COLORS[status] || 'default'}>{status === 'waitlisted' ? '已加入等候名单' : status}</Tag>,
     },
   ]
 

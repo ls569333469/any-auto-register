@@ -49,7 +49,7 @@ import { apiFetch } from '@/lib/utils'
 
 const { Text } = Typography
 
-export default function RegisterTaskPage() {
+export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { initialPlatform?: string }) {
   const [form] = Form.useForm()
   const [task, setTask] = useState<any>(null)
   const [polling, setPolling] = useState(false)
@@ -69,7 +69,7 @@ export default function RegisterTaskPage() {
 
   useEffect(() => {
     apiFetch('/config').then((cfg) => {
-      const currentPlatform = form.getFieldValue('platform') || 'chatgpt'
+      const currentPlatform = form.getFieldValue('platform') || initialPlatform
       const configMailProvider = String(cfg.mail_provider || 'luckmail')
       const usesMailImport = isMailImportProvider(configMailProvider)
       form.setFieldsValue({
@@ -139,6 +139,10 @@ export default function RegisterTaskPage() {
     const values = await form.validateFields()
     const effectiveMailProvider = resolveEffectiveMailProvider(values.mail_provider, values.mail_import_source)
     const registerExtra = {
+      muse_first_name: values.muse_first_name,
+      muse_last_name: values.muse_last_name,
+      muse_birthdate: values.muse_birthdate,
+      muse_accept_terms: values.muse_accept_terms,
       mail_provider: effectiveMailProvider,
       // 微软号池里 OAuth 号和 MailAPI URL 号混着放，取号要按这里选的类型筛
       mail_import_source: normalizeMailImportSource(values.mail_import_source, effectiveMailProvider),
@@ -269,8 +273,8 @@ export default function RegisterTaskPage() {
       </div>
 
       <Form form={form} layout="vertical" onFinish={submit} initialValues={{
-        platform: 'chatgpt',
-        executor_type: 'protocol',
+        platform: initialPlatform,
+        executor_type: normalizeExecutorForPlatform(initialPlatform, 'protocol'),
         captcha_solver: 'yescaptcha',
         mail_provider: 'luckmail',
         mail_import_source: 'outlook',
@@ -295,6 +299,25 @@ export default function RegisterTaskPage() {
           <Form.Item name="executor_type" label="执行器" rules={[{ required: true }]}>
             <Select options={executorOptions} />
           </Form.Item>
+          {platform === 'muse' && (
+            <>
+              <Typography.Paragraph>官网显示「你已加入等候名单」时，本次注册任务计为成功，账号保存为候补状态。</Typography.Paragraph>
+              <Form.Item name="muse_first_name" label="名" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item name="muse_last_name" label="姓" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item name="muse_birthdate" label="出生日期" rules={[{ required: true }]}>
+                <Input type="date" />
+              </Form.Item>
+              <Form.Item name="muse_accept_terms" valuePropName="checked" rules={[
+                { validator: (_, value) => value === true ? Promise.resolve() : Promise.reject(new Error('请先确认账户创建条款')) },
+              ]}>
+                <Checkbox>我同意创建 Meta 账户并接受 <a href="https://muse.ai/terms?locale=zh_CN" target="_blank" rel="noreferrer">Muse 条款</a></Checkbox>
+              </Form.Item>
+            </>
+          )}
           <Form.Item
             name="captcha_solver"
             label="验证码"

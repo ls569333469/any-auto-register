@@ -192,14 +192,14 @@ class RegistrationEngineConfigTests(unittest.TestCase):
         )
         self.assertEqual(self._engine(extra_config={"otp_timeout": -1})._otp_timeout(), 180)
 
-    def test_on_password_callback_records_credentials(self):
+    def test_on_password_callback_keeps_credentials_out_of_logs(self):
         logs = []
         engine = self._engine(log_fn=logs.append)
 
         engine._on_password("demo@example.com", "生效密码")
 
         self.assertEqual(engine.password, "生效密码")
-        self.assertTrue(any("生效密码" in line for line in logs))
+        self.assertEqual(logs, ["注册密码已提交并获平台确认"])
 
     def test_sms_callback_is_none_when_disabled(self):
         engine = self._engine(extra_config={"sms_enabled": False})

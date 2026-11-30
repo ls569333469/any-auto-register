@@ -55,6 +55,7 @@ CONFIG_KEYS = [
     "maliapi_api_key",
     "maliapi_domain",
     "maliapi_auto_domain_strategy",
+    "tempmail_lol_api_key",
     "applemail_base_url",
     "applemail_pool_dir",
     "applemail_pool_file",

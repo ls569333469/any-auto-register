@@ -89,6 +89,7 @@ class AuthFlow(PhoneRegisterMixin):
         on_password: Optional[Any] = None,
         on_session_ready: Optional[Any] = None,
         account_callback: Optional[Any] = None,
+        otp_log: Optional[Any] = None,
     ):
         # 本次流程专属的配置覆盖（WEBUI_ALLOW_LOGIN / OTP_TIMEOUT / OAuth 开关等）。
         # ⚠️ 以前 registrar 是直接写 os.environ 再在 finally 里还原的，
@@ -96,6 +97,7 @@ class AuthFlow(PhoneRegisterMixin):
         #    B 跑完还原成 A 之前的值，A 后半程就读到别人的配置了。
         #    现在覆盖值只挂在实例上，进程全局环境一个字节都不动。
         self._env_overrides = dict(env_overrides or {})
+        self._otp_log = otp_log
         self.config = config
         self._country_code = ""  # IP 地理国家码，check_proxy() 时填充
         # Codex/登录协议固定使用参考项目同款的 Chrome 146 指纹；只有 TLS
@@ -2085,10 +2087,25 @@ class AuthFlow(PhoneRegisterMixin):
             try:
                 self._on_password(email, password)
             except Exception as e:
-                logger.warning(f"密码落盘回调失败（不影响注册，日志里还有兜底）: {e}")
+                logger.warning("注册密码回调失败 (%s)", type(e).__name__)
         return True
 
     # ── Step 7: 发送 OTP ──
+    def _request_email_otp(self, request, url, headers, stage):
+        started = time.monotonic()
+        log = getattr(self, "_otp_log", None)
+        try:
+            response = request(url, headers=headers, timeout=30)
+        except Exception as exc:
+            if log:
+                log(f"[发码] {stage}：请求异常 ({type(exc).__name__})，耗时 {time.monotonic() - started:.1f}s")
+            raise
+        if log:
+            status = response.status_code
+            result = "请求已接受，等待邮件投递" if 200 <= status < 300 else "请求失败"
+            log(f"[发码] {stage}：HTTP {status}，{result}，耗时 {time.monotonic() - started:.1f}s")
+        return response
+
     def send_otp(self, referer: str = "https://auth.openai.com/create-account/password"):
         logger.info(f"[6/10] 发送 OTP (referer={referer.split('/')[-1]})...")
         headers = self._common_headers(referer)
@@ -2097,10 +2114,11 @@ class AuthFlow(PhoneRegisterMixin):
         if getattr(self, "_last_sentinel_so_token", ""):
             headers["openai-sentinel-so-token"] = self._last_sentinel_so_token
         # zhuce6 用 GET /api/accounts/email-otp/send
-        resp = self.session.get(
+        resp = self._request_email_otp(
+            self.session.get,
             "https://auth.openai.com/api/accounts/email-otp/send",
-            headers=headers,
-            timeout=30,
+            headers,
+            "发送验证码",
         )
         self._trace_http("send_email_otp", resp)
         if resp.status_code != 200:
@@ -2117,10 +2135,11 @@ class AuthFlow(PhoneRegisterMixin):
             headers["openai-sentinel-token"] = self._last_sentinel_token
         if getattr(self, "_last_sentinel_so_token", ""):
             headers["openai-sentinel-so-token"] = self._last_sentinel_so_token
-        resp = self.session.post(
+        resp = self._request_email_otp(
+            self.session.post,
             "https://auth.openai.com/api/accounts/passwordless/send-otp",
-            headers=headers,
-            timeout=30,
+            headers,
+            "无密码发码",
         )
         self._trace_http("send_passwordless_otp", resp)
         if resp.status_code == 200:
@@ -2140,10 +2159,11 @@ class AuthFlow(PhoneRegisterMixin):
             headers["openai-sentinel-token"] = self._last_sentinel_token
         if getattr(self, "_last_sentinel_so_token", ""):
             headers["openai-sentinel-so-token"] = self._last_sentinel_so_token
-        resp = self.session.post(
+        resp = self._request_email_otp(
+            self.session.post,
             "https://auth.openai.com/api/accounts/email-otp/resend",
-            headers=headers,
-            timeout=30,
+            headers,
+            "重新发送验证码",
         )
         self._trace_http("resend_email_otp", resp)
         if resp.status_code == 200:
@@ -3016,6 +3036,8 @@ class AuthFlow(PhoneRegisterMixin):
                         # 回看短窗口，避免误读上一轮旧验证码
                         otp_sent_at = time.time() - 8
                         logger.info(f"已有账号验证码模式={mode}，跳过额外 send_otp，直接等邮件")
+                        if getattr(self, "_otp_log", None):
+                            self._otp_log("[发码] 按平台流程等待，发码结果未确认")
 
                 try:
                     otp_code = mail_provider.wait_for_otp(

@@ -8,6 +8,7 @@ import time
 
 
 class AccountStatus(str, Enum):
+    WAITLISTED   = "waitlisted"
     REGISTERED   = "registered"
     TRIAL        = "trial"
     SUBSCRIBED   = "subscribed"
@@ -45,6 +46,9 @@ class BasePlatform(ABC):
     version: str = "1.0.0"
     # 子类声明支持的执行器类型，未列出的自动降级到 protocol
     supported_executors: list = ["protocol", "headless", "headed"]
+    # True 表示 check_valid 会给出已确认的有效/无效结论。
+    # False 表示检测未支持或未确认，调用方不得据此改写账号状态。
+    supports_validity_check: bool = True
 
     def __init__(self, config: RegisterConfig = None):
         self.config = config or RegisterConfig()

@@ -8,8 +8,8 @@ from typing import Type
 
 from .base_platform import BasePlatform
 
-# 项目当前只维护 ChatGPT 与 iCloud 两类注册；其余插件已下线。
-SUPPORTED_PLATFORMS = ("chatgpt", "icloud")
+# 内置注册平台，共用任务调度与账号持久化。
+SUPPORTED_PLATFORMS = ("chatgpt", "icloud", "muse")
 
 _registry: dict[str, Type[BasePlatform]] = {}
 

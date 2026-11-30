@@ -1,4 +1,4 @@
-export type PlatformName = 'chatgpt' | 'icloud'
+export type PlatformName = 'chatgpt' | 'icloud' | 'muse'
 
 export type ExecutorType = 'protocol' | 'headless' | 'headed'
 
@@ -20,6 +20,14 @@ export const EXECUTOR_LABELS: Record<ExecutorType, string> = {
 }
 
 export const PLATFORMS: Record<PlatformName, PlatformMeta> = {
+  muse: {
+    name: 'muse',
+    label: 'Muse',
+    color: '#8b6cc1',
+    executors: ['headed', 'headless'],
+    usesMailbox: true,
+    usesCaptcha: false,
+  },
   chatgpt: {
     name: 'chatgpt',
     label: 'ChatGPT',
@@ -49,12 +57,26 @@ export function getPlatformMeta(platform?: string): PlatformMeta | undefined {
   return PLATFORMS[(platform || '') as PlatformName]
 }
 
+const EXTRA_PLATFORM_LABELS: Record<string, string> = {
+  muse: 'Muse',
+  claude: 'Claude',
+  grok: 'Grok',
+}
+
+const EXTRA_PLATFORM_COLORS: Record<string, string> = {
+  muse: '#8b6cc1',
+  claude: '#c4845a',
+  grok: '#3d8bfd',
+}
+
 export function getPlatformLabel(platform?: string): string {
-  return getPlatformMeta(platform)?.label ?? (platform || '-')
+  const key = platform || ''
+  return getPlatformMeta(key)?.label ?? EXTRA_PLATFORM_LABELS[key] ?? (key || '-')
 }
 
 export function getPlatformColor(platform?: string): string {
-  return getPlatformMeta(platform)?.color ?? '#7b8595'
+  const key = platform || ''
+  return getPlatformMeta(key)?.color ?? EXTRA_PLATFORM_COLORS[key] ?? '#7b8595'
 }
 
 export function getSupportedExecutors(platform?: string): ExecutorType[] {

@@ -13,6 +13,15 @@ from typing import Optional, Any, Callable
 from .proxy_utils import build_requests_proxy_config
 
 
+
+class UnsupportedFixedMailboxAddressError(ValueError):
+    """供应商不支持按已有地址绑定收件箱，调用方应拒绝提交，不得私自新建邮箱。"""
+
+
+class FixedMailboxAddressNotFoundError(ValueError):
+    """指定地址在当前供应商中不存在或不可用。"""
+
+
 @dataclass
 class MailboxAccount:
     email: str
@@ -21,6 +30,15 @@ class MailboxAccount:
 
 
 class BaseMailbox(ABC):
+
+    supports_fixed_address = False
+
+    def resolve_existing_address(self, email: str) -> MailboxAccount:
+        """按已有地址解析收件箱。默认不支持，避免误生成新邮箱。"""
+        raise UnsupportedFixedMailboxAddressError(
+            "当前邮箱服务不支持指定已有地址，未创建新邮箱"
+        )
+
     def _log(self, message: str) -> None:
         log_fn = getattr(self, "_log_fn", None)
         if callable(log_fn):
@@ -218,7 +236,9 @@ def create_mailbox(
     """工厂方法：根据 provider 创建对应的 mailbox 实例"""
     extra = extra or {}
     if provider == "tempmail_lol":
-        return TempMailLolMailbox(proxy=proxy)
+        return TempMailLolMailbox(
+            proxy=proxy, api_key=extra.get("tempmail_lol_api_key", "")
+        )
     elif provider == "skymail":
         return SkyMailMailbox(
             api_base=extra.get("skymail_api_base", "https://api.skymail.ink"),
@@ -676,7 +696,7 @@ class LaoudoMailbox(BaseMailbox):
         if not self._email:
             raise RuntimeError(
                 "Laoudo 邮箱未配置或已失效，请检查 laoudo_auth、laoudo_email、laoudo_account_id 配置，"
-                "或切换到 tempmail_lol（无需配置）"
+                "或在配置 API Key 后使用 tempmail_lol"
             )
         return MailboxAccount(email=self._email, account_id=self._account_id)
 
@@ -841,26 +861,45 @@ class AitreMailbox(BaseMailbox):
 
 
 class TempMailLolMailbox(BaseMailbox):
-    """tempmail.lol 免费临时邮箱（无需注册，自动生成）"""
+    """使用账号 API Key 创建 TempMail.lol 临时邮箱。"""
 
-    def __init__(self, proxy: str = None):
+    def __init__(self, proxy: str = None, *, api_key: str = ""):
         self.api = "https://api.tempmail.lol/v2"
         self.proxy = build_requests_proxy_config(proxy)
+        self.api_key = str(api_key or "").strip()
         self._token = None
         self._email = None
 
     def get_email(self) -> MailboxAccount:
         import requests
 
+        if not self.api_key:
+            raise RuntimeError("TempMail.lol 未配置 API Key，请在全局设置中填写")
         r = requests.post(
-            f"{self.api}/inbox/create", json={}, proxies=self.proxy, timeout=15
+            f"{self.api}/inbox/create",
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            json={},
+            proxies=self.proxy,
+            timeout=15,
         )
-        data = r.json()
+        if r.status_code in (401, 403):
+            raise RuntimeError(
+                f"TempMail.lol 建箱认证失败（HTTP {r.status_code}），请核对 API Key 和权限"
+            )
+        if not r.ok:
+            raise RuntimeError(f"TempMail.lol 建箱失败（HTTP {r.status_code}）")
+        try:
+            data = r.json()
+        except ValueError:
+            raise RuntimeError("TempMail.lol 建箱响应不是 JSON") from None
+        if not isinstance(data, dict):
+            raise RuntimeError("TempMail.lol 建箱响应格式异常")
         email = data.get("address") or data.get("email", "")
-        if not email:
-            raise RuntimeError(f"tempmail.lol API 返回空邮箱: {data}")
+        token = data.get("token")
+        if not email or not token:
+            raise RuntimeError("TempMail.lol 建箱响应缺少邮箱地址或收件箱 token")
         self._email = email
-        self._token = data.get("token", "")
+        self._token = token
         print(f"[TempMailLol] 生成邮箱: {self._email}")
         return MailboxAccount(email=self._email, account_id=self._token)
 
@@ -1615,6 +1654,10 @@ class DuckMailMailbox(BaseMailbox):
         )
 
 
+class MaliAPIReadError(RuntimeError):
+    """Safe to include in task logs."""
+
+
 class MaliAPIMailbox(BaseMailbox):
     """YYDS Mail / MaliAPI 临时邮箱服务"""
 
@@ -1656,18 +1699,28 @@ class MaliAPIMailbox(BaseMailbox):
     ) -> Any:
         import requests
 
-        response = requests.request(
-            method,
-            f"{self.api}{path}",
-            headers=self._headers(bearer),
-            json=json_body,
-            params=params,
-            proxies=self.proxy,
-            timeout=15,
-        )
+        reading_mail = method == "GET" and path.startswith("/messages")
+        try:
+            response = requests.request(
+                method,
+                f"{self.api}{path}",
+                headers=self._headers(bearer),
+                json=json_body,
+                params=params,
+                proxies=self.proxy,
+                timeout=15,
+            )
+        except requests.RequestException as exc:
+            if reading_mail:
+                raise MaliAPIReadError(f"网络异常 ({type(exc).__name__})") from None
+            raise
+        if reading_mail and response.status_code >= 400:
+            raise MaliAPIReadError(f"HTTP {response.status_code}")
         try:
             payload = response.json()
-        except Exception:
+        except ValueError:
+            if reading_mail:
+                raise MaliAPIReadError("响应不是 JSON") from None
             payload = {}
 
         if response.status_code >= 400:
@@ -1682,6 +1735,8 @@ class MaliAPIMailbox(BaseMailbox):
 
         if isinstance(payload, dict):
             if payload.get("success") is False:
+                if reading_mail:
+                    raise MaliAPIReadError(f"供应商返回失败 (HTTP {response.status_code})")
                 error = str(payload.get("error") or "unknown error").strip()
                 error_code = str(payload.get("errorCode") or "").strip()
                 if error_code:
@@ -1698,16 +1753,22 @@ class MaliAPIMailbox(BaseMailbox):
     def _list_messages(self, account: MailboxAccount) -> list[dict]:
         data = self._request("GET", "/messages", params={"address": account.email})
         if isinstance(data, dict):
-            messages = data.get("messages", [])
+            messages = data.get("messages")
         else:
             messages = data
-        return [item for item in (messages or []) if isinstance(item, dict)]
+        if not isinstance(messages, list) or any(not isinstance(item, dict) for item in messages):
+            raise MaliAPIReadError("邮件列表格式异常")
+        return messages
 
-    def _get_message_detail(self, message_id: str) -> dict:
-        data = self._request("GET", f"/messages/{message_id}")
+    def _get_message_detail(self, account: MailboxAccount, message_id: str) -> dict:
+        data = self._request(
+            "GET", f"/messages/{message_id}", params={"address": account.email}
+        )
         if isinstance(data, dict) and isinstance(data.get("message"), dict):
             return data["message"]
-        return data if isinstance(data, dict) else {}
+        if not isinstance(data, dict) or not data or "message" in data:
+            raise MaliAPIReadError("邮件详情格式异常")
+        return data
 
     def get_email(self) -> MailboxAccount:
         self._ensure_api_key()
@@ -1750,7 +1811,9 @@ class MaliAPIMailbox(BaseMailbox):
                 for message in self._list_messages(account)
                 if message.get("id") is not None
             }
-        except Exception:
+        except Exception as exc:
+            reason = str(exc) if isinstance(exc, MaliAPIReadError) else type(exc).__name__
+            self._log(f"[YYDS] 收件基线读取失败：{reason}")
             return set()
 
     def wait_for_code(
@@ -1766,20 +1829,45 @@ class MaliAPIMailbox(BaseMailbox):
 
         self._ensure_api_key()
         seen = {str(mid) for mid in (before_ids or set())}
+        queries_ok = queries_failed = new_messages = detail_failures = 0
+        last_result = ""
+        last_detail_error = ""
+        self._log(f"[YYDS] 等待新邮件，轮询预算 {timeout}s")
 
         def poll_once() -> Optional[str]:
+            nonlocal queries_ok, queries_failed, new_messages, detail_failures
+            nonlocal last_result, last_detail_error
             try:
-                for message in self._list_messages(account):
-                    message_id = str(message.get("id") or "").strip()
-                    if not message_id or message_id in seen:
-                        continue
-                    seen.add(message_id)
+                messages = self._list_messages(account)
+            except Exception as exc:
+                queries_failed += 1
+                reason = str(exc) if isinstance(exc, MaliAPIReadError) else type(exc).__name__
+                result = f"邮件列表查询失败：{reason}"
+                if result != last_result:
+                    self._log(f"[YYDS] {result}")
+                    last_result = result
+                return None
+            queries_ok += 1
+            messages_since_last_poll = new_messages
 
-                    try:
-                        detail = self._get_message_detail(message_id)
-                    except Exception:
-                        detail = message
+            for message in messages:
+                message_id = str(message.get("id") or "").strip()
+                if not message_id or message_id in seen:
+                    continue
+                seen.add(message_id)
+                new_messages += 1
 
+                try:
+                    detail = self._get_message_detail(account, message_id)
+                except Exception as exc:
+                    detail_failures += 1
+                    reason = str(exc) if isinstance(exc, MaliAPIReadError) else type(exc).__name__
+                    if reason != last_detail_error:
+                        self._log(f"[YYDS] 邮件详情读取失败：{reason}")
+                        last_detail_error = reason
+                    detail = message
+
+                try:
                     search_text = " ".join(
                         [
                             str(detail.get("subject") or message.get("subject") or ""),
@@ -1799,18 +1887,32 @@ class MaliAPIMailbox(BaseMailbox):
                         continue
 
                     code = self._yyds_safe_extract(search_text, code_pattern)
-                    if code:
-                        self._log(f"[MaliAPI] 收到验证码: {code}")
-                        return code
-            except Exception:
-                pass
+                except Exception as exc:
+                    result = f"邮件处理异常：{type(exc).__name__}"
+                    if result != last_result:
+                        self._log(f"[YYDS] {result}")
+                        last_result = result
+                    return None
+                if code:
+                    self._log("[YYDS] 已识别验证码")
+                    return code
+            result = "暂无新邮件" if new_messages == messages_since_last_poll else "有新邮件，未识别到验证码"
+            if result != last_result:
+                self._log(f"[YYDS] {result}")
+                last_result = result
             return None
 
-        return self._run_polling_wait(
-            timeout=timeout,
-            poll_interval=3,
-            poll_once=poll_once,
-        )
+        try:
+            return self._run_polling_wait(
+                timeout=timeout,
+                poll_interval=3,
+                poll_once=poll_once,
+            )
+        finally:
+            self._log(
+                f"[YYDS] 轮询结束：列表成功 {queries_ok} 次，失败 {queries_failed} 次，"
+                f"新邮件 {new_messages} 封，详情读取失败 {detail_failures} 次"
+            )
 
 
 class GPTMailMailbox(BaseMailbox):
@@ -3618,6 +3720,40 @@ class OutlookMailbox(BaseMailbox):
     # 类级别锁：保证多线程并发时取号互斥，防止多个实例取到同一个邮箱
     _pop_lock = threading.Lock()
 
+    supports_fixed_address = True
+
+    def resolve_existing_address(self, email: str) -> MailboxAccount:
+        from sqlalchemy import func
+        from sqlmodel import Session, select
+
+        from core.db import OutlookAccountModel, engine
+
+        target = str(email or "").strip()
+        if not target:
+            raise FixedMailboxAddressNotFoundError("指定邮箱地址为空，未向官网提交")
+        with Session(engine) as session:
+            record = session.exec(
+                select(OutlookAccountModel).where(
+                    func.lower(OutlookAccountModel.email) == target.lower(),
+                    OutlookAccountModel.enabled == True,
+                )
+            ).first()
+            if record is None:
+                raise FixedMailboxAddressNotFoundError("指定邮箱未导入或已禁用，未向官网提交")
+            return MailboxAccount(
+                email=record.email,
+                account_id=str(record.id),
+                extra={
+                    "provider": "microsoft",
+                    "password": record.password,
+                    "client_id": record.client_id,
+                    "refresh_token": record.refresh_token,
+                    "account_type": record.account_type,
+                    "mailapi_url": record.mailapi_url,
+                },
+            )
+
+
     def __init__(
         self,
         imap_server: str = "",
@@ -4594,3 +4730,46 @@ class FreemailMailbox(BaseMailbox):
             poll_interval=3,
             poll_once=poll_once,
         )
+
+
+
+def mailbox_class_for_provider(provider: str):
+    """按工厂实际供应商标识返回适配器类，不依据页面显示名。"""
+    name = str(provider or "").strip().lower()
+    mapping = {
+        "tempmail_lol": TempMailLolMailbox,
+        "skymail": SkyMailMailbox,
+        "cloudmail": CloudMailMailbox,
+        "duckmail": DuckMailMailbox,
+        "freemail": FreemailMailbox,
+        "moemail": MoeMailMailbox,
+        "maliapi": MaliAPIMailbox,
+        "gptmail": GPTMailMailbox,
+        "applemail": AppleMailMailbox,
+        "opentrashmail": OpenTrashMailMailbox,
+        "cfworker": CFWorkerMailbox,
+        "luckmail": LuckMailMailbox,
+        "outlook": OutlookMailbox,
+        "microsoft": OutlookMailbox,
+        "laoudo": LaoudoMailbox,
+    }
+    return mapping.get(name)
+
+
+def mailbox_provider_supports_fixed_address(provider: str) -> bool:
+    cls = mailbox_class_for_provider(provider)
+    return bool(cls and getattr(cls, "supports_fixed_address", False))
+
+
+def resolve_mailbox_account(mailbox: "BaseMailbox", email: str | None = None) -> MailboxAccount:
+    """统一解析：未指定则按适配器生成/领取；指定则走固定地址能力。"""
+    if mailbox is None:
+        raise ValueError("未配置邮箱适配器")
+    specified = str(email or "").strip()
+    if not specified:
+        return mailbox.get_email()
+    if not getattr(mailbox, "supports_fixed_address", False):
+        raise UnsupportedFixedMailboxAddressError(
+            "当前邮箱服务不支持指定已有地址，未创建新邮箱"
+        )
+    return mailbox.resolve_existing_address(specified)

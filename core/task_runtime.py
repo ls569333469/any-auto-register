@@ -35,6 +35,19 @@ class NonRetryableRegisterError(RuntimeError):
     """
 
 
+class LocalPostSuccessError(NonRetryableRegisterError):
+    """官网注册已确认成功，但本地收尾或持久化未完成。
+
+    这类错误不得触发再一次开户，并需保留可恢复结果和具体失败阶段。
+    """
+
+    def __init__(self, message: str, *, account=None, stage: str = "", detail: dict | None = None):
+        super().__init__(message)
+        self.account = account
+        self.stage = stage
+        self.detail = dict(detail or {})
+
+
 class AttemptOutcome(str, Enum):
     SUCCESS = "success"
     FAILED = "failed"
@@ -51,16 +64,35 @@ class AttemptResult:
     # 这一轮用的身份（邮箱或手机号）。多轮重试时只有最终结果才落注册记录，
     # 所以身份要跟着结果一起交回去。
     email: str = ""
+    # 模拟与其它结构化结果用：如 ok / registrationBlocked / mail_timeout。
+    result_code: str = ""
+    http_status: int | None = None
+    detail: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def success(cls) -> "AttemptResult":
-        return cls(AttemptOutcome.SUCCESS)
+    def success(cls, message: str = "", *, result_code: str = "ok") -> "AttemptResult":
+        return cls(AttemptOutcome.SUCCESS, message=message, result_code=result_code)
 
     @classmethod
     def failed(
-        cls, message: str, *, retryable: bool = True, email: str = ""
+        cls,
+        message: str,
+        *,
+        retryable: bool = True,
+        email: str = "",
+        result_code: str = "",
+        http_status: int | None = None,
+        detail: dict[str, Any] | None = None,
     ) -> "AttemptResult":
-        return cls(AttemptOutcome.FAILED, message, retryable=retryable, email=email)
+        return cls(
+            AttemptOutcome.FAILED,
+            message,
+            retryable=retryable,
+            email=email,
+            result_code=result_code,
+            http_status=http_status,
+            detail=dict(detail or {}),
+        )
 
     @classmethod
     def skipped(cls, message: str) -> "AttemptResult":
@@ -382,4 +414,5 @@ __all__ = [
     "SkipCurrentAttemptRequested",
     "StopTaskRequested",
     "TaskInterruption",
+    "LocalPostSuccessError",
 ]

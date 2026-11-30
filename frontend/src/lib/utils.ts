@@ -17,6 +17,12 @@ export function clearToken(): void {
 // 你提交的凭据），那种情况只该把错误显示出来，不能把人踢回登录页。
 export const PANEL_AUTH_HEADER = 'X-Panel-Auth-Required'
 
+function isProbablyHtml(text: string, contentType: string | null): boolean {
+  const type = (contentType || '').toLowerCase()
+  const trimmed = text.trim().toLowerCase()
+  return type.includes('text/html') || trimmed.startsWith('<!doctype') || trimmed.startsWith('<html')
+}
+
 export async function apiFetch(path: string, opts?: RequestInit) {
   const token = getToken()
   const baseHeaders: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -32,8 +38,11 @@ export async function apiFetch(path: string, opts?: RequestInit) {
     }
     throw new Error('未认证，请重新登录')
   }
+  const text = await res.text()
+  if (isProbablyHtml(text, res.headers.get('content-type'))) {
+    throw new Error('接口返回了网页而不是 JSON，当前打开的后端可能还没有加载该路由')
+  }
   if (!res.ok) {
-    const text = await res.text()
     try {
       const json = JSON.parse(text)
       throw new Error(json.detail || text)
@@ -42,5 +51,9 @@ export async function apiFetch(path: string, opts?: RequestInit) {
       throw e
     }
   }
-  return res.json()
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new Error('接口返回的不是合法 JSON')
+  }
 }
