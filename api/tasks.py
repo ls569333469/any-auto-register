@@ -11,9 +11,12 @@ from core.task_runtime import (
     AttemptResult,
     LocalPostSuccessError,
     NonRetryableRegisterError,
+    OfficialResultUnknownError,
+    ProxySessionExpiredError,
     RegisterTaskStore,
     SkipCurrentAttemptRequested,
     StopTaskRequested,
+    sanitize_page_url,
 )
 import time, json, asyncio, threading, logging
 
@@ -28,6 +31,201 @@ _task_store = RegisterTaskStore(
     max_finished_tasks=MAX_FINISHED_TASKS,
     cleanup_threshold=CLEANUP_THRESHOLD,
 )
+
+# 测试可替换为虚拟时钟；产品路径默认用单调时钟。
+_ttl_clock = time.monotonic
+RECOVERY_META_KEY = "recoverable_account_cipher"
+_SAVE_ACCOUNT_ATTEMPTS = 3
+
+
+def _deadline_from_ttl(ttl, clock=_ttl_clock):
+    if ttl in (None, ""):
+        return None
+    try:
+        seconds = int(ttl)
+    except (TypeError, ValueError):
+        return None
+    if seconds <= 0:
+        return None
+    return float(clock()) + seconds
+
+
+def _bind_proxy_deadline(owners, deadline, clock) -> None:
+    for owner in owners:
+        if owner is None:
+            continue
+        owner._proxy_deadline = deadline
+        owner._ttl_clock = clock
+
+
+def _ensure_round_deadline(deadline, clock=None) -> None:
+    ticker = _ttl_clock if clock is None else clock
+    if deadline is None:
+        return
+    try:
+        now = float(ticker())
+        limit = float(deadline)
+    except (TypeError, ValueError):
+        return
+    if now >= limit:
+        raise ProxySessionExpiredError(
+            "代理会话 TTL 已到期，已结束本轮，未更换 sid 继续旧会话"
+        )
+
+
+def _public_meta(meta) -> dict:
+    out = dict(meta or {}) if isinstance(meta, dict) else {}
+    if RECOVERY_META_KEY in out:
+        out.pop(RECOVERY_META_KEY, None)
+        out["recoverable_result"] = True
+    return out
+
+
+def _public_snapshot(snapshot: dict) -> dict:
+    normalized = _normalize_snapshot(snapshot)
+    normalized["meta"] = _public_meta(normalized.get("meta"))
+    return normalized
+
+
+def _account_to_recovery_payload(account) -> dict:
+    status = getattr(getattr(account, "status", None), "value", None) or str(getattr(account, "status", "") or "")
+    extra = dict(getattr(account, "extra", None) or {})
+    if extra.get("landing_url"):
+        extra["landing_url"] = sanitize_page_url(extra.get("landing_url") or "")
+    return {
+        "platform": getattr(account, "platform", "") or "",
+        "email": getattr(account, "email", "") or "",
+        "password": getattr(account, "password", "") or "",
+        "user_id": getattr(account, "user_id", "") or "",
+        "region": getattr(account, "region", "") or "",
+        "token": getattr(account, "token", "") or "",
+        "status": status,
+        "trial_end_time": getattr(account, "trial_end_time", 0) or 0,
+        "extra": extra,
+    }
+
+
+def _account_from_recovery_payload(payload: dict):
+    from core.base_platform import Account, AccountStatus
+
+    data = dict(payload or {})
+    status_value = str(data.get("status") or "waitlisted")
+    try:
+        status = AccountStatus(status_value)
+    except Exception:
+        status = AccountStatus.WAITLISTED
+    extra = dict(data.get("extra") or {})
+    if extra.get("landing_url"):
+        extra["landing_url"] = sanitize_page_url(extra.get("landing_url") or "")
+    return Account(
+        platform=str(data.get("platform") or ""),
+        email=str(data.get("email") or ""),
+        password=str(data.get("password") or ""),
+        user_id=str(data.get("user_id") or ""),
+        region=str(data.get("region") or ""),
+        token=str(data.get("token") or ""),
+        status=status,
+        trial_end_time=int(data.get("trial_end_time") or 0),
+        extra=extra,
+    )
+
+
+def _raw_task_meta(task_id: str) -> dict:
+    if _task_store.exists(task_id):
+        snap = _task_store.snapshot(task_id)
+        meta = snap.get("meta") if isinstance(snap, dict) else {}
+        if isinstance(meta, dict) and meta.get(RECOVERY_META_KEY):
+            return meta
+    with Session(engine) as session:
+        row = session.get(TaskRunModel, task_id)
+        if row is None:
+            return {}
+        return _json_loads(row.meta_json, {})
+
+
+def store_recoverable_register_result(task_id: str, account) -> None:
+    from core.secret_box import secret_box
+
+    cipher = secret_box.encrypt_json(_account_to_recovery_payload(account))
+    if _task_store.exists(task_id):
+        _task_store.update_meta(
+            task_id,
+            {RECOVERY_META_KEY: cipher, "recoverable_result": True},
+        )
+        _persist_task_snapshot(task_id)
+        return
+    with Session(engine) as session:
+        row = session.get(TaskRunModel, task_id)
+        if row is None:
+            return
+        meta = _json_loads(row.meta_json, {})
+        meta[RECOVERY_META_KEY] = cipher
+        meta["recoverable_result"] = True
+        row.meta_json = _json_dumps(meta, {})
+        session.add(row)
+        session.commit()
+
+
+def load_recoverable_register_result(task_id: str):
+    from core.secret_box import secret_box
+
+    meta = _raw_task_meta(task_id)
+    cipher = meta.get(RECOVERY_META_KEY) if isinstance(meta, dict) else ""
+    if not cipher:
+        return None
+    payload = secret_box.decrypt_json(cipher)
+    if not isinstance(payload, dict):
+        return None
+    return _account_from_recovery_payload(payload)
+
+
+def _clear_recoverable_register_result(task_id: str) -> None:
+    if _task_store.exists(task_id):
+        _task_store.discard_meta_keys(task_id, RECOVERY_META_KEY, "recoverable_result")
+    with Session(engine) as session:
+        row = session.get(TaskRunModel, task_id)
+        if row is None:
+            if _task_store.exists(task_id):
+                _persist_task_snapshot(task_id)
+            return
+        meta = _json_loads(row.meta_json, {})
+        meta.pop(RECOVERY_META_KEY, None)
+        meta.pop("recoverable_result", None)
+        row.meta_json = _json_dumps(meta, {})
+        session.add(row)
+        session.commit()
+    if _task_store.exists(task_id):
+        _persist_task_snapshot(task_id)
+
+
+def _save_account_with_retry(account, *, attempts: int = _SAVE_ACCOUNT_ATTEMPTS):
+    from services.registration_persistence import save_registered_account
+
+    last_exc = None
+    for _ in range(max(1, int(attempts))):
+        try:
+            return save_registered_account(account), None
+        except Exception as exc:
+            last_exc = exc
+    from services.registration_persistence import registration_save_failed
+    try:
+        registration_save_failed(account)
+    except Exception:
+        pass  # 原保存错误仍为主错误；凭证/提交锁不在此清理。
+    return None, last_exc
+
+
+def retry_persist_recoverable_register_result(task_id: str):
+    """重新读取受保护结果并重试本地保存，不再访问注册接口。"""
+    account = load_recoverable_register_result(task_id)
+    if account is None:
+        raise RuntimeError("没有可恢复的注册结果")
+    saved, exc = _save_account_with_retry(account)
+    if saved is None:
+        raise RuntimeError(f"可恢复结果再次保存失败：{type(exc).__name__}") from exc
+    _clear_recoverable_register_result(task_id)
+    return saved
+
 
 
 MAX_REGISTER_RETRY_TIMES = 10
@@ -305,6 +503,17 @@ def _finalize_orphan_tasks() -> None:
             changed = True
         if changed:
             s.commit()
+            from core.registry import get
+            for row in rows:
+                if row.status != "stopped":
+                    continue
+                try:
+                    plugin = get(row.platform)
+                except KeyError:
+                    continue
+                callback = getattr(plugin, "task_interrupted", None)
+                if callback:
+                    callback(row.id)
 
 
 def _ensure_task_exists(task_id: str) -> None:
@@ -324,6 +533,15 @@ def _ensure_task_mutable(task_id: str) -> None:
         raise HTTPException(409, "任务已结束，无法再执行控制操作")
 
 
+def _platform_task_metadata(platform: str, task_id: str) -> dict:
+    from core.registry import get
+    try:
+        callback = getattr(get(platform), "public_task_metadata", None)
+    except KeyError:
+        callback = None
+    return callback(task_id) if callback else {}
+
+
 def _get_task_snapshot(task_id: str) -> dict:
     _ensure_task_exists(task_id)
     if _task_store.exists(task_id):
@@ -333,7 +551,9 @@ def _get_task_snapshot(task_id: str) -> dict:
         snapshot = _normalize_snapshot(_task_store.snapshot(task_id))
     if snapshot is None:
         raise HTTPException(404, "任务不存在")
-    return snapshot
+    public = _public_snapshot(snapshot)
+    public.setdefault("meta", {}).update(_platform_task_metadata(snapshot.get("platform"), task_id))
+    return public
 
 
 def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
@@ -355,8 +575,24 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
         entry = next((item for item in list_catalog() if item["id"] == "muse"), {})
         if "register" not in entry.get("effective_capabilities", []):
             raise HTTPException(400, "Muse 注册能力当前不可用")
-        if prepared.executor_type not in ("headed", "headless"):
-            raise HTTPException(400, "Muse 当前支持浏览器执行，协议执行层待接入")
+        if prepared.executor_type not in ("headed", "headless", "protocol"):
+            raise HTTPException(400, "Muse 不支持该执行器")
+        if prepared.executor_type == "protocol":
+            from platforms.muse.app_registration_engine import protocol_enabled
+            if not protocol_enabled():
+                raise HTTPException(400, "Muse App 协议开关未开启")
+            if prepared.count != 1 or prepared.concurrency != 1 or prepared.register_retry_times != 0:
+                raise HTTPException(400, "Muse App 首版仅支持数量1、并发1、重试0")
+            mode = prepared.extra.get("muse_otp_mode", "auto")
+            if mode not in ("auto", "manual"):
+                raise HTTPException(400, "未知接码方式")
+            if mode == "manual" and (not prepared.email or "@" not in prepared.email):
+                raise HTTPException(400, "人工接码需要指定邮箱")
+            from platforms.muse.app_transport import validate_transport
+            try:
+                validate_transport(prepared.extra.get("muse_transport", "requests"))
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from None
         try:
             validate_profile(prepared.extra)
         except NonRetryableRegisterError as exc:
@@ -371,7 +607,9 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
         )
 
     specified_email = str(prepared.email or "").strip()
-    if prepared.platform == "muse" and specified_email:
+    if prepared.platform == "muse" and specified_email and not (
+        prepared.executor_type == "protocol" and prepared.extra.get("muse_otp_mode") == "manual"
+    ):
         from core.base_mailbox import mailbox_provider_supports_fixed_address
 
         if not mailbox_provider_supports_fixed_address(mail_provider):
@@ -547,7 +785,13 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
             time.sleep(chunk)
             remaining -= chunk
 
+    preflight_stage = "registration_preflight"
     try:
+        PlatformCls = get(req.platform)
+        preflight = getattr(PlatformCls, "registration_preflight", None)
+        if callable(preflight):
+            preflight(req.executor_type)
+        preflight_stage = ""
         # 批量预取代理（无固定代理时），减少每线程单独查 DB
         from core.proxy_pool import proxy_pool as _proxy_pool
         from core import shifter as _shifter
@@ -605,8 +849,6 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                         return random.choice(_prefetched_proxies)
             return _proxy_pool.get_next()
 
-        PlatformCls = get(req.platform)
-
         # 预先计算 merged_extra，所有线程共享只读副本，避免每线程重复调用 config_store
         from core.config_store import config_store as _cs
         _base_extra = _cs.get_all().copy()
@@ -615,6 +857,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
         )
 
         def _build_mailbox(proxy: Optional[str]):
+            if req.platform == "muse" and req.executor_type == "protocol" and _base_extra.get("muse_otp_mode") == "manual":
+                return None
             return create_mailbox(
                 provider=_base_extra.get("mail_provider", "luckmail"),
                 extra=_base_extra,
@@ -642,7 +886,16 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
             result = _do_one_round(i, 1, total_rounds)
             dead_end_rounds = 1 if _is_dead_end(result) else 0
             for round_no in range(2, total_rounds + 1):
-                if req.platform == "muse" and not result.retryable:
+                if not result.retryable and (
+                    req.platform == "muse"
+                    or result.result_code in {
+                        "proxy_ttl_expired",
+                        "local_post_success",
+                        "local_persist_failed",
+                        "account_persist",
+                        "completion_result_unknown",
+                    }
+                ):
                     break
                 if result.outcome != AttemptOutcome.FAILED:
                     break
@@ -673,7 +926,10 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     "failed",
                     error=result.message,
                     detail={
+                        **(result.detail or {}),
                         "task_id": task_id,
+                        "result_code": result.result_code,
+                        "http_status": result.http_status,
                         "stage": (result.detail or {}).get("stage") or "",
                         "official_result": (result.detail or {}).get("official_result") or "",
                     },
@@ -708,6 +964,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                             )
                         next_start_time = time.time() + req.register_delay_seconds
                 control.checkpoint(attempt_id=attempt_id)
+                _round_deadline = None
+                _round_exit = None
 
                 if _use_shifter_exit:
                     if not _shifter_base_proxy_url:
@@ -717,9 +975,10 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                         last_ip = _last_observed_exit_ip
                     derived = _shifter.prepare_attempt_exit(
                         _shifter_base_proxy_url,
-                        last_observed_ip=last_ip,
+                        last_observed_ip=None if req.platform == "muse" and req.executor_type == "protocol" else last_ip,
                         used_sids=used,
                         probe=True,
+                        clock=_ttl_clock,
                     )
                     with _attempt_sid_lock:
                         _used_attempt_sids.update(derived.get("used_sids") or [])
@@ -731,6 +990,14 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                             f"{reason}，未回退直连，未中途更换会话继续"
                         )
                     _proxy = derived["proxy_url"]
+                    _round_exit = {"ip": derived.get("ip"), "country": derived.get("country"),
+                                   "checked_at": derived.get("checked_at"), "source": "shifter_attempt_probe"}
+                    # 复用准备阶段在首次探测前计算的期限，不在探测返回后重新起算。
+                    if derived.get("proxy_deadline") is not None:
+                        _round_deadline = derived["proxy_deadline"]
+                    else:
+                        _round_deadline = _deadline_from_ttl(derived.get("ttl"), _ttl_clock)
+                    _ensure_round_deadline(_round_deadline, _ttl_clock)
                     with _attempt_sid_lock:
                         if derived.get("ip"):
                             _last_observed_exit_ip = derived["ip"]
@@ -742,6 +1009,20 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     else:
                         _log(task_id, "本轮已派生独立 Shifter 会话并完成出口探测")
 
+                if req.platform == "muse" and req.executor_type == "protocol":
+                    if _round_exit is None:
+                        if not _proxy:
+                            raise NonRetryableRegisterError("Muse App 未配置代理，未回退直连")
+                        check = _shifter.check_connectivity(persist=False, proxy_url=_proxy)
+                        if check.get("status") != _shifter.STATUS_OK:
+                            raise NonRetryableRegisterError("本轮代理出口探测失败，未发码")
+                        _round_exit = {"ip": check.get("ip"), "country": check.get("country"),
+                                       "checked_at": check.get("checked_at"), "source": "manual_proxy_probe"}
+                    from platforms.muse.app_registration_engine import registration_region
+                    country = registration_region(_round_exit)
+                    _task_store.update_meta(task_id, {"registration_attempt_exit": _round_exit})
+                    _log(task_id, f"本轮出口探测：{_round_exit['ip']} / {country}；仅用于发码region，最终开户省略region")
+
                 merged_extra = _base_extra
 
                 _config = RegisterConfig(
@@ -750,11 +1031,20 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     proxy=_proxy,
                     extra=merged_extra,
                 )
+                _ensure_round_deadline(_round_deadline, _ttl_clock)
                 _mailbox = _build_mailbox(_proxy)
                 _platform = PlatformCls(config=_config, mailbox=_mailbox)
+                _platform._task_id = task_id
+                _platform._registration_exit = _round_exit
+                if req.platform == "muse" and req.executor_type == "protocol":
+                    # 原轮代理快照；只读尾部观测，不派生sid，不回写管理页配置。
+                    _platform._registration_exit_observer = lambda proxy_snapshot=_proxy: _shifter.check_connectivity(
+                        persist=False, proxy_url=proxy_snapshot, compare_direct=False)
+                    _platform._registration_exit_probe_budget = _shifter.CHECK_TIMEOUT_SECONDS + 1
                 _platform._task_attempt_token = attempt_id
                 _platform._log_fn = lambda msg: _log(task_id, msg)
                 _platform.bind_task_control(control)
+                _bind_proxy_deadline((_platform, getattr(_platform, "mailbox", None)), _round_deadline, _ttl_clock)
                 if getattr(_platform, "mailbox", None) is not None:
                     _platform.mailbox._task_attempt_token = attempt_id
                     _platform.mailbox._log_fn = _platform._log_fn
@@ -765,7 +1055,9 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     if _use_shifter_exit:
                         _log(task_id, "使用 Shifter 出口")
                     else:
-                        _log(task_id, f"使用代理: {_proxy}")
+                        from core.proxy_utils import redact_proxy_url
+                        _log(task_id, f"使用代理: {redact_proxy_url(_proxy)}")
+                _ensure_round_deadline(_round_deadline, _ttl_clock)
                 account = _platform.register(
                     email=req.email or None,
                     password=req.password,
@@ -820,10 +1112,17 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                                 "luckmail_base_url",
                                 merged_extra.get("luckmail_base_url"),
                             )
-                try:
-                    saved_account = save_account(account)
-                except Exception as exc:
-                    fail_msg = f"官网流程已完成，但本地保存失败：{exc}"
+                saved_account, persist_exc = _save_account_with_retry(account)
+                if saved_account is None:
+                    try:
+                        store_recoverable_register_result(task_id, account)
+                        recovered = True
+                    except Exception:
+                        recovered = False
+                    fail_msg = (
+                        f"官网流程已完成，但本地保存失败：{type(persist_exc).__name__}"
+                        + ("，已保留可恢复结果" if recovered else "")
+                    )
                     if _use_shifter_exit:
                         fail_msg = _shifter.redact_text(
                             fail_msg,
@@ -840,7 +1139,9 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                         detail={
                             "task_id": task_id,
                             "stage": "account_persist",
+                            "muse_result": (account.extra or {}).get("muse_result"),
                             "official_result": official,
+                            "recoverable": recovered,
                         },
                     )
                 if _proxy and not _use_shifter_exit:
@@ -849,8 +1150,10 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                 _save_task_log(req.platform, account.email, "success", detail={
                     "task_id": task_id,
                     "account_status": account.status.value,
+                    "muse_result": (account.extra or {}).get("muse_result"),
                 })
-                _auto_upload_integrations(task_id, saved_account or account)
+                if not (req.platform == "muse" and req.executor_type == "protocol"):
+                    _auto_upload_integrations(task_id, saved_account or account)
                 cashier_url = (account.extra or {}).get("cashier_url", "")
                 if cashier_url:
                     _log(task_id, f"  [升级链接] {cashier_url}")
@@ -865,7 +1168,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     current_email,
                     "skipped",
                     error=str(e),
-                    detail={"task_id": task_id, "stage": getattr(_platform, "_last_failure_stage", "") or ""},
+                    detail={"task_id": task_id, "stage": getattr(_platform, "_last_failure_stage", "") or "",
+                            "muse_result": getattr(_platform, "_muse_result", None)},
                 )
                 return AttemptResult.skipped(str(e))
             except StopTaskRequested as e:
@@ -876,7 +1180,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     current_email,
                     "stopped",
                     error=str(e),
-                    detail={"task_id": task_id, "stage": getattr(_platform, "_last_failure_stage", "") or ""},
+                    detail={"task_id": task_id, "stage": getattr(_platform, "_last_failure_stage", "") or "",
+                            "muse_result": getattr(_platform, "_muse_result", None)},
                 )
                 return AttemptResult.stopped(str(e))
             except LocalPostSuccessError as e:
@@ -893,15 +1198,30 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                         _shifter.get_api_token(),
                         proxy_url=_proxy or _shifter_base_proxy_url or "",
                     )
+                stored = False
                 if recovered is not None:
-                    try:
-                        save_account(recovered)
-                    except Exception as persist_exc:
-                        _log(task_id, f"[FAIL] 可恢复结果再次保存失败：{type(persist_exc).__name__}")
+                    saved, persist_exc = _save_account_with_retry(recovered)
+                    if saved is None:
+                        try:
+                            store_recoverable_register_result(task_id, recovered)
+                            stored = True
+                        except Exception:
+                            stored = False
+                        _log(
+                            task_id,
+                            f"[FAIL] 可恢复结果再次保存失败：{type(persist_exc).__name__}"
+                            + ("，已保留可恢复结果" if stored else ""),
+                        )
                 official = ""
                 if recovered is not None:
                     official = getattr(getattr(recovered, "status", None), "value", "") or ""
                 _log(task_id, f"[FAIL] {fail_msg}")
+                interruption = (getattr(e, "detail", None) or {}).get("execution")
+                if interruption in {"stopped", "skipped"}:
+                    _save_task_log(req.platform, current_email, interruption, error=fail_msg, detail={
+                        "task_id": task_id, "muse_result": (getattr(recovered, "extra", None) or {}).get("muse_result"),
+                    })
+                    return AttemptResult.stopped(fail_msg) if interruption == "stopped" else AttemptResult.skipped(fail_msg)
                 return AttemptResult.failed(
                     fail_msg,
                     retryable=False,
@@ -910,7 +1230,56 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     detail={
                         "task_id": task_id,
                         "stage": getattr(e, "stage", "") or "local_post_success",
-                        "official_result": official or "waitlisted",
+                        "official_result": official or "unknown",
+                        "muse_result": (getattr(recovered, "extra", None) or {}).get("muse_result") or getattr(_platform, "_muse_result", None),
+                        "recoverable": stored,
+                    },
+                )
+            except OfficialResultUnknownError as e:
+                current_email = (
+                    getattr(e, "email", "")
+                    or getattr(_platform, "_last_attempt_email", "")
+                    or current_email
+                )
+                fail_msg = str(e)
+                if _use_shifter_exit:
+                    fail_msg = _shifter.redact_text(
+                        fail_msg,
+                        _shifter.get_api_token(),
+                        proxy_url=_proxy or _shifter_base_proxy_url or "",
+                    )
+                _log(task_id, f"[FAIL] {fail_msg}")
+                return AttemptResult.failed(
+                    fail_msg,
+                    retryable=False,
+                    email=current_email,
+                    result_code="completion_result_unknown",
+                    detail={
+                        "muse_result": getattr(_platform, "_muse_result", None),
+                        "task_id": task_id,
+                        "stage": getattr(e, "stage", "") or getattr(_platform, "_last_failure_stage", "") or "",
+                        "official_result": "unknown",
+                    },
+                )
+            except ProxySessionExpiredError as e:
+                current_email = getattr(_platform, "_last_attempt_email", "") or current_email
+                fail_msg = str(e)
+                if _use_shifter_exit:
+                    fail_msg = _shifter.redact_text(
+                        fail_msg,
+                        _shifter.get_api_token(),
+                        proxy_url=_proxy or _shifter_base_proxy_url or "",
+                    )
+                _log(task_id, f"[FAIL] {fail_msg}")
+                return AttemptResult.failed(
+                    fail_msg,
+                    retryable=False,
+                    email=current_email,
+                    result_code="proxy_ttl_expired",
+                    detail={
+                        "task_id": task_id,
+                        "stage": getattr(_platform, "_last_failure_stage", "") or "",
+                        "muse_result": getattr(_platform, "_muse_result", None),
                     },
                 )
             except Exception as e:
@@ -927,9 +1296,12 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                 _log(task_id, f"[FAIL] 注册失败{round_suffix}: {fail_msg}")
                 return AttemptResult.failed(
                     fail_msg,
-                    retryable=not isinstance(e, NonRetryableRegisterError),
+                    retryable=False if req.platform == "muse" and req.executor_type == "protocol" else not isinstance(e, NonRetryableRegisterError),
                     email=current_email,
+                    result_code=getattr(e, "result_code", ""),
+                    http_status=getattr(e, "status", None),
                     detail={
+                        "muse_result": getattr(_platform, "_muse_result", None),
                         "task_id": task_id,
                         "stage": getattr(_platform, "_last_failure_stage", "") or "",
                     },
@@ -973,6 +1345,9 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                             pending.cancel()
     except Exception as e:
         _log(task_id, f"致命错误: {e}")
+        if preflight_stage:
+            _save_task_log(req.platform, req.email or "", "failed", error=str(e),
+                           detail={"task_id": task_id, "stage": preflight_stage})
         _task_store.finish(
             task_id,
             status="failed",
@@ -1814,6 +2189,9 @@ async def stream_logs(task_id: str, since: int = 0):
                 "registered": int(snapshot.get("registered") or 0),
                 "total": int(snapshot.get("total") or 0),
             }
+            metadata = _platform_task_metadata(snapshot.get("platform"), task_id)
+            if metadata:
+                yield f"data: {json.dumps({'meta': metadata})}\n\n"
             while sent < len(logs):
                 yield f"data: {json.dumps({'line': logs[sent], **counters})}\n\n"
                 sent += 1
@@ -1843,10 +2221,17 @@ def get_task(task_id: str):
 
 
 @router.get("")
-def list_tasks():
+def list_tasks(platform: str = ""):
     _finalize_orphan_tasks()
     # 以 DB 为主返回，避免进程重启导致列表丢失
-    return _list_persisted_tasks()
+    results = []
+    for item in _list_persisted_tasks():
+        if platform and item.get("platform") != platform:
+            continue
+        public = _public_snapshot(item)
+        public.setdefault("meta", {}).update(_platform_task_metadata(item.get("platform"), item["id"]))
+        results.append(public)
+    return results
 
 
 @router.delete("/{task_id}")

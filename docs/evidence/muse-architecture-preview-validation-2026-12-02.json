@@ -1,0 +1,24 @@
+{
+  "html_sha256": "7a43422b5a47fed2e7389449ff943911d4fe0cd12334a0007dc5ff9320bd261b",
+  "url": "http://127.0.0.1:18109/",
+  "validation": "passed",
+  "tabs": 4,
+  "scenarios": {
+    "waitlist": "已开户，候补中；本地已保存\n\n这是成功基准的准确边界：并未证明已激活或可聊天。",
+    "age": "已开户，需按官方要求完成年龄核验\n\n保留开户事实，不把年龄要求说成注册失败，也不据此改生日或凭空认定根因。",
+    "rejected": "开户被拒绝；没有创建成功账号的凭证\n\n发码与验码成功不等于开户。保留错误、邮箱和ID，停止原流程，不自动换身份/出口重开。",
+    "unknown": "最终提交已发出；开户结果未知\n\n保留持久提交锁。只能核对原尝试；没有完整凭证时不能“恢复出”成功账号，也不能自动重开。",
+    "savefail": "远端已开户；本地账号尚未保存\n\n本场景演示凭证已密文保全但账号落库失败，只允许补存原结果，不能重跑四步开户。",
+    "nonjp": "演示：本轮探测到 DE，发码 region=DE\n\n只演示字段构造，不声称此地区支持注册。completion仍省略region；服务器地区判定独立处理。",
+    "missing": "无法确定本轮出口国家；不发码\n\n不能用Shifter目标国家、上一次探测或写死JP代替本轮观察；也不回退直连。"
+  },
+  "auto_manual_cancel_export": "passed",
+  "desktop_mobile_overflow": "passed",
+  "page_errors": [],
+  "requests": [
+    "http://127.0.0.1:18109/"
+  ],
+  "real_registration_executed": false,
+  "product_deployed": false,
+  "evidence_scope": "offline preview only"
+}

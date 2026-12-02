@@ -1,0 +1,81 @@
+{
+  "build": "muse-app-v2-20261202-r4",
+  "runtime": {
+    "build": "muse-app-v2-20261202-r4",
+    "app_protocol_enabled": true,
+    "capture_schema_version": 2,
+    "post_registration_checks": [
+      "activation",
+      "age",
+      "activation_device",
+      "tos",
+      "profile",
+      "bounded_recheck",
+      "same_proxy_final_probe"
+    ],
+    "empty_object_interactions": true,
+    "transport_evidence": [
+      "http_version",
+      "tls_version",
+      "alpn",
+      "tls_cipher"
+    ],
+    "result_schema_version": 2,
+    "count": 1,
+    "concurrency": 1,
+    "retry": 0,
+    "otp_modes": [
+      "auto_global_mailbox",
+      "manual"
+    ]
+  },
+  "served_asset": "/assets/index-BIE5R2H3.js",
+  "asset_sha256": "b5ae60c24eff31b972f084f2948dc0b8e01680576f077c5a77b7d343d38c747b",
+  "counts_unchanged": true,
+  "counts": {
+    "accounts": 2,
+    "task_runs": 17,
+    "task_logs": 16,
+    "configs": 117,
+    "muse_attempts": 4,
+    "muse_installations": 1
+  },
+  "key_unchanged": true,
+  "backup_path": "D:\\Axiangmu\\Snow Auto Register\\.secrets\\muse-r4-backup-20261202-214042",
+  "real_registration": "not_executed",
+  "tests": {
+    "passed": 234,
+    "warnings": 1
+  },
+  "frontend_build": "passed",
+  "listener_pid": 38140,
+  "live_ui": {
+    "scope": "live_local_readonly",
+    "real_registration": false,
+    "status": "passed",
+    "page_errors": [],
+    "blocked_writes": [],
+    "checks": [
+      "live account detail fields",
+      "detail fields after refresh"
+    ],
+    "counts_before": [
+      2,
+      17
+    ],
+    "counts_after": [
+      2,
+      17
+    ]
+  },
+  "fixes": [
+    "non_null_object_interactions",
+    "same_proxy_final_exit_observation",
+    "business_connection_transport_evidence"
+  ],
+  "limitations": [
+    "no_new_live_registration",
+    "server_age_or_registration_block_cause_unconfirmed",
+    "full_android_interactions_not_implemented"
+  ]
+}

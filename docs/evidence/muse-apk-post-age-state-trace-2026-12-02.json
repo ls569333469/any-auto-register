@@ -1,0 +1,73 @@
+{
+  "apk_sha256": "076b644e92248b41c77b192422e5c73025642ff3acd2df1008c1f36348e78354",
+  "method": "Full seven-DEX instruction scan, then export previously omitted com/facebook/aura/user/repo classes; no remote requests",
+  "new_scope_gap": "Earlier export included user/provider but omitted user/repo; 25 repository-related classes now separately exported",
+  "age_state_chain": [
+    {
+      "source": "AuraUserRepository$fetchFromStefi$2$activationStatusesDeferred$1.invokeSuspend",
+      "offsets": "0xca-0x128",
+      "behavior": "GET ActivationStatuses; tries up to 100ms to resolve own uppercase AuraDeviceId and includes device_id in query map when available; builds supported_retos_presentations from real Android UI capabilities"
+    },
+    {
+      "source": "AuraUserRepositoryJsonKt.toAuraUserData",
+      "offsets": "0x42-0x4c",
+      "behavior": "ccv_status converted with toAgeConfirmationStatus"
+    },
+    {
+      "source": "AuraUserRepositoryJsonKt.toAgeConfirmationStatus",
+      "offsets": "0x06-0x32",
+      "behavior": "Locale.ROOT uppercase then BDp enum; UNSET/unknown -> null; no birthday arithmetic here"
+    },
+    {
+      "source": "AuraUserRepository.fetchUserOnce + AuraViewerDataProvider.updateFromServer",
+      "behavior": "Persist fetched user status before activation UI consumes it; this does not itself establish why server selected CCV"
+    }
+  ],
+  "parallel_reads": [
+    {
+      "method": "GET",
+      "path": "/hatch/activation_statuses",
+      "meaning": "age and activation/admission"
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/tos_status",
+      "meaning": "has_accepted_tos consumed separately by native user model"
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/viewer/profile",
+      "meaning": "profile name/username/picture, not confirmed DOB readback"
+    }
+  ],
+  "confirmed_differences": [
+    {
+      "area": "activation GET context",
+      "android": "device_id when resolved + supported_retos_presentations query",
+      "python": "bare path; no context query",
+      "causes_ccv": "unproven; user also observed REQUIRED in actual App for account31"
+    },
+    {
+      "area": "native terms status source",
+      "android": "TosStatusResponseJson.has_accepted_tos",
+      "python": "activation.is_tos_accepted observation only",
+      "note": "Different endpoint fields must not be silently treated as identical"
+    },
+    {
+      "area": "confirm POST capabilities",
+      "android": "four supports true and two actual presentation lists",
+      "python": "false/empty",
+      "causes_ccv": "unproven"
+    }
+  ],
+  "completion_recheck": "NativeLoginViewModel completeRegistration result coroutine passes isoDate firstName lastName terms version conditional attestation/OS age to HatchAuthApi. No new birthday-order bug identified.",
+  "family_id_recheck": "postWithFamilyDeviceId awaits AuraFamilyDeviceId then posts; this method does not append the await result directly to JSON at the inspected call site. Need trace synchronization/header consumers rather than invent a family_device_id body field.",
+  "not_found": "No evidenced local age-calculation bug or omitted non-verification POST that changes server ccv_status identified in this trace; server eligibility decision implementation is not in the APK",
+  "next_tests": [
+    "Finish POST envelope and exact caller/default comparison; distinguish JSON, query, transport headers and conditional proof",
+    "Run existing-account read-only comparisons with own consistent device context and truthful supported presentations; preserve raw response structure securely",
+    "Compare /hatch/tos_status to activation response rather than auto-posting acceptance as a CCV fix",
+    "Only after a concrete hypothesis, use authorized YYDS for one controlled registration; hold other variables constant and capture actual request/response, with all age/proof requirements handled normally"
+  ],
+  "changes": "Offline bytecode exports and evidence/documentation only; no new OTP, registration, age-verification submission or speculative product patch"
+}

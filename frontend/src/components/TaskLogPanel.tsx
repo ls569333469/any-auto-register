@@ -3,6 +3,8 @@ import { Button, message, Space, Tag } from 'antd'
 import { CopyOutlined, FastForwardOutlined, StopOutlined } from '@ant-design/icons'
 
 import { API_BASE, apiFetch, getToken } from '@/lib/utils'
+import { MuseTaskResult } from './MuseResultPanel'
+import type { MuseTaskMetadata } from '@/lib/muse'
 
 interface TaskLogPanelProps {
   taskId: string
@@ -15,7 +17,7 @@ interface TaskLogPanelProps {
 export type TaskKind = 'register' | 'backfill_rt' | 'bind_2fa' | 'payment' | 'simulate'
 
 const KIND_TEXT: Record<TaskKind, { success: string; registered: string; total: string; done: string }> = {
-  register: { success: '注册成功', registered: '已注册', total: '总共注册', done: '注册完成' },
+  register: { success: '注册成功', registered: '已处理', total: '总共注册', done: '处理完成' },
   backfill_rt: { success: '补 RT 成功', registered: '已处理', total: '总共账号', done: '补 RT 完成' },
   bind_2fa: { success: '绑定成功', registered: '已处理', total: '总共账号', done: '绑定 2FA 完成' },
   payment: { success: '支付成功', registered: '已处理', total: '总共账号', done: '支付任务完成' },
@@ -67,6 +69,8 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
         : { success: '操作成功', registered: '已处理', total: '总共账号', done: '支付任务完成' })
     : KIND_TEXT[kind]
   const [lines, setLines] = useState<string[]>([])
+  const [taskPlatform, setTaskPlatform] = useState('')
+  const [platformMetadata, setPlatformMetadata] = useState<MuseTaskMetadata>({})
   const [summary, setSummary] = useState<RegisterSummary>({ success: 0, registered: 0, total: 0 })
   const [error, setError] = useState('')
   const [terminalStatus, setTerminalStatus] = useState<TaskTerminalStatus>('idle')
@@ -136,6 +140,8 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
     const maxRetryMs = 8000
     nextSinceRef.current = 0
     setLines([])
+    setTaskPlatform('')
+    setPlatformMetadata({})
     setSummary({ success: 0, registered: 0, total: 0 })
     setError('')
     setTerminalStatus('idle')
@@ -148,6 +154,8 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
       try {
         const snapshot = await apiFetch(`/tasks/${taskId}`) as {
           logs?: string[]
+          platform?: string
+          meta?: MuseTaskMetadata
           status?: TaskTerminalStatus | string
           success?: number
           registered?: number
@@ -157,6 +165,8 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
         if (cancelled) return true
 
         const snapshotLines = Array.isArray(snapshot.logs) ? snapshot.logs : []
+        setTaskPlatform(snapshot.platform || '')
+        setPlatformMetadata(snapshot.meta || {})
         setLines(snapshotLines)
         setSummary((previous) =>
           mergeSummary(previous, {
@@ -228,7 +238,9 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
                 success?: number
                 registered?: number
                 total?: number
+                meta?: MuseTaskMetadata
               }
+              if (payload.meta) setPlatformMetadata(payload.meta)
               setSummary((previous) =>
                 mergeSummary(previous, {
                   success: payload.success,
@@ -301,7 +313,7 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Space wrap style={{ marginBottom: 8 }}>
-        <Tag className="log-stat log-stat--success" bordered={false}>{text.success}：{summary.success}</Tag>
+        <Tag className="log-stat log-stat--success" bordered={false}>{kind === 'register' && taskPlatform === 'muse' ? '已保存账号' : text.success}：{summary.success}</Tag>
         <Tag className="log-stat log-stat--info" bordered={false}>{text.registered}：{summary.registered}</Tag>
         <Tag className="log-stat" bordered={false}>{text.total}：{summary.total}</Tag>
       </Space>
@@ -333,6 +345,7 @@ export function TaskLogPanel({ taskId, onDone, kind = 'register', operation }: T
         </Button>
       </div>
 
+      {kind === 'register' && taskPlatform === 'muse' && <MuseTaskResult taskId={taskId} metadata={platformMetadata} onMetadataChanged={setPlatformMetadata} />}
       <div
         ref={panelRef}
         className="log-panel"

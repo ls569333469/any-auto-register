@@ -1,0 +1,550 @@
+{
+  "scope": "Single authorized account, current App client, no retry",
+  "run_id": "20261202T041734Z",
+  "email_masked": "x***31@nqmo.com",
+  "events": [
+    {
+      "stage": "start",
+      "time_utc": "2026-12-02T04:17:36.520543+00:00",
+      "request_field_names": [
+        "device_id",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "178.128.52.9",
+          443
+        ]
+      },
+      "response_field_names": [
+        "access_token",
+        "id_for_aymh",
+        "password_encryption",
+        "tos"
+      ]
+    },
+    {
+      "stage": "send_otp",
+      "time_utc": "2026-12-02T04:17:38.707277+00:00",
+      "request_field_names": [
+        "contact_point",
+        "device_id",
+        "region",
+        "supported_landing_presentations",
+        "supports_meta_two_factor",
+        "supports_ntp_upsell_account_choice",
+        "supports_xapp_two_factor_ntp_upsell",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "178.128.52.9",
+          443
+        ]
+      },
+      "response_field_names": [
+        "auth_state",
+        "flow",
+        "has_muse_account",
+        "password_login_available",
+        "registration_state"
+      ]
+    },
+    {
+      "stage": "confirm_otp",
+      "time_utc": "2026-12-02T04:18:02.116495+00:00",
+      "request_field_names": [
+        "auth_state",
+        "device_id",
+        "otp_code",
+        "supported_disclosure_presentations",
+        "supported_ntp_upsell_disclosure_presentations",
+        "supports_account_selection",
+        "supports_inactive_account_labels",
+        "supports_muse_link_transparency",
+        "supports_reactivation",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "completion_handle",
+        "registration_state",
+        "requires_birthday",
+        "requires_name",
+        "tos"
+      ]
+    },
+    {
+      "stage": "register_completion",
+      "time_utc": "2026-12-02T04:18:04.156953+00:00",
+      "request_field_names": [
+        "completion_handle",
+        "contact_point",
+        "date_of_birth",
+        "device_id",
+        "first_name",
+        "last_name",
+        "tos_content_version",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "abra_access_token",
+        "abra_user_id",
+        "account_id",
+        "expires_in",
+        "frl_access_token",
+        "frl_account_id",
+        "refresh_token"
+      ]
+    }
+  ],
+  "state": "credentials_received",
+  "proxy_probe": {
+    "ip": "218.41.92.99",
+    "country": "JP",
+    "org": "AS2527 Sony Network Communications Inc.",
+    "time_utc": "2026-12-02T04:17:36.520228+00:00"
+  },
+  "proxy_ttl_seconds": 900,
+  "updated_utc": "2026-12-02T04:19:23.733088+00:00",
+  "terms_version": "ntm_create_account:default_v1_meta_account_v3+docs_v2",
+  "completion_region_omitted": true,
+  "registration_result": {
+    "registration": "created",
+    "credentials": "received",
+    "refresh_token_present": true,
+    "access": {
+      "source": "registration_response",
+      "observed_at": null,
+      "recorded_at": "2026-12-02T04:21:05.162795+00:00",
+      "context": {
+        "account_ref": "20261202T041734Z",
+        "client": "standalone_app_protocol"
+      },
+      "age_verification": "unknown",
+      "waitlist": "unknown",
+      "geo_access": "unknown",
+      "terms": "unknown",
+      "activation": "unknown",
+      "hatch_access": "unknown",
+      "vm": "unknown",
+      "chat": "unknown"
+    },
+    "access_observations": [
+      {
+        "path": "/hatch/activation_statuses",
+        "method": "GET",
+        "credential_field": "abra_access_token",
+        "time_utc": "2026-12-02T04:19:20.302536+00:00",
+        "http_status": 200,
+        "connection": {
+          "available": true,
+          "connection_host": "p.shifter.io",
+          "tunnel_host": "hatch-api.meta.ai",
+          "proxy_host": "p.shifter.io",
+          "socket_peer": [
+            "168.144.246.248",
+            443
+          ]
+        },
+        "response_field_names": [
+          "age_verification_layout",
+          "age_verification_methods",
+          "ccv_status",
+          "email_address_prefill",
+          "enable_native_ccv",
+          "enter_invite_code_screen",
+          "has_cleared_acquisition",
+          "has_completed_hatch_activation",
+          "has_hatch_access",
+          "has_provisioned_vm",
+          "has_redeemed_invite_code",
+          "hatch_wearables_comms_consent",
+          "hatch_wearables_linked",
+          "invite_code_entry_available",
+          "is_crawler",
+          "is_employee_or_test_user",
+          "is_in_geoblocked_region",
+          "is_nda_required",
+          "is_tos_accepted",
+          "is_vm_type_plan_required",
+          "is_vm_type_selection_required",
+          "name_dialog",
+          "name_prefill",
+          "passes_employee_test_user_access_block_allowlist",
+          "requires_name",
+          "waitlist_available",
+          "waitlist_choice_screen",
+          "waitlist_status",
+          "waitlisted_limited_screen",
+          "waitlisted_screen"
+        ],
+        "outcome": "received",
+        "snapshot": {
+          "source": "app_activation_status",
+          "observed_at": "2026-12-02T04:19:20.302536+00:00",
+          "recorded_at": "2026-12-02T04:21:05.162809+00:00",
+          "context": {
+            "account_ref": "20261202T041734Z",
+            "client": "standalone_app_protocol"
+          },
+          "age_verification": "required",
+          "waitlist": "unknown",
+          "geo_access": "not_geo_gated",
+          "terms": "not_accepted",
+          "activation": "incomplete",
+          "hatch_access": "granted",
+          "vm": "not_provisioned",
+          "chat": "unknown",
+          "age_methods": [
+            "CREDIT_CARD",
+            "FACEBOOK",
+            "INSTAGRAM"
+          ]
+        },
+        "activation_values": {
+          "ccv_status": "ccv_required",
+          "has_hatch_access": true,
+          "has_provisioned_vm": false,
+          "has_completed_hatch_activation": false
+        },
+        "nested_field_names": {
+          "waitlist_choice_screen": [
+            "disclaimer",
+            "subtitle",
+            "title"
+          ],
+          "enter_invite_code_screen": [
+            "disclaimer",
+            "subtitle",
+            "title"
+          ],
+          "waitlisted_screen": [
+            "disclaimer",
+            "subtitle",
+            "title"
+          ],
+          "waitlisted_limited_screen": [
+            "disclaimer",
+            "subtitle",
+            "title"
+          ]
+        }
+      },
+      {
+        "path": "/hatch/age_verification/status",
+        "method": "GET",
+        "credential_field": "abra_access_token",
+        "time_utc": "2026-12-02T04:19:23.298844+00:00",
+        "http_status": 200,
+        "connection": {
+          "available": true,
+          "connection_host": "p.shifter.io",
+          "tunnel_host": "hatch-api.meta.ai",
+          "proxy_host": "p.shifter.io",
+          "socket_peer": [
+            "168.144.246.248",
+            443
+          ]
+        },
+        "response_field_names": [
+          "attempt",
+          "methods",
+          "retries_left",
+          "state"
+        ],
+        "outcome": "received",
+        "snapshot": {
+          "source": "app_age_verification_status",
+          "observed_at": "2026-12-02T04:19:23.298844+00:00",
+          "recorded_at": "2026-12-02T04:21:05.162817+00:00",
+          "context": {
+            "account_ref": "20261202T041734Z",
+            "client": "standalone_app_protocol"
+          },
+          "age_verification": "required",
+          "waitlist": "unknown",
+          "geo_access": "unknown",
+          "terms": "unknown",
+          "activation": "unknown",
+          "hatch_access": "unknown",
+          "vm": "unknown",
+          "chat": "unknown",
+          "age_methods": [],
+          "age_retries_left": 3
+        },
+        "activation_values": {},
+        "nested_field_names": {}
+      }
+    ]
+  },
+  "post_registration_checks": [
+    {
+      "path": "/hatch/activation_statuses",
+      "method": "GET",
+      "state": "unknown",
+      "http_status": 401,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "detail",
+        "status",
+        "title"
+      ],
+      "outcome": "http_rejected_no_access_inference",
+      "credential_field": "frl_access_token"
+    },
+    {
+      "path": "/hatch/age_verification/status",
+      "method": "GET",
+      "state": "unknown",
+      "http_status": 401,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "detail",
+        "status",
+        "title"
+      ],
+      "outcome": "http_rejected_no_access_inference",
+      "credential_field": "frl_access_token"
+    },
+    {
+      "path": "/hatch/activation_statuses",
+      "method": "GET",
+      "credential_field": "abra_access_token",
+      "time_utc": "2026-12-02T04:19:20.302536+00:00",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "age_verification_layout",
+        "age_verification_methods",
+        "ccv_status",
+        "email_address_prefill",
+        "enable_native_ccv",
+        "enter_invite_code_screen",
+        "has_cleared_acquisition",
+        "has_completed_hatch_activation",
+        "has_hatch_access",
+        "has_provisioned_vm",
+        "has_redeemed_invite_code",
+        "hatch_wearables_comms_consent",
+        "hatch_wearables_linked",
+        "invite_code_entry_available",
+        "is_crawler",
+        "is_employee_or_test_user",
+        "is_in_geoblocked_region",
+        "is_nda_required",
+        "is_tos_accepted",
+        "is_vm_type_plan_required",
+        "is_vm_type_selection_required",
+        "name_dialog",
+        "name_prefill",
+        "passes_employee_test_user_access_block_allowlist",
+        "requires_name",
+        "waitlist_available",
+        "waitlist_choice_screen",
+        "waitlist_status",
+        "waitlisted_limited_screen",
+        "waitlisted_screen"
+      ],
+      "outcome": "received",
+      "snapshot": {
+        "source": "app_activation_status",
+        "observed_at": "2026-12-02T04:19:20.302536+00:00",
+        "recorded_at": "2026-12-02T04:21:05.162809+00:00",
+        "context": {
+          "account_ref": "20261202T041734Z",
+          "client": "standalone_app_protocol"
+        },
+        "age_verification": "required",
+        "waitlist": "unknown",
+        "geo_access": "not_geo_gated",
+        "terms": "not_accepted",
+        "activation": "incomplete",
+        "hatch_access": "granted",
+        "vm": "not_provisioned",
+        "chat": "unknown",
+        "age_methods": [
+          "CREDIT_CARD",
+          "FACEBOOK",
+          "INSTAGRAM"
+        ]
+      },
+      "activation_values": {
+        "ccv_status": "ccv_required",
+        "has_hatch_access": true,
+        "has_provisioned_vm": false,
+        "has_completed_hatch_activation": false
+      },
+      "nested_field_names": {
+        "waitlist_choice_screen": [
+          "disclaimer",
+          "subtitle",
+          "title"
+        ],
+        "enter_invite_code_screen": [
+          "disclaimer",
+          "subtitle",
+          "title"
+        ],
+        "waitlisted_screen": [
+          "disclaimer",
+          "subtitle",
+          "title"
+        ],
+        "waitlisted_limited_screen": [
+          "disclaimer",
+          "subtitle",
+          "title"
+        ]
+      }
+    },
+    {
+      "path": "/hatch/age_verification/status",
+      "method": "GET",
+      "credential_field": "abra_access_token",
+      "time_utc": "2026-12-02T04:19:23.298844+00:00",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "attempt",
+        "methods",
+        "retries_left",
+        "state"
+      ],
+      "outcome": "received",
+      "snapshot": {
+        "source": "app_age_verification_status",
+        "observed_at": "2026-12-02T04:19:23.298844+00:00",
+        "recorded_at": "2026-12-02T04:21:05.162817+00:00",
+        "context": {
+          "account_ref": "20261202T041734Z",
+          "client": "standalone_app_protocol"
+        },
+        "age_verification": "required",
+        "waitlist": "unknown",
+        "geo_access": "unknown",
+        "terms": "unknown",
+        "activation": "unknown",
+        "hatch_access": "unknown",
+        "vm": "unknown",
+        "chat": "unknown",
+        "age_methods": [],
+        "age_retries_left": 3
+      },
+      "activation_values": {},
+      "nested_field_names": {}
+    }
+  ],
+  "initial_process_elapsed_seconds": 4.643,
+  "credential_presence": {
+    "abra_access_token": true,
+    "abra_user_id": true,
+    "frl_access_token": true,
+    "frl_account_id": true,
+    "refresh_token": true
+  },
+  "post_registration_probe": {
+    "outcome": "received",
+    "time_utc": "2026-12-02T04:21:06.971908+00:00",
+    "ip": "218.41.92.99",
+    "country": "JP",
+    "org": "AS2527 Sony Network Communications Inc."
+  },
+  "endpoint_ip_probes_match": true,
+  "related_abandoned_run": "20261202T040821Z: expired locally before confirm_otp; no completion submitted",
+  "notes": [
+    "This run requested ttl=900 only in the diagnostic proxy URL; global saved configuration unchanged.",
+    "Status read initially used FRL (401); corrected to Abra after tracing APK session construction (200).",
+    "Matching endpoint IP probes do not prove continuous residential IP stability."
+  ]
+}

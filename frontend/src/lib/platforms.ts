@@ -24,7 +24,7 @@ export const PLATFORMS: Record<PlatformName, PlatformMeta> = {
     name: 'muse',
     label: 'Muse',
     color: '#8b6cc1',
-    executors: ['headed', 'headless'],
+    executors: ['headed', 'headless', 'protocol'],
     usesMailbox: true,
     usesCaptcha: false,
   },

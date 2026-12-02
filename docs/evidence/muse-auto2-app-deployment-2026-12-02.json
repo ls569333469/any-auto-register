@@ -1,0 +1,48 @@
+{
+  "recorded_at": "2026-12-02T14:50:33.327892+08:00",
+  "deployment": {
+    "build": "muse-app-v1-20261202",
+    "app_protocol_enabled": true,
+    "count": 1,
+    "concurrency": 1,
+    "retry": 0,
+    "otp_modes": [
+      "manual",
+      "auto_maliapi"
+    ]
+  },
+  "scope": "local single-account App protocol v1",
+  "database_counts": {
+    "accounts": 1,
+    "muse_attempts": 0,
+    "muse_installations": 0
+  },
+  "checks": {
+    "isolated_muse_tests": "120 passed",
+    "frontend_build": "passed",
+    "browser_fixture_flow": "passed",
+    "account_list_detail_reload_and_rejection_history_fixture": "passed",
+    "real_registration": "not_executed",
+    "service_restart": "passed"
+  },
+  "db_backup": "D:/systemCache/muse-auto2-code-before-20261202-142900/account_manager-before-app.sqlite",
+  "static_index_sha256": "53daa006a8977071de931baea3e53e360efa6a518426a3af1cf00f825fc0e138",
+  "ui_fixture_script": "D:/systemCache/muse-deploy-ui-check-20261202.py",
+  "ui_fixture_screenshot": "D:/systemCache/muse-deploy-task-ui-fixture-20261202.png",
+  "remaining_extensions": [
+    "independent tos/profile queries",
+    "saved-account refresh",
+    "ID search",
+    "HAR download",
+    "attempt resume and email release",
+    "installation import",
+    "key rotation UI"
+  ],
+  "http_checks_after_restart": {
+    "/api/muse/status": 200,
+    "/api/accounts/stats": 200,
+    "/api/platforms": 200,
+    "/platforms/muse": 200,
+    "/accounts/muse": 200
+  }
+}

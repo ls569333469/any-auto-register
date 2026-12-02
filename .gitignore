@@ -83,3 +83,12 @@ kiro_error.*
 
 # 本地数据文件
 account_manager.db
+
+# Local capture, APK analysis, release backups and test runtime artifacts
+/outputs/
+*.har
+*.apk
+*.dex
+*.dpapi
+*.db-wal
+*.db-shm

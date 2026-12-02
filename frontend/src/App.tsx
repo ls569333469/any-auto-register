@@ -25,6 +25,7 @@ import RunningTasks from '@/pages/RunningTasks'
 import Payments from '@/pages/Payments'
 import Login from '@/pages/Login'
 import MusePlatformPage from '@/pages/MusePlatformPage'
+import MuseAccounts from '@/pages/MuseAccounts'
 import PlatformPlaceholderPage from '@/pages/PlatformPlaceholderPage'
 import { applyThemeVars, darkTheme, lightTheme } from './theme'
 import { apiFetch, clearToken, getToken } from '@/lib/utils'
@@ -138,7 +139,6 @@ function AppContent() {
             key: p.key === 'icloud' ? '/icloud' : `/accounts/${p.key}`,
             label: p.label,
           })),
-        { key: '/platforms/muse', label: 'Muse 注册' },
         { key: '/platforms/claude', label: 'Claude' },
         { key: '/platforms/grok', label: 'Grok' },
       ],
@@ -247,6 +247,7 @@ function AppContent() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/accounts" element={<Accounts />} />
+            <Route path="/accounts/muse" element={<MuseAccounts />} />
             <Route path="/accounts/:platform" element={<Accounts />} />
             <Route path="/register" element={<RegisterTaskPage />} />
             <Route path="/icloud" element={<ICloudPage />} />

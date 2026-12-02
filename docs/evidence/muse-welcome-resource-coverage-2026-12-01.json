@@ -1,0 +1,683 @@
+{
+  "scope": "Static closure audit of downloaded public JS; no additional network requests. Missing dynamic files classified from parent code, not downloaded when unrelated.",
+  "welcome_hits": [
+    {
+      "file": "07hupz0obklfp.js",
+      "term": "onboarding_welcome_get_started_click",
+      "offset": 70252,
+      "dictionary": false,
+      "contains_term_only_definition": true
+    },
+    {
+      "file": "07hupz0obklfp.js",
+      "term": "ONBOARDING_WELCOME_GET_STARTED_CLICK",
+      "offset": 70214,
+      "dictionary": false,
+      "contains_term_only_definition": true
+    },
+    {
+      "file": "0d4k-niinw94u.js",
+      "term": "2z3Ga5",
+      "offset": 388430,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "0d5aq4rbtekbt.js",
+      "term": "2z3Ga5",
+      "offset": 390140,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "0e02rfqs8fa7h.js",
+      "term": "2z3Ga5",
+      "offset": 413218,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "0fk-7qvqd_hvz.js",
+      "term": "2z3Ga5",
+      "offset": 422183,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "0ii4146hpiwbx.js",
+      "term": "2z3Ga5",
+      "offset": 253629,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "0nysqjmc8da6-.js",
+      "term": "2z3Ga5",
+      "offset": 426892,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1-pz4qvcv3lkr.js",
+      "term": "2z3Ga5",
+      "offset": 364952,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "10-idy0zgi5_-.js",
+      "term": "2z3Ga5",
+      "offset": 255207,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "17nyrfl-mbi4h.js",
+      "term": "2z3Ga5",
+      "offset": 401346,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "17wi3d1mstxdr.js",
+      "term": "2z3Ga5",
+      "offset": 392133,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1cp7gzappnwgh.js",
+      "term": "2z3Ga5",
+      "offset": 402629,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1cpu6qhbmjta0.js",
+      "term": "2z3Ga5",
+      "offset": 430730,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1efpgs0yfx_ev.js",
+      "term": "2z3Ga5",
+      "offset": 390481,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1fcj1f4m3r7cl.js",
+      "term": "2z3Ga5",
+      "offset": 425888,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1hdoh_r_9rssu.js",
+      "term": "2z3Ga5",
+      "offset": 417431,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1nfpiazc2sfxr.js",
+      "term": "2z3Ga5",
+      "offset": 403813,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1rf2z-0wve8d0.js",
+      "term": "2z3Ga5",
+      "offset": 427276,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1ru8afloe5kvx.js",
+      "term": "2z3Ga5",
+      "offset": 417427,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1xa5rd29t6-7p.js",
+      "term": "2z3Ga5",
+      "offset": 360790,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "1yr868a5_zlrz.js",
+      "term": "2z3Ga5",
+      "offset": 390869,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2-elowg1phxby.js",
+      "term": "2z3Ga5",
+      "offset": 448761,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "20oqqqgpn1nym.js",
+      "term": "2z3Ga5",
+      "offset": 388074,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "277xcqk0fflqp.js",
+      "term": "2z3Ga5",
+      "offset": 397138,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "27qg9cbgc7uy1.js",
+      "term": "2z3Ga5",
+      "offset": 420932,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "28nvqr5dxb9k3.js",
+      "term": "2z3Ga5",
+      "offset": 421250,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2b7_xva2ph0kn.js",
+      "term": "2z3Ga5",
+      "offset": 203224,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2dslq5wvsx_z1.js",
+      "term": "2z3Ga5",
+      "offset": 394671,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2enp01r8u5w61.js",
+      "term": "2z3Ga5",
+      "offset": 414727,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2kgkfrxv-7ycl.js",
+      "term": "2z3Ga5",
+      "offset": 334989,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2otup30sut-m3.js",
+      "term": "2z3Ga5",
+      "offset": 437860,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2tcdt9x0ktui8.js",
+      "term": "2z3Ga5",
+      "offset": 368772,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2tyogal-h0doh.js",
+      "term": "2z3Ga5",
+      "offset": 406928,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2yofrlsji2k67.js",
+      "term": "2z3Ga5",
+      "offset": 415215,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "2_s5ou9jm3ti1.js",
+      "term": "2z3Ga5",
+      "offset": 378989,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3-uxrjkngb1y7.js",
+      "term": "2z3Ga5",
+      "offset": 426330,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "32383e7h9y0yf.js",
+      "term": "2z3Ga5",
+      "offset": 407020,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3f6k2qt2wslt9.js",
+      "term": "2z3Ga5",
+      "offset": 397959,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3i5kjykb0ptr4.js",
+      "term": "2z3Ga5",
+      "offset": 427399,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3qy2unika15dw.js",
+      "term": "2z3Ga5",
+      "offset": 389226,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3sbl6rhb42eka.js",
+      "term": "2z3Ga5",
+      "offset": 431091,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3ty_ugo1hl2ip.js",
+      "term": "2z3Ga5",
+      "offset": 203398,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3vxjr-k8eo84u.js",
+      "term": "/access/welcome",
+      "offset": 41838,
+      "dictionary": false,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3y0gy66xo0fec.js",
+      "term": "2z3Ga5",
+      "offset": 431446,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "3znooxau_61zh.js",
+      "term": "2z3Ga5",
+      "offset": 200146,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "4185av-0we4j-.js",
+      "term": "2z3Ga5",
+      "offset": 413325,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "41h-zv-6uf-o9.js",
+      "term": "2z3Ga5",
+      "offset": 436022,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "43ahm86fp7u0g.js",
+      "term": "2z3Ga5",
+      "offset": 445808,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\005p7ur4bvdrj.js",
+      "term": "2z3Ga5",
+      "offset": 425746,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\01cf7a5n_ry1n.js",
+      "term": "2z3Ga5",
+      "offset": 417149,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\07prpjxolgd-6.js",
+      "term": "2z3Ga5",
+      "offset": 360530,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0b11re6mhcwae.js",
+      "term": "2z3Ga5",
+      "offset": 388153,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0bp18t2uifx93.js",
+      "term": "2z3Ga5",
+      "offset": 426278,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0ezhryfimh_jm.js",
+      "term": "2z3Ga5",
+      "offset": 334716,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0hncpmpanvjnq.js",
+      "term": "2z3Ga5",
+      "offset": 435138,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0lcrowkart3sj.js",
+      "term": "2z3Ga5",
+      "offset": 445518,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0pfes49vt17-s.js",
+      "term": "2z3Ga5",
+      "offset": 420899,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0puljsnfgv9_6.js",
+      "term": "2z3Ga5",
+      "offset": 402028,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0q538cs1lhtqh.js",
+      "term": "2z3Ga5",
+      "offset": 413027,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0t3lz46geyvwh.js",
+      "term": "2z3Ga5",
+      "offset": 378679,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\0zoe878cgjgud.js",
+      "term": "2z3Ga5",
+      "offset": 412671,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\10wg_89nfdcaj.js",
+      "term": "2z3Ga5",
+      "offset": 368460,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\124_i_mcb89nz.js",
+      "term": "2z3Ga5",
+      "offset": 400587,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\12kd7s7f_gmt9.js",
+      "term": "2z3Ga5",
+      "offset": 397607,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\19hu75xj_tiz7.js",
+      "term": "2z3Ga5",
+      "offset": 420148,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1bh6yef28d-r6.js",
+      "term": "2z3Ga5",
+      "offset": 431097,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1jhx8u0lx8m--.js",
+      "term": "2z3Ga5",
+      "offset": 394210,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1n8cidflaxy8o.js",
+      "term": "2z3Ga5",
+      "offset": 414386,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1pvb2eo9pschr.js",
+      "term": "2z3Ga5",
+      "offset": 364352,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1s0rbdc_3ygy6.js",
+      "term": "2z3Ga5",
+      "offset": 430441,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1sgxa33ojzoa2.js",
+      "term": "2z3Ga5",
+      "offset": 390067,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1xcm-x1ou31-m.js",
+      "term": "2z3Ga5",
+      "offset": 254824,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1ychr6xn5yn0t.js",
+      "term": "2z3Ga5",
+      "offset": 403529,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\1yozefoac9hro.js",
+      "term": "2z3Ga5",
+      "offset": 406183,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\257uqz_ml8ogi.js",
+      "term": "2z3Ga5",
+      "offset": 417126,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\28z-pbd_meqr8.js",
+      "term": "2z3Ga5",
+      "offset": 391829,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\2ln454-pqy5w-.js",
+      "term": "2z3Ga5",
+      "offset": 430784,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\2qd6r0yj7xbzp.js",
+      "term": "2z3Ga5",
+      "offset": 387819,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\2r4-t_s3k36jf.js",
+      "term": "2z3Ga5",
+      "offset": 389863,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\2ufm381lpuzkx.js",
+      "term": "2z3Ga5",
+      "offset": 425985,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\2w60yeqoyzlyu.js",
+      "term": "2z3Ga5",
+      "offset": 448401,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\3-s9ir_rp_1es.js",
+      "term": "2z3Ga5",
+      "offset": 406671,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\30m8xl2czcnfy.js",
+      "term": "2z3Ga5",
+      "offset": 426597,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\32i2chrkt-31t.js",
+      "term": "2z3Ga5",
+      "offset": 396668,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\39cfg0hiam-w0.js",
+      "term": "2z3Ga5",
+      "offset": 414883,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\3d-0otd0ynm_l.js",
+      "term": "2z3Ga5",
+      "offset": 388925,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\3kxc1tpzp0wje.js",
+      "term": "2z3Ga5",
+      "offset": 426039,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\3n5aokt0p-v6a.js",
+      "term": "2z3Ga5",
+      "offset": 200017,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\3sjxje-ao3onb.js",
+      "term": "2z3Ga5",
+      "offset": 437490,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\40v8ojhkq6xsn.js",
+      "term": "2z3Ga5",
+      "offset": 421461,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\40vvhsp_vb43q.js",
+      "term": "2z3Ga5",
+      "offset": 203212,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\43l2umngkcicc.js",
+      "term": "2z3Ga5",
+      "offset": 203093,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\43v9o4tds6v_y.js",
+      "term": "2z3Ga5",
+      "offset": 390585,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    },
+    {
+      "file": "access-public\\44pzrimkskmdn.js",
+      "term": "2z3Ga5",
+      "offset": 253444,
+      "dictionary": true,
+      "contains_term_only_definition": false
+    }
+  ],
+  "missing_dependencies_classification": [
+    {
+      "file": "14cuw5kl40iwz.js",
+      "parent": "access-public/1lz9dm_n0arh0.js",
+      "purpose": "Spreadsheet parseSpreadsheet worker; unrelated to registration welcome."
+    },
+    {
+      "file": "1tuk6u-4gxp2t.js",
+      "parent": "access-public/3sjtjxhr-rmom.js",
+      "purpose": "Media vision_wasm_internal JavaScript referenced in immutable/media; not a chunks registration module."
+    }
+  ],
+  "conclusion": "Available welcome mentions identify localization and tracing definitions only. Not enough evidence to assert server-rendered page, invitation procedure or Continue handler."
+}

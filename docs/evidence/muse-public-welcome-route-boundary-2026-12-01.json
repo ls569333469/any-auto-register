@@ -1,0 +1,35 @@
+{
+  "scope": "Anonymous unauthenticated GET, no query parameters, no POST or user credentials; no auth bypass.",
+  "results": [
+    {
+      "path": "/access/welcome",
+      "status": 401,
+      "content_type": "application/json",
+      "body_bytes": 35,
+      "sha256": "ca730ec7fc2b7edb7277e5b8e58d6a474971ca59dafb499141a4856c06132638",
+      "redirect_host": null,
+      "redirect_path": "",
+      "script_refs": []
+    },
+    {
+      "path": "/access/terms",
+      "status": 401,
+      "content_type": "application/json",
+      "body_bytes": 35,
+      "sha256": "ca730ec7fc2b7edb7277e5b8e58d6a474971ca59dafb499141a4856c06132638",
+      "redirect_host": null,
+      "redirect_path": "",
+      "script_refs": []
+    },
+    {
+      "path": "/access/invite",
+      "status": 401,
+      "content_type": "application/json",
+      "body_bytes": 35,
+      "sha256": "ca730ec7fc2b7edb7277e5b8e58d6a474971ca59dafb499141a4856c06132638",
+      "redirect_host": null,
+      "redirect_path": "",
+      "script_refs": []
+    }
+  ]
+}

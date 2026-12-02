@@ -160,7 +160,29 @@ def _render_json(accounts: Sequence[Any]) -> str:
     return json.dumps(rows, ensure_ascii=False, indent=2)
 
 
+def _render_muse_results(accounts: Sequence[Any]) -> str:
+    allowed = ("schema_version", "email", "device_id", "waterfall_id", "abra_user_id",
+               "frl_account_id", "server_account_id", "task_id", "attempt_id", "registration",
+               "credentials", "stage", "result_code", "http_status", "access", "access_observations",
+               "send_otp_region", "registration_exit", "exit_observations", "exit_consistency", "executor", "execution", "persistence",
+               "account_id", "evidence_storage", "retryable", "recoverable", "error",
+               "created_at", "updated_at", "required_interactions", "interaction_requirements",
+               "profile_validation", "client_context", "user_agent_observations")
+    rows = []
+    for account in accounts:
+        if getattr(account, "platform", "") != "muse":
+            continue
+        result = _extra_of(account).get("muse_result") or {}
+        from platforms.muse.app_result import normalize_result
+        result = normalize_result(result)
+        rows.append({"email": getattr(account, "email", ""),
+                     "muse_result": {key: result[key] for key in allowed if key in result}})
+    return json.dumps(rows, ensure_ascii=False, indent=2)
+
+
 _FORMAT_LIST: tuple[ExportFormat, ...] = (
+    ExportFormat(id="muse_result_json", label="Muse 账号、ID与准入状态（JSON）",
+                 description="仅导出 Muse 安全结果，不含凭证", extension="json", renderer=_render_muse_results),
     ExportFormat(
         id="email_pw",
         label="邮箱----密码",

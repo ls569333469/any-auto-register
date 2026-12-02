@@ -1,0 +1,335 @@
+"""二代单账号 App 协议入口。每次尝试只提交一次，不回退浏览器。"""
+from copy import deepcopy
+import ipaddress
+import re
+import time
+from datetime import datetime, timezone
+
+from core.base_mailbox import resolve_mailbox_account
+from core.base_platform import Account, AccountStatus
+from core.config_store import config_store
+from core.task_runtime import (LocalPostSuccessError, NonRetryableRegisterError,
+                               OfficialResultUnknownError, check_proxy_deadline,
+                               TaskInterruption, StopTaskRequested, SkipCurrentAttemptRequested,
+                               ProxySessionExpiredError)
+from . import app_interaction
+from .app_protocol import AppContext, MuseAppClient
+from .app_storage import AppJournal, storage_preflight
+from .app_result import normalize_result, aggregate_access
+from .registration_engine import validate_profile
+from .app_contract import public_error_message
+from .app_transport import USER_AGENT, validate_transport
+
+
+def protocol_enabled():
+    return config_store.get("muse_app_protocol_enabled", False) in (True, "true", "1")
+
+
+def registration_region(observed_exit):
+    evidence = observed_exit if isinstance(observed_exit, dict) else {}
+    country = str(evidence.get("country") or "").strip().upper()
+    try:
+        ipaddress.ip_address(evidence.get("ip") or "")
+    except ValueError:
+        raise NonRetryableRegisterError("本轮出口未探测到有效IP，未发码") from None
+    if not re.fullmatch(r"[A-Z]{2}", country):
+        raise NonRetryableRegisterError("本轮出口未探测到国家代码，未发码；不会默认填JP")
+    return country
+
+
+class MuseAppRegistrationEngine:
+    def __init__(self, platform):
+        self.platform = platform
+        self.extra = deepcopy(platform.config.extra)
+        self.log = getattr(platform, "_log_fn", lambda _: None)
+        self.task_id = getattr(platform, "_task_id", "")
+        self.journal = None
+        self.public = {}
+
+    def checkpoint(self):
+        check_proxy_deadline(self.platform)
+        control = getattr(self.platform, "_task_control", None)
+        if control:
+            control.checkpoint(attempt_id=getattr(self.platform, "_task_attempt_token", None))
+
+    def publish(self, stage, **fields):
+        self.public.update(stage=stage, **fields)
+        if getattr(self, "client", None) is not None:
+            self.public["user_agent_observations"] = deepcopy(self.client.user_agent_observations)
+        self.public = normalize_result(self.public)
+        self.platform._last_failure_stage = stage
+        self.platform._muse_result = deepcopy(self.public)
+        self.journal.save(self.public)
+
+    def finalize_mailbox(self, account, status):
+        setter = getattr(getattr(self.platform, "mailbox", None), "set_account_status", None)
+        if account is not None and callable(setter):
+            setter(account, status)
+
+    def release_unsubmitted_mailbox(self, account, *, specified):
+        if specified:
+            return
+        try:
+            self.finalize_mailbox(account, "available")
+        except Exception:
+            self.log("Muse未提交邮箱回收失败，已保留原始处理结果")
+
+    def wait_for_status(self, seconds=3):
+        """仅等待一次准入复查；可停止，且不会延长本轮代理期限。"""
+        until = time.monotonic() + seconds
+        while True:
+            self.checkpoint()
+            remaining = until - time.monotonic()
+            if remaining <= 0:
+                return
+            time.sleep(min(0.2, remaining))
+
+    def observe_final_exit(self, *, interrupted=False):
+        """经公共任务注入的原代理观察；任何取证失败均不能覆盖开户结果。"""
+        initial = self.public.get("registration_exit") or {}
+        observations = [{"phase": "before_registration", "outcome": "observed",
+                         **{key: initial.get(key) for key in ("ip", "country", "checked_at", "source")}}]
+        final = {"phase": "after_registration", "outcome": "not_executed",
+                 "checked_at": datetime.now(timezone.utc).isoformat()}
+        self.public.update(exit_observations=observations, exit_consistency="unknown")
+        observations.append(final)
+        if interrupted:
+            final["reason"] = "task_interrupted_or_proxy_expired"
+            return
+        observer = getattr(self.platform, "_registration_exit_observer", None)
+        if not callable(observer):
+            final["reason"] = "observer_unavailable"
+            return
+        try:
+            self.checkpoint()
+            deadline = getattr(self.platform, "_proxy_deadline", None)
+            clock = getattr(self.platform, "_ttl_clock", time.monotonic)
+            budget = getattr(self.platform, "_registration_exit_probe_budget", 16)
+            if deadline is not None and float(deadline) - float(clock()) <= float(budget):
+                final["reason"] = "insufficient_proxy_lifetime"
+                return
+            check = observer()
+            # 只投影公共观测字段，不暴露代理认证、供应商原文或异常文本。
+            if not isinstance(check, dict) or check.get("ok") is not True:
+                final.update(outcome="failed", reason="probe_failed")
+                return
+            ip = str(ipaddress.ip_address(check.get("ip") or ""))
+            country = str(check.get("country") or "").strip().upper()
+            if not re.fullmatch(r"[A-Z]{2}", country):
+                final.update(outcome="failed", reason="invalid_probe_result")
+                return
+            final.update(outcome="observed", ip=ip, country=country,
+                         checked_at=check.get("checked_at") or final["checked_at"], source="same_proxy_final_probe")
+            initial_ip = str(ipaddress.ip_address(initial.get("ip") or ""))
+            self.public["exit_consistency"] = ("same_at_observed_times" if ip == initial_ip and
+                country == str(initial.get("country") or "").upper() else "changed")
+        except (TaskInterruption, ProxySessionExpiredError):
+            final["reason"] = "task_interrupted_or_proxy_expired"
+        except Exception:
+            final.update(outcome="failed", reason="probe_failed")
+
+    def observe_access(self, client):
+        def observe(stage, path, read):
+            self.publish(stage)
+            try:
+                observation = read()
+            except (TaskInterruption, ProxySessionExpiredError):
+                raise
+            except Exception:
+                observation = {"path": path, "outcome": "query_failed"}
+                client.registration_result.setdefault("access_observations", []).append(observation)
+            observations = deepcopy(client.registration_result.get("access_observations", []))
+            self.public["access_observations"] = observations
+            self.public["access"] = aggregate_access(observations)
+            self.publish(stage)
+            return observation
+
+        observe("activation_status", "/hatch/activation_statuses", client.read_activation_status)
+        observe("age_verification_status", "/hatch/age_verification/status", client.read_age_verification_status)
+        device_observation = observe("activation_status_device", "/hatch/activation_statuses",
+            lambda: client.read_activation_status(with_device_context=True))
+        observe("terms_status", "/hatch/tos_status", client.read_terms_status)
+        observe("profile_status", "/hatch/viewer/profile", client.read_profile)
+        # null只代表本次未确认候补。仅对成功但未知的状态再读一次，不重试开户。
+        if (device_observation.get("outcome") == "received" and
+                device_observation.get("snapshot", {}).get("waitlist") == "unknown"):
+            self.publish("awaiting_status_recheck")
+            self.wait_for_status()
+            observe("activation_status_recheck", "/hatch/activation_statuses",
+                lambda: client.read_activation_status(with_device_context=True))
+        return deepcopy(client.registration_result.get("access_observations", []))
+
+    def run(self, email=None):
+        if not protocol_enabled():
+            raise NonRetryableRegisterError("Muse App 协议开关未开启")
+        if not self.task_id:
+            raise NonRetryableRegisterError("App 协议需要二代任务上下文")
+        first, last, birthday = validate_profile(self.extra)
+        transport = validate_transport(self.extra.get("muse_transport", "requests"), self.platform.config.proxy)
+        if not self.platform.config.proxy:
+            raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
+        exit_evidence = getattr(self.platform, "_registration_exit", None)
+        region = registration_region(exit_evidence)
+        storage_preflight()
+        self.checkpoint()
+        manual = self.extra.get("muse_otp_mode", "auto") == "manual"
+        if manual:
+            if not email or "@" not in email:
+                raise NonRetryableRegisterError("人工接码模式需要指定邮箱")
+            address, mailbox_account, before_ids = email.strip().lower(), None, set()
+        else:
+            mailbox = self.platform.mailbox
+            mailbox_account = resolve_mailbox_account(mailbox, email)
+            address = mailbox_account.email.strip().lower()
+            self.platform._last_attempt_email = address
+            # 使用公共邮箱契约，不依赖供应商私有方法或供应商类型。
+            try:
+                before_ids = mailbox.get_registration_message_ids(mailbox_account)
+            except Exception:
+                self.release_unsubmitted_mailbox(mailbox_account, specified=bool(email))
+                raise
+        self.platform._last_attempt_email = address
+        try:
+            self.journal = AppJournal(task_id=self.task_id, email=address)
+        except Exception:
+            self.release_unsubmitted_mailbox(mailbox_account, specified=bool(email))
+            raise
+        self.public = {"schema_version": 2, "executor": "app_protocol", "email": address,
+                       "task_id": self.task_id, "attempt_id": self.journal.id,
+                       "device_id": self.journal.device_id, "waterfall_id": self.journal.waterfall_id,
+                       "registration": "in_progress", "credentials": "not_received",
+                       "execution": "running", "persistence": "not_applicable",
+                       "result_code": "pending", "access_observations": []}
+        today = datetime.now().date()
+        self.public["profile_validation"] = {"source": "task_snapshot", "birthdate_format": "iso_date",
+            "age_years": today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day)),
+            "submitted_matches_snapshot": None}
+        self.public["client_context"] = {"runtime": "python", "transport": transport,
+            "user_agent": USER_AGENT, "installation_scope": "local_client", "native_tigon": False,
+            "android_device_signals": False, "supported_interactions": ["otp", "terms"]}
+        self.public["client_context"]["proxy_policy"] = "pinned_for_flow"
+        self.public.update(send_otp_region=region, registration_exit=deepcopy(exit_evidence))
+        client = MuseAppClient(proxy_url=self.platform.config.proxy,
+                               context=AppContext(self.journal.device_id, self.journal.waterfall_id),
+                               checkpoint=self.checkpoint, before_request=self.journal.before_request,
+                               capture=self.journal.capture, transport=transport)
+        self.client = client
+        account = None
+        try:
+            self.publish("start")
+            client.start()
+            self.publish("send_otp")
+            client.send_otp(address, region)
+            self.publish("awaiting_otp", execution="waiting_input" if manual else "running")
+            self.log(f"Muse App 等待验证码：{address}，流程 {self.journal.waterfall_id}")
+            if manual:
+                code = app_interaction.wait(self.task_id, self.journal.id,
+                    {"kind": "otp", "email": address}, self.checkpoint,
+                    self.platform.get_mailbox_otp_timeout(default=180))
+            else:
+                code = self.platform.mailbox.wait_for_code(mailbox_account,
+                    timeout=self.platform.get_mailbox_otp_timeout(), before_ids=before_ids,
+                    code_pattern=r"(?<!\d)(\d{6})(?!\d)")
+            self.publish("confirm_otp", execution="running")
+            client.confirm_otp(code)
+            code = ""
+            terms = client.terms_for_confirmation()
+            version = terms.get("content_version")
+            if not isinstance(version, str) or not version:
+                raise NonRetryableRegisterError("服务端未返回可确认的条款版本")
+            self.publish("awaiting_terms", execution="waiting_input")
+            accepted = app_interaction.wait(self.task_id, self.journal.id,
+                {"kind": "terms", "version": version, "terms": terms}, self.checkpoint, 300)
+            self.publish("register_completion", execution="running")
+            credentials = client.complete(first_name=first, last_name=last, birthday=birthday,
+                                          accepted_terms_version=accepted)
+            self.public["profile_validation"].update(client.profile_validation)
+            self.public.update(client.registration_result)
+            self.public.update(stage="credentials_received", result_code="created",
+                               persistence="pending", http_status=next((event.get("http_status") for event in
+                                   reversed(client.events) if event.get("stage") == "register_completion"), None),
+                               abra_user_id=credentials["abra_user_id"],
+                               frl_account_id=credentials["frl_account_id"],
+                               server_account_id=credentials.get("account_id", ""))
+            self.platform._muse_result = deepcopy(self.public)
+            account = Account(platform="muse", email=address, password="",
+                user_id=credentials["abra_user_id"], region=region,
+                status=AccountStatus.REGISTERED,
+                extra={"muse_result": deepcopy(self.public), "muse_attempt_id": self.journal.id})
+            # 先保全凭证，随后才能做任何只读查询；账号公共字段从不存 token/cipher。
+            self.journal.save(self.public, credentials=credentials)
+            self.public["credentials"] = "stored"
+            self.publish("credentials_received")
+            self.finalize_mailbox(mailbox_account, "used")
+            observations = self.observe_access(client)
+            self.public["access_observations"] = observations
+            self.public["evidence_storage"] = "incomplete" if client.capture_failed else "saved"
+            access = aggregate_access(observations)
+            self.public["access"] = access
+            if access["waitlist"] == "joined":
+                account.status = AccountStatus.WAITLISTED
+            self.observe_final_exit()
+            self.publish("finished", execution="completed", result_code=(
+                "created_age_verification_required" if access["age_verification"] == "required" else
+                "created_waitlisted" if access["waitlist"] == "joined" else "created"))
+            account.extra["muse_result"] = deepcopy(self.public)
+            self.log("Muse App 已确认开户；准入与年龄状态请查看独立结果")
+            return account
+        except Exception as exc:
+            self.public["user_agent_observations"] = deepcopy(client.user_agent_observations)
+            self.public["profile_validation"].update(client.profile_validation)
+            if "exit_observations" not in self.public and any(
+                    event.get("stage") == "register_completion" for event in client.events):
+                self.observe_final_exit(interrupted=isinstance(exc, (TaskInterruption, ProxySessionExpiredError)))
+            if not any(event.get("stage") == "send_otp" for event in client.events):
+                self.release_unsubmitted_mailbox(mailbox_account, specified=bool(email))
+            execution = ("stopped" if isinstance(exc, StopTaskRequested) else
+                         "skipped" if isinstance(exc, SkipCurrentAttemptRequested) else "failed")
+            if account is not None:
+                self.public.update(execution=execution, result_code="post_creation_interrupted" if
+                    isinstance(exc, (TaskInterruption, ProxySessionExpiredError)) else "local_post_success",
+                    persistence="recovery_only", access_observations=deepcopy(
+                        client.registration_result.get("access_observations", [])))
+                self.public["evidence_storage"] = "incomplete" if client.capture_failed else "saved"
+                self.public["error"] = {"stage": self.public.get("stage"),
+                    "http_status": getattr(exc, "status", None), "server_type": getattr(exc, "server_type", None),
+                    "message": type(exc).__name__}
+                self.public["access"] = aggregate_access(self.public["access_observations"])
+                self.public = normalize_result(self.public)
+                account.extra["muse_result"] = deepcopy(self.public)
+                self.platform._muse_result = deepcopy(self.public)
+                try:
+                    self.journal.save(self.public)
+                except Exception:
+                    self.log("Muse已开户，结果收尾保存失败；原提交锁保留")
+                # 原始响应若已保全，持久账号失败后可从 attempt 恢复，无需再开户。
+                raise LocalPostSuccessError("Muse 已开户，本地保存未完成，请恢复原结果", account=account,
+                                            stage="app_result_persist", detail={"execution": execution}) from None
+            unknown = client.state in ("completion_submitted", "completion_unknown") or isinstance(exc, OfficialResultUnknownError)
+            stage = getattr(exc, "stage", "") or self.public.get("stage", "unknown")
+            status = getattr(exc, "status", None) or next((event.get("http_status") for event in
+                reversed(client.events) if event.get("stage") == stage), None)
+            self.public.update(registration="unknown" if unknown else "rejected" if
+                               stage == "register_completion" and status is not None and status >= 400 else "in_progress",
+                               execution=execution,
+                               stage=stage, result_code=getattr(exc, "result_code", "") or type(exc).__name__,
+                               http_status=status,
+                               error={"stage": stage, "http_status": status,
+                                      "server_type": getattr(exc, "server_type", None),
+                                      "message": public_error_message(getattr(exc, "server_type", None),
+                                          unknown=unknown, requirements=getattr(exc, "required_interactions", ()))},
+                               evidence_storage="incomplete" if client.capture_failed else "saved")
+            if getattr(exc, "required_interactions", None):
+                self.public["required_interactions"] = list(exc.required_interactions)
+                self.public["interaction_requirements"] = deepcopy(getattr(exc, "interaction_details", []))
+            self.public = normalize_result(self.public)
+            self.platform._muse_result = deepcopy(self.public)
+            try:
+                self.journal.save(self.public)
+            except Exception:
+                self.log("Muse 本地结果保存失败；提交锁仍保留，请勿重开")
+            if unknown and not isinstance(exc, OfficialResultUnknownError):
+                raise OfficialResultUnknownError("开户结果未知，请核对原尝试，不自动重试", stage=stage, email=address) from None
+            raise
+        finally:
+            client.close()

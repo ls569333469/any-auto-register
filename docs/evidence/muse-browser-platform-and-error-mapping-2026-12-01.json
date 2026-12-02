@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-01",
+  "scope": "Local static inspection of previously anonymously downloaded public scripts; existing HAR metadata only. No Android device or app test, no new registration requests.",
+  "sources": [
+    {
+      "file": "0vkin0knyrcae.js",
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 133220,
+      "end": 133721,
+      "note": "Embedded-browser detection and passkey timeout; timeout is not OTP expiry.",
+      "snippet": "rid\",\"internal\"],os=/\\[(?:FBAN|FB_IAB)\\/|\\bFBAV\\/|(?:^|\\s)Instagram\\s|\\bWhatsApp\\b|\\bHatchMac\\/|\\bHatchWindows\\/|; wv\\)/;function oc(e){return/\\b(?:iPhone|iPad|iPod)\\b/.test(e)&&!/\\bSafari\\//.test(e)||os.test(e)}function ou(e){return Math.min(12e4,Math.max(1e4,e.timeoutMs??6e4))}function od(e,t){let n=e instanceof Error?e.name:\"\";return t.aborted||\"AbortError\"===n?{status:\"aborted\"}:\"NotAllowedError\"===n?{status:\"cancelled\"}:{status:\"failed\",errorName:/^[A-Za-z]{1,40}$/.test(n)?n:\"UnknownError\"}}"
+    },
+    {
+      "file": "0vkin0knyrcae.js",
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 133721,
+      "end": 135299,
+      "note": "Related-origin WebAuthn capability and UA fallback, not general registration eligibility.",
+      "snippet": "function of(e){if(/\\bFirefox\\//.test(e))return!1;let t=/\\bChrom(?:e|ium)\\/(\\d+)/.exec(e);if(null!=t)return Number(t[1])>=128;let n=/\\bOS (\\d+)_\\d+(?:_\\d+)? like Mac OS X\\b/.exec(e);if(null!=n)return Number(n[1])>=18;let r=/\\bVersion\\/(\\d+)[.\\d]*(?: Mobile\\/\\S+)? Safari\\//.exec(e);return null!=r&&Number(r[1])>=18}async function oh(){let e=window.PublicKeyCredential;if(\"function\"!=typeof e.getClientCapabilities)return null;try{let t=await e.getClientCapabilities.call(window.PublicKeyCredential),n=null!=t&&\"object\"==typeof t&&\"relatedOrigins\"in t?t.relatedOrigins:null;return\"boolean\"==typeof n?n:null}catch{return null}}let op=!1;function om(){return t??=(void 0===window.PublicKeyCredential?Promise.resolve(!1):oh().then(e=>!0===e)).then(e=>(op=e,e))}let o_=new Set([\"confirm-otp\",\"confirm-password\",\"select-account\",\"confirm-passkey\",\"one-tap-login\",\"recovery-complete\",\"two-factor\",\"two-factor-security-key-options\"]);async function og(){return\"https://muse.ai\"!==window.location.origin?{supported:!1,reason:\"wrong_origin\"}:oc(navigator.userAgent)?{supported:!1,reason:\"embedded_browser\"}:void 0===window.PublicKeyCredential||\"function\"!=typeof navigator.credentials?.get?{supported:!1,reason:\"no_webauthn\"}:await oh()??of(navigator.userAgent)?{supported:!0}:{supported:!1,reason:\"no_related_origins\"}}async function oy(){if(void 0===window.PublicKeyCredential||\"function\"!=typeof navigator.credentials?.get)return!1;let e=navigator.userAgent;return await oh()??(!oc(e)&&of(e))}function ov(e,t){return{table:\"caa_login_client_events_rl\",event_name:e,event_category:a6.S.I"
+    },
+    {
+      "file": "0vkin0knyrcae.js",
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 173500,
+      "end": 174000,
+      "note": "Android/iOS app-banner platform detection.",
+      "snippet": ".i(624668),s0=e.i(255859);function s1(e){let t,n,r,l,s,c,u,d,f,h,p,m,_,g,y,v,x,b,w=(0,i.c)(67),{onDismiss:k}=e,S=(0,as.D)(),N=(b=(0,sJ.useUserAgent)(),(0,s$.f)()?\"ios\":b?.os.name?.toLowerCase()===\"android\"?\"android\":\"unknown\");w[0]!==N?(t={eventName:aT.f.LANDING_APP_BANNER_IMPRESSION,actionTarget:\"landing_app_banner\",metadata:{surface:\"landing\",subsurface:\"app_banner\",platform:N}},w[0]=N,w[1]=t):t=w[1];let{ref:T}=(0,am.J)(t);w[2]===Symbol.for(\"react.memo_cache_sentinel\")?(n={eventName:ap.f.LANDI"
+    },
+    {
+      "file": "0vkin0knyrcae.js",
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 176650,
+      "end": 177200,
+      "note": "Android download link rendering.",
+      "snippet": "5],w[26]!==E||w[27]!==r||w[28]!==i?(l=(0,a.jsx)(ad.J,{ref:E,href:sZ.E.ios,skipLinkshim:!0,className:L,onClick:r,children:i}),w[26]=E,w[27]=r,w[28]=i,w[29]=l):l=w[29],w[30]!==j?(s=()=>j(),w[30]=j,w[31]=s):s=w[31],w[32]===Symbol.for(\"react.memo_cache_sentinel\")?(c=o.f._(\"Android\",null,{hk:\"1Jiect\"}),w[32]=c):c=w[32],w[33]!==R||w[34]!==s||w[35]!==c?(u=(0,a.jsx)(ad.J,{ref:R,href:sZ.E.android,skipLinkshim:!0,className:L,onClick:s,children:c}),w[33]=R,w[34]=s,w[35]=c,w[36]=u):u=w[36],w[37]!==l||w[38]!==u?(d=(0,a.jsxs)(\"div\",{className:\"flex items-cen"
+    },
+    {
+      "file": "0vkin0knyrcae.js",
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 131700,
+      "end": 132500,
+      "note": "403 checkpointRequired handling.",
+      "snippet": "function i9(e){let t=await e.json();if(null==t||\"object\"!=typeof t||Array.isArray(t))throw Error(\"Authentication returned an invalid response\");return t}async function oe(e,t,n){if(403!==e.status)return!1;let r=await ot(e.clone());return\"checkpointRequired\"===r.type&&(n?.(),(0,i5.G)(r.checkpointUrl,t),!0)}async function ot(e){try{let t=await i9(e);return{type:\"string\"==typeof t.type?t.type:\"authenticationFailed\",title:\"string\"==typeof t.title&&\"\"!==t.title.trim()?t.title:null,detail:\"string\"==typeof t.detail?t.detail:\"Authentication failed.\",checkpointUrl:\"string\"==typeof t.checkpoint_url?t.checkpoint_url:null,onboardingFailureCode:i7(t.onboarding_failure_code)}}catch{return{type:\"authenticationFailed\",title:null,detail:\"Authentication failed.\",checkpointUrl:null,onboardingFailureCode:null"
+    },
+    {
+      "file": "0vkin0knyrcae.js",
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 351700,
+      "end": 352650,
+      "note": "send-otp regionNotSupported branch.",
+      "snippet": "tSupported),null;if(0===e.length||!em())return null;X(null),q(null);try{let n=function(){try{let e=new Intl.Locale(navigator.language).region;return null!=e&&/^[A-Za-z]{2}$/.test(e)?e:void 0}catch{return}}(),r=await e_(\"send-otp\",{contact_point:eh.trim(),...null==n?{}:{region:n}});if(null==r)return null;if(!r.ok){var t;let n=await ot(r);if(403===r.status&&\"regionNotSupported\"===n.type)return eg(e),X(en.regionNotSupported),null;return(0,oS.f)(aJ.I.AUTH,\"Native authentication error shown\",{level:\"warning\",fingerprint:[\"auth\",\"error-shown\",\"send-otp\",String(r.status)],tags:{feature:\"native_auth_error_shown\",operation:\"send-otp\"},extra:{...function(e,t=e.get(\"x-hatch-auth-check-id\")){let n=e.get(\"x-vercel-id\");return{authCheckId:null!=t&&oA.test(t)?t:null,vercelRequestId:null!=n&&n.length<=128&&oC.test(n)?n:null}}(r.headers),waterfallId:(0,a4.getHatchAuthWaterfallId)(),status:r.status,problemType:(t=n.type,\"string\"==typeof t&&oT.test(t)?t:n"
+    },
+    {
+      "file": "297ry9ba6y6ln.js",
+      "sha256": "caa3c61e85412fd64472ac532c76398ee111911b345dc4b2e2a5190bca3c4318",
+      "offset_unit": "Unicode code points, zero-based, end-exclusive",
+      "start": 4310,
+      "end": 5080,
+      "note": "Strict admission-invalidation reason/status parser and navigation.",
+      "snippet": "{\"use strict\";let e=\"hatchAdmissionInvalidated\";function n(t){return\"session\"===t?{type:e,reason:t,status:401}:{type:e,reason:t,status:403}}function r(t){if(\"object\"!=typeof t||null===t)return null;let r=Object.keys(t);return 3===r.length&&r.includes(\"type\")&&r.includes(\"reason\")&&r.includes(\"status\")&&t.type===e?\"session\"===t.reason&&401===t.status?n(\"session\"):(\"entitlement\"===t.reason||\"activation\"===t.reason)&&403===t.status?n(t.reason):null:null}async function i(t){if(401!==t.status&&403!==t.status)return null;try{let e=r(await t.json());return e?.status===t.status?e:null}catch{return null}}t.s([\"X\",0,n,\"Y\",0,function(t){switch(t){case\"session\":return\"/\";case\"entitlement\":return\"/blocked\";case\"activation\":return\"/access\"}},\"L\",0,r,\"o\",0,i],286538);var a=t"
+    }
+  ],
+  "har_device_summary": [
+    {
+      "file": "muse.ai.har",
+      "native_auth_user_agents": [],
+      "note": "No native-auth request UA available in this recording."
+    },
+    {
+      "file": "muse3.ai.har",
+      "native_auth_user_agents": [
+        {
+          "os": "Windows",
+          "browser": "Chrome",
+          "major_version": 158,
+          "android": false,
+          "mobile": false
+        }
+      ]
+    },
+    {
+      "file": "muse4.ai.har",
+      "native_auth_user_agents": [
+        {
+          "os": "Windows",
+          "browser": "Chrome",
+          "major_version": 158,
+          "android": false,
+          "mobile": false
+        }
+      ]
+    }
+  ]
+}

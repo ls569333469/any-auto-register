@@ -43,6 +43,29 @@ class AccountModel(SQLModel, table=True):
         self.extra_json = json.dumps(d, ensure_ascii=False)
 
 
+class MuseInstallation(SQLModel, table=True):
+    __tablename__ = "muse_installations"
+    id: str = Field(primary_key=True)
+    device_id: str
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class MuseAttempt(SQLModel, table=True):
+    __tablename__ = "muse_attempts"
+    id: str = Field(primary_key=True)
+    task_id: str = Field(index=True)
+    email: str = Field(index=True, unique=True)
+    device_id: str
+    waterfall_id: str
+    stage: str = "prepared"
+    completion_submitted: bool = False
+    public_json: str = "{}"
+    credentials_cipher: str = ""
+    evidence_cipher: str = ""
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
 class TaskLog(SQLModel, table=True):
     __tablename__ = "task_logs"
 
@@ -142,7 +165,7 @@ class ProxyModel(SQLModel, table=True):
     last_checked: Optional[datetime] = None
 
 
-def save_account(account) -> 'AccountModel':
+def save_account(account, *, preserve_existing: bool = False, after_save=None) -> 'AccountModel':
     """从 base_platform.Account 存入数据库（同平台同邮箱则更新）"""
     with Session(engine) as session:
         existing = session.exec(
@@ -151,15 +174,27 @@ def save_account(account) -> 'AccountModel':
             .where(AccountModel.email == account.email)
         ).first()
         if existing:
-            existing.password = account.password
-            existing.user_id = account.user_id or ""
-            existing.region = account.region or ""
-            existing.token = account.token or ""
-            existing.status = account.status.value
-            existing.extra_json = json.dumps(account.extra or {}, ensure_ascii=False)
-            existing.cashier_url = (account.extra or {}).get("cashier_url", "")
+            if preserve_existing:
+                # 补存只补缺失；用户字段和之后产生的状态不能被旧注册结果覆盖。
+                for field in ("password", "user_id", "region", "token"):
+                    if not getattr(existing, field):
+                        setattr(existing, field, getattr(account, field, "") or "")
+                merged = dict(account.extra or {})
+                merged.update(existing.get_extra())
+                existing.set_extra(merged)
+            else:
+                existing.password = account.password
+                existing.user_id = account.user_id or ""
+                existing.region = account.region or ""
+                existing.token = account.token or ""
+                existing.status = account.status.value
+                existing.extra_json = json.dumps(account.extra or {}, ensure_ascii=False)
+                existing.cashier_url = (account.extra or {}).get("cashier_url", "")
             existing.updated_at = _utcnow()
             session.add(existing)
+            session.flush()
+            if after_save:
+                after_save(session, existing, account)
             session.commit()
             session.refresh(existing)
             return existing
@@ -175,6 +210,9 @@ def save_account(account) -> 'AccountModel':
             cashier_url=(account.extra or {}).get("cashier_url", ""),
         )
         session.add(m)
+        session.flush()
+        if after_save:
+            after_save(session, m, account)
         session.commit()
         session.refresh(m)
         return m

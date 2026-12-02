@@ -1,0 +1,39 @@
+{
+  "scope": "offline_two_run_capture_export_and_comparison",
+  "afternoon_run": "20261202T052729Z",
+  "current_attempt": "a92fba83-16ab-48c1-9edc-429cd8c8dd65",
+  "safe_archive": "D:\\Axiangmu\\Snow Auto Register\\outputs\\muse-registration-compare-2026-12-02.zip",
+  "sha256": "0e7e5ce8480cda6f31ca9edb117516550b4ecc7264c318bc72be902814e18bec",
+  "bindings_all_passed": true,
+  "four_post_fields_match": true,
+  "afternoon_age": "NOT_REQUIRED",
+  "current_age": "REQUIRED",
+  "root_cause": "not_established",
+  "evidence_gaps": [
+    "Current evidence has no original URL/method, precise request start, duration or wire protocol; exported URL/method are inferred and marked.",
+    "Current six entries do not include afternoon extra own-device activation query, tos/profile and repeated admission query.",
+    "Both birthdays are adults; difference does not establish why age verification is required.",
+    "No new live account status checks or registration requests were made."
+  ],
+  "validation": {
+    "exports": [
+      {
+        "file": "afternoon-success-REDACTED.har",
+        "entries": 11,
+        "status": "passed",
+        "sha256": "feae8a2c5c70f76aac769e08c08586c3cc2974d63cec6c225394c42783857d89"
+      },
+      {
+        "file": "current-registration-REDACTED.har",
+        "entries": 6,
+        "status": "passed",
+        "sha256": "26fa710eaeea5f1a86dc20e7bdc0bda2d3d7f966172c8e7c6ac838fe94b66a29"
+      }
+    ],
+    "sensitive_value_scan": "passed",
+    "production_database": "read_only",
+    "network_requests": 0
+  },
+  "real_network_calls": 0,
+  "product_changes": false
+}

@@ -8,6 +8,7 @@ import {
   getPlatformLabel,
 } from '@/lib/platforms'
 import { apiFetch } from '@/lib/utils'
+import { MuseResultPanel, parseMuseExtra } from '@/components/MuseResultPanel'
 
 const { Text } = Typography
 
@@ -18,6 +19,7 @@ interface TaskLogItem {
   email: string
   status: 'success' | 'failed'
   error: string
+  detail_json?: string
 }
 
 interface TaskLogListResponse {
@@ -153,6 +155,10 @@ export default function TaskHistory() {
           rowKey="id"
           columns={columns}
           dataSource={logs}
+          expandable={{
+            rowExpandable: (record) => record.platform === 'muse',
+            expandedRowRender: (record) => <MuseResultPanel result={parseMuseExtra(record.detail_json).muse_result} />,
+          }}
           loading={loading}
           rowSelection={{
             selectedRowKeys,

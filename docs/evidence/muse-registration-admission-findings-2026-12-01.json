@@ -1,0 +1,29 @@
+{
+  "source_file": "muse.ai.har",
+  "entry_zero_based": 3,
+  "document_path": "/access/verification",
+  "http_status": 200,
+  "status_source": "HTML embedded Next.js server rendering data, not API conjecture",
+  "status": {
+    "waitlistStatus": "waitlisted",
+    "ccvStatus": "ccv_required",
+    "isTosAccepted": false,
+    "hasRedeemedInviteCode": false,
+    "isGeoGated": false,
+    "hasHatchAccess": true,
+    "hasProvisionedVm": false,
+    "hasClearedAcquisition": true,
+    "inviteCodeEntryAvailable": false,
+    "waitlistAvailable": false,
+    "isNdaRequired": false,
+    "hasCompletedActivation": false,
+    "isVmTypeSelectionRequired": false,
+    "requiresName": false
+  },
+  "resolutionMode": [
+    "blocking"
+  ],
+  "resolvedDestination": [
+    "activation"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "checked_at": "2026-12-02T11:38:33.447383+00:00",
+  "scope": "Read-only Reqable SSL diagnostics; no new registration",
+  "observations": {
+    "reqable_log": "20261202064937-11467810-ee3e-11f1-8d26-c1a465799aff.log",
+    "log_ssl_line": "12-02 18:49:38.4293 [I][Dart]: Capture SSL enabled: false",
+    "desktop_ui_warning": "系统代理已配置，CA证书未安装",
+    "ssl_rule_previously_observed": "全部拦截 selected; rule alone does not prove active decryption",
+    "vpn_package_at_check": "io.shifter.app",
+    "vpn_session": "Shifter",
+    "tls_probe": {
+      "proxy": "127.0.0.1:9000",
+      "target": "example.com:443",
+      "connect": "200 Connection established",
+      "peer_subject": "CN=example.com",
+      "peer_issuer": "CN=Cloudflare TLS Issuing ECC CA 3,O=SSL Corporation,C=US",
+      "version": "TLSv1.3",
+      "http_payload_sent": false
+    }
+  },
+  "conclusions": {
+    "desktop_https_interception_active_for_probe": false,
+    "muse_pinning_currently_proven": false,
+    "muse_post_captured": false
+  },
+  "official_reference": "https://reqable.com/zh-CN/docs/capture/ssl",
+  "remaining": [
+    "Install existing Reqable CA in Windows using user-controlled certificate UI, then recheck actual interception",
+    "Resolve Shifter versus Reqable Android VPN routing without silently changing exit",
+    "Verify actual Muse method/path/body before any new registration"
+  ],
+  "after_user_installed_windows_ca": {
+    "checked_at": "2026-12-02T11:42:39.550260+00:00",
+    "tls_peer_issuer": "Reqable CA (Dec 2, 2026, 91834F0F)",
+    "https_get_status": 200,
+    "test_post": {
+      "method": "POST",
+      "url": "https://example.com/",
+      "body": {
+        "capture_probe": "reqable-https-post-check"
+      },
+      "response_status": 405,
+      "verified_against_reqable_ca": true,
+      "not_muse_registration": true,
+      "reqable_capture_id": 1444,
+      "ui_method_and_headers_observed": true,
+      "ui_request_content_type": "application/json",
+      "ui_request_content_length": 45
+    },
+    "android_vpn": "com.reqable.android",
+    "android_system_and_apex_ca_sha256": "87721d8b32fb87c41ab94a9d7f2a94de0c45534af5de6a5c9de50eec2872e701",
+    "matches_desktop_ca": true,
+    "reqable_connection": {
+      "id": 1394,
+      "host": "graph.facebook.com",
+      "error": "客户端SSL握手失败",
+      "post_body_obtained": false
+    },
+    "muse_ui": "saved account selector, no login submitted",
+    "root_cause_of_app_handshake_failure": "not_yet_determined"
+  }
+}

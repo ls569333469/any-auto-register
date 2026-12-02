@@ -1,9 +1,6 @@
-import RegisterTaskPage from '@/pages/RegisterTaskPage'
-import { Link } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 
 export default function MusePlatformPage() {
-  return <>
-    <p><Link to="/accounts/muse">查看 Muse 账号</Link></p>
-    <RegisterTaskPage initialPlatform="muse" />
-  </>
+  // 保留旧链接兼容，注册统一使用公共账号页的注册弹窗。
+  return <Navigate to="/accounts/muse" replace />
 }

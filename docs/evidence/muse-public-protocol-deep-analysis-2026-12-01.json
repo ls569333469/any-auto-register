@@ -1,0 +1,1215 @@
+{
+  "date": "2026-12-01",
+  "acquisition": "Anonymous GET of homepage, publicly referenced JS and declared source-map URLs only. No registration, OTP or payment calls. Archived scripts separately labeled.",
+  "public_resources": [
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/03-od5fn56nvl.js",
+      "status": 200,
+      "bytes": 33814,
+      "sha256": "d3b739c4e78a943f9e5a61350d935dd6fa0155555808ca19e74d0b75fdb829b5",
+      "file": "03-od5fn56nvl.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/07hupz0obklfp.js",
+      "status": 200,
+      "bytes": 88556,
+      "sha256": "566173add5ef65723dbf9ecd0563f13ddd0a814d6146c4e2d62e381d3e2e804e",
+      "file": "07hupz0obklfp.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/07iy8bcm9ivtk.js",
+      "status": 200,
+      "bytes": 26294,
+      "sha256": "15805b927cae58e35bdc122c69c26d2e228a4960f0370bb587d92e52eb36e97c",
+      "file": "07iy8bcm9ivtk.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0_r6bk9hmz9bl.js",
+      "status": 200,
+      "bytes": 25816,
+      "sha256": "3f82abfe5450c86c3f8fa81771659e2bcdc464c275dd5ba4d27024aa2ab9423f",
+      "file": "0_r6bk9hmz9bl.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0c0hxoamwjsbw.js",
+      "status": 200,
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "file": "0c0hxoamwjsbw.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0gssw8gb7rqjx.js",
+      "status": 200,
+      "bytes": 27769,
+      "sha256": "9eff5f1ba2f9f1e69aa3d0829536be7ec14ab31b090358c8a699dfbdce10e3f0",
+      "file": "0gssw8gb7rqjx.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0hpowpjbx_gmx.js",
+      "status": 200,
+      "bytes": 16825,
+      "sha256": "057aaaa37f2e0224eb3383fbe8453b9b1a9c43997b7cb732553f3b7d18862e56",
+      "file": "0hpowpjbx_gmx.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0kfoyo9mkr2e3.js",
+      "status": 200,
+      "bytes": 23444,
+      "sha256": "46fc51fee4efa1514daa96d37b616192712f65db72ba51049aec50c452a3596c",
+      "file": "0kfoyo9mkr2e3.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0kiflv5ytp94i.js",
+      "status": 200,
+      "bytes": 40987,
+      "sha256": "e6a55c886a147ebbb74a33c345c0928e40921527afea8d7d4f533aa2f088610f",
+      "file": "0kiflv5ytp94i.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0q6xw0okrfpnk.js",
+      "status": 200,
+      "bytes": 131766,
+      "sha256": "8efa9779ac891f37659d920ab6d41d15a89ed45f4f4ab7d8fda30af2ef65e0e7",
+      "file": "0q6xw0okrfpnk.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0tmjjrf9k1ayz.js",
+      "status": 200,
+      "bytes": 25550,
+      "sha256": "1c789ec9e34796ed9d6bdcd8c996980bab1e1a12ebe0d885540ee80b3b5b1492",
+      "file": "0tmjjrf9k1ayz.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0tumyugx4k7kx.js",
+      "status": 200,
+      "bytes": 37378,
+      "sha256": "547d59224cb2a0eaab6c39a07a248614ac750e859fe8eb3140474a891ccb990a",
+      "file": "0tumyugx4k7kx.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0tuse0d6s0-n1.js",
+      "status": 200,
+      "bytes": 137342,
+      "sha256": "18c24c850a8022f24f7bcd74d55a612837764433ab59b1aeab18b747eafd1b62",
+      "file": "0tuse0d6s0-n1.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0vkin0knyrcae.js",
+      "status": 200,
+      "bytes": 449085,
+      "sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "file": "0vkin0knyrcae.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/142-2gz_lnwqw.js",
+      "status": 200,
+      "bytes": 28886,
+      "sha256": "41ea77d69a0257db1a92041599f241b6951d5f1f6d539c71d5ce7fab380e8836",
+      "file": "142-2gz_lnwqw.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/14qokx1o-5uhc.js",
+      "status": 200,
+      "bytes": 207294,
+      "sha256": "f40bc5830fbc67ee01ac23b6d442800777aa7043f5f8827012c00f3cbe588dbb",
+      "file": "14qokx1o-5uhc.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/19j9-zwrt-6vh.js",
+      "status": 200,
+      "bytes": 104780,
+      "sha256": "db16ed4fa2fa05e2405b9130aafa45533bbbccc91d658b5699e7a196882ab908",
+      "file": "19j9-zwrt-6vh.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1gvh-fbod-1tz.js",
+      "status": 200,
+      "bytes": 3660,
+      "sha256": "36c6857c48d49af4fa95181a115bcbd9681c940ac26635e469637d1dd7146c17",
+      "file": "1gvh-fbod-1tz.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1hy7umj0a3gr3.js",
+      "status": 200,
+      "bytes": 18823,
+      "sha256": "edde60385b646abc9ed51bb1fc01d03d7a2cdf82c02040b425958b4caca11f10",
+      "file": "1hy7umj0a3gr3.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1o_wd6c2tvees.js",
+      "status": 200,
+      "bytes": 39991,
+      "sha256": "5332d8c0aa6e7c9b6a532c612cf84a88d5c49bf0c3d8fcecb266b48b4bdf8c29",
+      "file": "1o_wd6c2tvees.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1rrkd55r87d-8.js",
+      "status": 200,
+      "bytes": 28415,
+      "sha256": "42919081d8582cdf5c3c0a6d4cc025151f54e017c1310faf19ef71ed1de2b435",
+      "file": "1rrkd55r87d-8.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1u_xo5xijz7hc.js",
+      "status": 200,
+      "bytes": 19421,
+      "sha256": "38da6b3e7bc0ac659e6b5eb64fc3a40f112b1f4d57e43119b9f379865cc95ac3",
+      "file": "1u_xo5xijz7hc.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1vfs9fbulfbex.js",
+      "status": 200,
+      "bytes": 27942,
+      "sha256": "ffb998276b0bb3484b03b964ab9a79cd5bee75da0808a09ae0039f7a873001cd",
+      "file": "1vfs9fbulfbex.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/23l8wo6-k3vxr.js",
+      "status": 200,
+      "bytes": 62422,
+      "sha256": "8f303c2638e94c49c9d026ed4d669fcc883a2409c0d26ff6554b202c9312bb3d",
+      "file": "23l8wo6-k3vxr.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/297ry9ba6y6ln.js",
+      "status": 200,
+      "bytes": 20359,
+      "sha256": "caa3c61e85412fd64472ac532c76398ee111911b345dc4b2e2a5190bca3c4318",
+      "file": "297ry9ba6y6ln.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2iaflw87hrge5.js",
+      "status": 200,
+      "bytes": 17944,
+      "sha256": "7c75061d79d0daa947c1ecf7e2e795e82c6aabdd009b931e1877d3e0fc56a85d",
+      "file": "2iaflw87hrge5.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2ng7ni6abh9_s.js",
+      "status": 200,
+      "bytes": 58436,
+      "sha256": "558084029a2d45e649c5c31085c024755c365a524f5977479745d767f61aec87",
+      "file": "2ng7ni6abh9_s.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2rm1ns5zfh3as.js",
+      "status": 200,
+      "bytes": 28135,
+      "sha256": "58e30ff93988558b7673ef3bb21b66618ce1452c825e0fb266334c6074a1a409",
+      "file": "2rm1ns5zfh3as.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2slxuzvr5b1sh.js",
+      "status": 200,
+      "bytes": 28937,
+      "sha256": "03567ac8089ff569b315108ac46c5dc2ca40fc8f05ed3563b8a70764992b1309",
+      "file": "2slxuzvr5b1sh.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2uzd9fnltu42h.js",
+      "status": 200,
+      "bytes": 27937,
+      "sha256": "e0cdcd07594b12a5842d4dd49075b57e1b488a7d1a68255caba654c8c1df018c",
+      "file": "2uzd9fnltu42h.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2z3sb1bqg-k9d.js",
+      "status": 200,
+      "bytes": 41132,
+      "sha256": "15855fbb03f231307fb8766b1b50b10677ee182f1de56d42606ccbad429e4484",
+      "file": "2z3sb1bqg-k9d.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/30w_px6t962hz.js",
+      "status": 200,
+      "bytes": 25310,
+      "sha256": "f0dd3659767499ad44cd0e89a1722832639647e55ab35a5a9e2f46665e66bbd7",
+      "file": "30w_px6t962hz.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3_3b_08pzfg9n.js",
+      "status": 200,
+      "bytes": 35537,
+      "sha256": "aa7c26308d27748fedd50f3fd0553a3fc1ef5cb63d2f8dd262abef293a5c8093",
+      "file": "3_3b_08pzfg9n.js",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3a9-g3l725h4u.js",
+      "status": 200,
+      "bytes": 19936,
+      "sha256": "a608bb933ed50bfcdfd7cf935e2183ac52fe3b9d1ff899d0298189cee5f6d50d",
+      "file": "3a9-g3l725h4u.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3bv75c7yj6_4g.js",
+      "status": 200,
+      "bytes": 61136,
+      "sha256": "c63428ae78c56d3fb6aee807c4ebe71f149062c2b6a86ca65a22a4b9362b6fc5",
+      "file": "3bv75c7yj6_4g.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3itprz5wmllqd.js",
+      "status": 200,
+      "bytes": 34953,
+      "sha256": "f409e1e96ec63a057439401b315d0f2a6625e27c5cbb83b7376fb02c3f5c8f04",
+      "file": "3itprz5wmllqd.js",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3j4o3a-03e176.js",
+      "status": 200,
+      "bytes": 27300,
+      "sha256": "d49ea3f23cc97edb4ef17cdb0b1182318f94b318775ed6c8f2a414434375b0f3",
+      "file": "3j4o3a-03e176.js",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3nihk4i9ol41z.js",
+      "status": 200,
+      "bytes": 1503,
+      "sha256": "398f834a3f037287425877e33e4402ac602126265d0e04053efaf202be399d52",
+      "file": "3nihk4i9ol41z.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3o5uf7gtsp1hn.js",
+      "status": 200,
+      "bytes": 43765,
+      "sha256": "1b16021df8c33a217ac49d79cf63f8f3fae2007e1fe47d1053da1e6da669cfc2",
+      "file": "3o5uf7gtsp1hn.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3ou-wk-9p7bb8.js",
+      "status": 200,
+      "bytes": 67221,
+      "sha256": "29035994f31fb65e4021a855482b81f248a365d90001e3c172b7f8a751fee120",
+      "file": "3ou-wk-9p7bb8.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3p51phup29ka5.js",
+      "status": 200,
+      "bytes": 39222,
+      "sha256": "48630663226a66ed8dd3f719b271ee6851bbc31e31d30c9c364b95844c0257f9",
+      "file": "3p51phup29ka5.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3vp6rpzko0o8m.js",
+      "status": 200,
+      "bytes": 28376,
+      "sha256": "21b66571e0bd91b823175c1b709a4c2710a3d8c2cb6929a6804647c3ac58bae6",
+      "file": "3vp6rpzko0o8m.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3vxjr-k8eo84u.js",
+      "status": 200,
+      "bytes": 55315,
+      "sha256": "3a7ae8d88dbfe3c7897740a09ae4d1eaf807b7a3edee5643656d931a8a9e8d1e",
+      "file": "3vxjr-k8eo84u.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/42dnx7duv1a-c.js",
+      "status": 200,
+      "bytes": 28329,
+      "sha256": "7688074c8c2fb5a78c640aff3794cd90ac0b0b088189e8c314f605750b88f2ee",
+      "file": "42dnx7duv1a-c.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/436glgkn7bvs_.js",
+      "status": 200,
+      "bytes": 30521,
+      "sha256": "1353e39fbb256c78db1c7755cde52533f9ab3a199f530af930c8f024f40902bf",
+      "file": "436glgkn7bvs_.js",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/44y1h18svhwfe.js",
+      "status": 200,
+      "bytes": 31111,
+      "sha256": "ea367aac25cec8f057805d5e821fb05b53958f5bec946a27f49eae412e146f23",
+      "file": "44y1h18svhwfe.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/turbopack-35u-62ruoxs7i.js",
+      "status": 200,
+      "bytes": 11242,
+      "sha256": "fa18c7942ef9f898b86c2f76836c9610faa5282b7df76fc7fa2c818cc2fa06c4",
+      "file": "turbopack-35u-62ruoxs7i.js",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/068zl-mi0ucv1.js",
+      "status": 200,
+      "file": "068zl-mi0ucv1.js",
+      "bytes": 59593,
+      "sha256": "3775fc7e46c4be23f9ac8e4c43a7c9d70087aa3d6e3395a70008b26d26827fee",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0d4k-niinw94u.js",
+      "status": 200,
+      "file": "0d4k-niinw94u.js",
+      "bytes": 463342,
+      "sha256": "8150a2e9bd08cc01197b28d91f95d6850637e6ea82c4ed265952cc1d66d190b4",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0d5aq4rbtekbt.js",
+      "status": 200,
+      "file": "0d5aq4rbtekbt.js",
+      "bytes": 989018,
+      "sha256": "4c05b7cc2bfd220ef058639fa8f3aa09184ad2c0ba802b1bd800ee8414c5f017",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0e02rfqs8fa7h.js",
+      "status": 200,
+      "file": "0e02rfqs8fa7h.js",
+      "bytes": 776801,
+      "sha256": "7ccc148ad360f612179a39f2b5236ead7760fe61d034fbfef79cbf81ddc02e73",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0e_16_6137yxl.js",
+      "status": 200,
+      "file": "0e_16_6137yxl.js",
+      "bytes": 6062,
+      "sha256": "589bb4f33973f220046f7e15b3e7e0cd45c2413c4064ea406026769bb02bc003",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0fk-7qvqd_hvz.js",
+      "status": 200,
+      "file": "0fk-7qvqd_hvz.js",
+      "bytes": 1049770,
+      "sha256": "a5298adfd3445c1492a747046da3d2c3757f53ee59255e199f925da26c227dd1",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0ii4146hpiwbx.js",
+      "status": 200,
+      "file": "0ii4146hpiwbx.js",
+      "bytes": 605221,
+      "sha256": "bd3080ea0d383b43c4526a8a0349b88a5e1c9395f5f55ddc8be52d417f00f092",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0nysqjmc8da6-.js",
+      "status": 200,
+      "file": "0nysqjmc8da6-.js",
+      "bytes": 501652,
+      "sha256": "220d9bd209c708206bf5641075953760cf5a3246a68e88b5eb45393c5ab39adc",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0ozl0a_hdy23s.js",
+      "status": 200,
+      "file": "0ozl0a_hdy23s.js",
+      "bytes": 5778,
+      "sha256": "03081a660a2293bf7a255a7f23c84d7607fb7f3e50fe13e885e05104cd241eee",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/0p4fm-b8twjiw.js",
+      "status": 200,
+      "file": "0p4fm-b8twjiw.js",
+      "bytes": 4952,
+      "sha256": "a631b33556a7bde7ac2a09ba2c45a60e5296d2fe8c925e23625524a0040bdab8",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1-pz4qvcv3lkr.js",
+      "status": 200,
+      "file": "1-pz4qvcv3lkr.js",
+      "bytes": 664503,
+      "sha256": "d80f839dbb9c394ea422eee2036846386d62f4f5008c404389c72c6cf88c710f",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/10-idy0zgi5_-.js",
+      "status": 200,
+      "file": "10-idy0zgi5_-.js",
+      "bytes": 534039,
+      "sha256": "20bd5025c692304242970d0c31ac34a76f15ee9acd55968730b8a6d0c04e7a9c",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/10oh3lf0yw84v.js",
+      "status": 200,
+      "file": "10oh3lf0yw84v.js",
+      "bytes": 16647,
+      "sha256": "3ad3654fa02e8dbb496bce54f1d048c4ad29fba26362a80d4ab94241fe593b16",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/139_v7g27x90c.js",
+      "status": 200,
+      "file": "139_v7g27x90c.js",
+      "bytes": 20333,
+      "sha256": "ec6af0e8f2fbfdba64179586a107382456beb67aae87b2c5fedc1d9c2694d581",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/17nyrfl-mbi4h.js",
+      "status": 200,
+      "file": "17nyrfl-mbi4h.js",
+      "bytes": 504564,
+      "sha256": "7277be22b2ac69e20af0b2e8b2f144b8d0a15cacaefc3bd04ba67690eb50b2f2",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/17wi3d1mstxdr.js",
+      "status": 200,
+      "file": "17wi3d1mstxdr.js",
+      "bytes": 474690,
+      "sha256": "31c9c4afaaf5f29bfafc20a85ffc5ed5ebd0d7b40ad4f9b8b0397cbbd69f05ab",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/18ul7z_ym8ukg.js",
+      "status": 200,
+      "file": "18ul7z_ym8ukg.js",
+      "bytes": 21406,
+      "sha256": "eed91a85a345b89802671e59f5a24c7bf30786ec535e6d88f062995e061192f7",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1cp7gzappnwgh.js",
+      "status": 200,
+      "file": "1cp7gzappnwgh.js",
+      "bytes": 473189,
+      "sha256": "a46c692d596ddbda849b0ac7c07604977f9b25e503b8496b510c0055a2430773",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1cpu6qhbmjta0.js",
+      "status": 200,
+      "file": "1cpu6qhbmjta0.js",
+      "bytes": 1137193,
+      "sha256": "c6c43c673396fd09da1d4f8c837479c51aebf90fbf7e4e2d8dfb7f9d65bd6c55",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1efpgs0yfx_ev.js",
+      "status": 200,
+      "file": "1efpgs0yfx_ev.js",
+      "bytes": 458431,
+      "sha256": "686e6f2a39bb663a6493971a26e68e97cea0763e1a4c979e617e03cd0a69de7d",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1fcj1f4m3r7cl.js",
+      "status": 200,
+      "file": "1fcj1f4m3r7cl.js",
+      "bytes": 504753,
+      "sha256": "d933dfb777e887dcaef79ba2b7ea2d85fee92a13ac0ec23b95b6b53119b99a4e",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1hdoh_r_9rssu.js",
+      "status": 200,
+      "file": "1hdoh_r_9rssu.js",
+      "bytes": 510634,
+      "sha256": "c511ef7d69e85b165ed1067510e1962b365198d9d05db8c7e1f973987061c654",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1iopnl1-aqnsk.js",
+      "status": 200,
+      "file": "1iopnl1-aqnsk.js",
+      "bytes": 12421,
+      "sha256": "ea4cdb1f6fc74d4ab07e8f06ce3551e0dbc1b606356c3f5ee030233b1f614120",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1nfpiazc2sfxr.js",
+      "status": 200,
+      "file": "1nfpiazc2sfxr.js",
+      "bytes": 1039103,
+      "sha256": "dbcf2b1fa70b5858c0fec0991ec0f8237632b6051e66ff82421ea14d1961c069",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1rf2z-0wve8d0.js",
+      "status": 200,
+      "file": "1rf2z-0wve8d0.js",
+      "bytes": 783264,
+      "sha256": "65072537c2799078fc8bb859906b4fe23d3fa0e9ee704b0806721909e84088fe",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1rrb1ml5ab-27.js",
+      "status": 200,
+      "file": "1rrb1ml5ab-27.js",
+      "bytes": 30908,
+      "sha256": "b54570b6283adbc71860bedf237d1bca99492787f0ff799aa4151e9553b966df",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1ru8afloe5kvx.js",
+      "status": 200,
+      "file": "1ru8afloe5kvx.js",
+      "bytes": 495895,
+      "sha256": "3ec5880e3a544f10b6e6b6cdf39d51ef160120d752f6cc4ce17ba1ab43bb652c",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1xa5rd29t6-7p.js",
+      "status": 200,
+      "file": "1xa5rd29t6-7p.js",
+      "bytes": 424589,
+      "sha256": "5520fcafda3c65b470eaf159148764c75574dfdfa1cf3e7171040a6897fec48a",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1yr868a5_zlrz.js",
+      "status": 200,
+      "file": "1yr868a5_zlrz.js",
+      "bytes": 495767,
+      "sha256": "8c2ae1053b3275bec24707ee81dd505ba0197ecf375992f45316026519599c19",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2-elowg1phxby.js",
+      "status": 200,
+      "file": "2-elowg1phxby.js",
+      "bytes": 851989,
+      "sha256": "9204f105784f8d40872de99cd2de1f23726b0be120dfca95100f86d42e2f37f1",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/20oqqqgpn1nym.js",
+      "status": 200,
+      "file": "20oqqqgpn1nym.js",
+      "bytes": 971166,
+      "sha256": "be6283b0979c46017072a3f7259bead63fb6660d5598f643411a2d6969592f2e",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/218jqo__ffjgr.js",
+      "status": 200,
+      "file": "218jqo__ffjgr.js",
+      "bytes": 4855,
+      "sha256": "64fc3deeb7e6518237d9a086303b2c01007cace347d0ad6de4e149b35f496d28",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/277xcqk0fflqp.js",
+      "status": 200,
+      "file": "277xcqk0fflqp.js",
+      "bytes": 465999,
+      "sha256": "a70ec60436264984099436ca18bf74dec638cc795100fd1af8ea414b164fcf93",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/27qg9cbgc7uy1.js",
+      "status": 200,
+      "file": "27qg9cbgc7uy1.js",
+      "bytes": 789958,
+      "sha256": "8c763933e44f93b88a74660b56eb405b547d4af52edef93e827d7b99370e246b",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/28nvqr5dxb9k3.js",
+      "status": 200,
+      "file": "28nvqr5dxb9k3.js",
+      "bytes": 793918,
+      "sha256": "404742a31ab48a49cf9a60793e1437eddf8b87002af701f39fec598f5f70a5ac",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2_2w47vgr-cjs.js",
+      "status": 200,
+      "bytes": 830047,
+      "file": "2_2w47vgr-cjs.js",
+      "sha256": "19f71e4f0a09ebe206ace5256279c00a54f2c8168d11a961b12461f0217b1bab",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2_s5ou9jm3ti1.js",
+      "status": 200,
+      "file": "2_s5ou9jm3ti1.js",
+      "bytes": 709104,
+      "sha256": "3d2587f5cc95e8b3b81d86cd7832d77442e4baef498ffbe809f92f72dfec5932",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2b7_xva2ph0kn.js",
+      "status": 200,
+      "file": "2b7_xva2ph0kn.js",
+      "bytes": 425385,
+      "sha256": "fdec45c7108ea563450c9b7017ede020468af3f7fce127ab80a6fcba034b454d",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2dslq5wvsx_z1.js",
+      "status": 200,
+      "file": "2dslq5wvsx_z1.js",
+      "bytes": 575073,
+      "sha256": "465726d354a4b633c4fd88907677db1b81aa09b63e84ddbc6c13d33eab15fee8",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2enp01r8u5w61.js",
+      "status": 200,
+      "file": "2enp01r8u5w61.js",
+      "bytes": 1083811,
+      "sha256": "30764f657fa7a2f8443412983c18ed28effc03fb9065bc7f6cc1286d6386dca0",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2gzsurygmgttf.js",
+      "status": 200,
+      "file": "2gzsurygmgttf.js",
+      "bytes": 8028,
+      "sha256": "73828210798fbf5327ac6879757647cf350ceebfd907d795c02656c166c23eb6",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2kgkfrxv-7ycl.js",
+      "status": 200,
+      "file": "2kgkfrxv-7ycl.js",
+      "bytes": 596094,
+      "sha256": "a0534c0422e9897b077dc61a2e46f15256a8443e2ae884993081b0e8419e4693",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2liph283wrhty.js",
+      "status": 200,
+      "file": "2liph283wrhty.js",
+      "bytes": 378614,
+      "sha256": "acca02fd143603ae8e863087e391d788283ab15f01496142d0569875ff9f312d",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2otup30sut-m3.js",
+      "status": 200,
+      "file": "2otup30sut-m3.js",
+      "bytes": 531961,
+      "sha256": "cd84aaaa4e292760a134bee6d4382deaa27bff720e37d56ddd1cf4365b378a2f",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2tcdt9x0ktui8.js",
+      "status": 200,
+      "file": "2tcdt9x0ktui8.js",
+      "bytes": 993288,
+      "sha256": "f59be50609ec3b385769e1b173d51b8168a1a14053a021ab7280bea0decb714c",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2tyogal-h0doh.js",
+      "status": 200,
+      "file": "2tyogal-h0doh.js",
+      "bytes": 488496,
+      "sha256": "2cc8ac8a254d25004a5f163797307e4b294b256aaa689c82f3bf25ed0dc0e8dc",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2yofrlsji2k67.js",
+      "status": 200,
+      "file": "2yofrlsji2k67.js",
+      "bytes": 498186,
+      "sha256": "a3fc482b7b051fe7986580186e54fc1b9debb91abf4a9c87dcfea189e79c1a0e",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/2yqvny-o6k2_j.js",
+      "status": 200,
+      "file": "2yqvny-o6k2_j.js",
+      "bytes": 46232,
+      "sha256": "25278b3486ddfa23969de3364b65725db270beb62234b98c9fe845e13cb3578a",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3-uxrjkngb1y7.js",
+      "status": 200,
+      "file": "3-uxrjkngb1y7.js",
+      "bytes": 519154,
+      "sha256": "3f6800828f1ba8a8bb4a83b3832cbac18d9a095b2506d26ea8a24431199dc456",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/30y2gnte29c0o.js",
+      "status": 200,
+      "file": "30y2gnte29c0o.js",
+      "bytes": 1778,
+      "sha256": "908310508ad6a649a7a70c8d3ed4db1e7d67382cec7c433775be8e0bba118426",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/32383e7h9y0yf.js",
+      "status": 200,
+      "file": "32383e7h9y0yf.js",
+      "bytes": 486584,
+      "sha256": "a0db639dc0838ab7b4b6836cfc8eb79ff5b64492cb9e9e3e7ac28f5f153cdb59",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3f6k2qt2wslt9.js",
+      "status": 200,
+      "file": "3f6k2qt2wslt9.js",
+      "bytes": 483376,
+      "sha256": "4ec9bb14af3987b640cfcbe65e2bcea17618a37a7dd88697cdcb7bfbf3fa0871",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3i5kjykb0ptr4.js",
+      "status": 200,
+      "file": "3i5kjykb0ptr4.js",
+      "bytes": 501923,
+      "sha256": "3fb7954c70bd36eca964187fa4b3d0b77967b1a772acc6ad7d4b8976a472d228",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3nf5esiwtkbw7.js",
+      "status": 200,
+      "file": "3nf5esiwtkbw7.js",
+      "bytes": 313413,
+      "sha256": "4f8938cd667a18ec816cd4f4703ef6d75c78f0cccb8d86af76e4180217f80191",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3qy2unika15dw.js",
+      "status": 200,
+      "file": "3qy2unika15dw.js",
+      "bytes": 483628,
+      "sha256": "1dd8d8063b7c78bfbd0eb12e61966bd329a458b6b88caff6bd353021bc9afe46",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3r7z2wfp5oz36.js",
+      "status": 200,
+      "file": "3r7z2wfp5oz36.js",
+      "bytes": 16082,
+      "sha256": "43d5808d3b1ddab15e5943bbad9c94a363e01cf3247492aca51806331bef655b",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3sbl6rhb42eka.js",
+      "status": 200,
+      "file": "3sbl6rhb42eka.js",
+      "bytes": 1147739,
+      "sha256": "30098f4f1019ea2d45f7876415c763f88733cbddd5ef4d2508152650ce5b9e4c",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3ty_ugo1hl2ip.js",
+      "status": 200,
+      "bytes": 427348,
+      "file": "3ty_ugo1hl2ip.js",
+      "sha256": "c33b17068651235b2d05c7253b2556f4e25d048d01f786def9d92083fedb3e31",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3upham1rs06_2.js",
+      "status": 200,
+      "file": "3upham1rs06_2.js",
+      "bytes": 4457,
+      "sha256": "a6529d5a4f5f0bf9ba2a820882add57be9d28b51a6c7ce64c3c51865fe30422f",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3w7ezu6shf5qr.js",
+      "status": 200,
+      "file": "3w7ezu6shf5qr.js",
+      "bytes": 42490,
+      "sha256": "e36c653ec273b089821addd26f2bc16f9b957c20746a96492c45a00ebf0ec35f",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3xc0-ih175s_-.js",
+      "status": 200,
+      "bytes": 10985,
+      "file": "3xc0-ih175s_-.js",
+      "sha256": "fca5f07e09b584091383d89aa444f16663e1afea4b1824db3707b634559f4e15",
+      "retried": true
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3y0gy66xo0fec.js",
+      "status": 200,
+      "file": "3y0gy66xo0fec.js",
+      "bytes": 548081,
+      "sha256": "41a1fb3a7bbaafbbc610a3e369cc6051822acc422d41da92e29dbe0ce23a6cfd",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/3znooxau_61zh.js",
+      "status": 200,
+      "file": "3znooxau_61zh.js",
+      "bytes": 415842,
+      "sha256": "38f4c42d940614f717da71a0c24b37c4c72e2652f0652566f98a12971f97dff5",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/4185av-0we4j-.js",
+      "status": 200,
+      "file": "4185av-0we4j-.js",
+      "bytes": 484655,
+      "sha256": "77493305af28705f5227496da91dd8e99d84de3ba1eb9dbee8c89d3c7650cf90",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/41h-zv-6uf-o9.js",
+      "status": 200,
+      "file": "41h-zv-6uf-o9.js",
+      "bytes": 518886,
+      "sha256": "465c1efad7de0f580fa7bb5317d26c36416a75a4cfe61fc70ea9ea0e0497daac",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/43ahm86fp7u0g.js",
+      "status": 200,
+      "file": "43ahm86fp7u0g.js",
+      "bytes": 1208083,
+      "sha256": "626b3790de6ba8044a349deba26cde72c7789a360b7c05d0d2158159e084f377",
+      "content_type": "application/javascript; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/terms",
+      "status": 200,
+      "file": "terms.html",
+      "bytes": 81202,
+      "sha256": "a4e88e55fad8bd894b1f14fcf769ca16153d10fcad1fa0123543c774e2a8c4ac",
+      "content_type": "text/html; charset=\"utf-8\""
+    },
+    {
+      "url": "https://muse.ai/security-and-privacy",
+      "status": 200,
+      "file": "security-and-privacy.html",
+      "bytes": 110782,
+      "sha256": "13dc406abdb77afc611449e9c4bd1e4d327a0961b26c7723c732c77df3a3a06d",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/1lo9wxrevprcr.js.map",
+      "status": 404,
+      "file": "1lo9wxrevprcr.js.map",
+      "bytes": 9,
+      "sha256": "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "url": "https://muse.ai/_next/static/immutable/chunks/03n_rx4zvv7k3.js.map",
+      "status": 404,
+      "file": "03n_rx4zvv7k3.js.map",
+      "bytes": 9,
+      "sha256": "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5",
+      "content_type": "text/plain; charset=utf-8"
+    }
+  ],
+  "registration_states": [
+    "account_selection_required",
+    "completion_required",
+    "linking_disclosure_required",
+    "ntp_upsell",
+    "otp_sent",
+    "password_required",
+    "two_factor_required"
+  ],
+  "bootstrap_flow_states": [
+    "completion_required",
+    "linking_disclosure_required",
+    "new",
+    "ntp_upsell_restart_required",
+    "reactivation_required",
+    "registration_blocked",
+    "started",
+    "two_factor_required"
+  ],
+  "native_problem_types": [
+    "accountSelectionRequired",
+    "additionalVerificationRequired",
+    "authFlowExpired",
+    "completionHandleInvalid",
+    "confirmationFailed",
+    "contactPointIsTwoFactorMethod",
+    "csrfFailed",
+    "emailAlreadyInUse",
+    "invalidCode",
+    "invalidPassword",
+    "invalidRecoveryState",
+    "invalidRequest",
+    "invalidResetState",
+    "invalidTwoFactorState",
+    "linkFailed",
+    "linkHandleInvalid",
+    "linkingAccountUnavailable",
+    "loginCodeSendFailed",
+    "otpSendFailed",
+    "passwordMatchesOld",
+    "passwordRecoveryFailed",
+    "passwordResetFailed",
+    "pendingConfirmation",
+    "phoneAlreadyInUse",
+    "regionNotSupported",
+    "registrationBlocked",
+    "registrationDisabled",
+    "savedAccountUnavailable",
+    "session_invalid",
+    "tooManyAttempts",
+    "tosContentVersionMismatch",
+    "twoFactorLoginFailed",
+    "twoFactorMethodUnsupported",
+    "twoFactorSendFailed",
+    "underage",
+    "underageRegistration",
+    "weakPassword"
+  ],
+  "source_evidence": [
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "eZ=async()=>",
+      "char_offset_zero_based": 351629,
+      "excerpt": "art after native registration was rejected\"),ei(e=>null==e?null:{...e,restartError:ed})}finally{ec.current=!1,eu(!1)}}},eZ=async()=>{let e=eh.trim();if(e.length>0&&e===ep)return X(en.regionNotSupported),null;if(0===e.length||!em())return null;X(null),q(null);try{let n=function(){try{let e=new Intl.Locale(navigator.language).region;return null!=e&&/^[A-Za-z]{2}$/.test(e)?e:void 0}catch{return}}(),r=await e_(\"send-otp\",{contact_point:eh.trim(),...null==n?{}:{region:n}});if(null==r)return null;if(!r.ok){var t;let n=await ot(r);if(403===r.status&&\"regionNotSupported\"===n.type)return eg(e),X(en.regionNotSupported),null;return(0,oS.f)(aJ.I.AUTH,\"Native authentication error shown\",{level:\"warning\",fingerprint:[\"auth\",\"error-shown\",\"send-otp\",String(r.status)],tags:{feature:\"native_auth_error_shown\",operation:\"send-otp\"},extra:{...function(e,t=e.get(\"x-hatch-auth-check-id\")){let n=e.get(\"x-vercel-id\");return{authCheckId:null!=t&&oA.test(t)?t:null,vercelRequestId:null!=n&&n.length<=128&&oC.test(n)?n:null}}(r.heade"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "eJ=(e,t=!1)=>",
+      "char_offset_zero_based": 349265,
+      "excerpt": "ype})},\"Unable to restart an expired native authentication attempt\"),t=ee}return X(t),t},eQ=async()=>{await eV(),X(et)},eJ=(e,t=!1)=>{if(\"pendingConfirmation\"===e.type&&t)return en.pendingConfirmationAfterCredential;switch(e.type){case\"invalidCode\":return en.invalidCode;case\"invalidPassword\":return en.invalidPassword;case\"additionalVerificationRequired\":case\"confirmationFailed\":case\"accountSelectionRequired\":return en.unsupportedVerification;case\"twoFactorMethodUnsupported\":return en.twoFactorMethodUnsupported;case\"invalidTwoFactorState\":case\"session_invalid\":return en.twoFactorSessionExpired;case\"tooManyAttempts\":return en.tooManyAttempts;case\"twoFactorSendFailed\":return en.twoFactorSendFailed;case\"twoFactorLoginFailed\":return en.twoFactorLoginFailed;case\"invalidRecoveryState\":case\"invalidResetState\":return en.recoverySessionExpired;case\"weakPassword\":return en.weakPassword;case\"passwordMatchesOld\":return en.passwordMatchesOld;case\"regionNotSupported\":return en.regionNotSupported;case\"passwordRecoveryFai"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "e9=(e,t=null)=>",
+      "char_offset_zero_based": 361977,
+      "excerpt": "available),u(\"\")}catch(e){lf.error({error:(0,oR.f)(e)},\"Native authentication OTP resend failed\"),X(ej)}finally{ev()}}},e9=(e,t=null)=>{lf.retainForBugReport(\"warn\",\"Completed native authentication response received\");let n=(0,o7.x)(e.redirect_to,eo??\"/\"),r=\"string\"==typeof e.checkpoint_url?e.checkpoint_url:null,a=!1;if(null!=r){let e=(0,a4.getHatchAuthWaterfallId)();if(!(a=null!=e&&(0,o6.t)(r,e)))return void(0,i5.T)(null,\"blocked\")}D.logCompletedLogin(),(0,iG.j)();let i=iO(e);if(ek&&!a){eO.current=!0,function(e,t){if(null==e){o9.error({error:Error(\"Linking completion lacked an FRL token\"),tags:(0,oN.f)(aJ.I.AUTH,{reason:\"missing_frl_token\"})},\"Cannot consume the linking transaction\"),le();return}if(null==t){(0,oS.f)(aJ.I.AUTH,\"Linking completion had no fresh credential\",{level:\"warning\",tags:{reason:\"no_fresh_credential\"}}),le();return}lt(e,t)}(i?.frlAccessToken??null,t);return}((e,t,n)=>{if(eL.current)return lf.retainForBugReport(\"warn\",\"auth.meta session bootstrap skipped because this page already star"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "F=async()=>{let e=(0,a4.getHatchAuthWaterfallId)()",
+      "char_offset_zero_based": 403334,
+      "excerpt": "w new i4}},D=e=>{if(!e.ok){if(e.status>=500||429===e.status)throw new i4;throw Error(\"Authentication is unavailable\")}},F=async()=>{let e=(0,a4.getHatchAuthWaterfallId)(),t=await M(i0(\"/restart\"),{method:\"POST\",cache:\"no-store\",headers:{\"Content-Type\":\"application/json\",...null==e?{}:{[a4.HATCH_WATERFALL_ID_HEADER]:e},...(0,a4.hatchAuthActivationSourceHeaders)()},body:\"{}\",signal:O.signal});D(t);let n=await i9(t),r=n.csrf_token;if(\"string\"!=typeof r)throw Error(\"Authentication is unavailable\");let a={\"Content-Type\":\"application/json\",\"X-Hatch-CSRF-Token\":r,...null==e?{}:{[a4.HATCH_WATERFALL_ID_HEADER]:e},...(0,a4.hatchAuthActivationSourceHeaders)()};u.current=iL(n);let o=e=>{!O.signal.aborted&&(d(e),i(!1),f.current||h.current||p(e.length>0||m.current?\"accounts\":\"contact\"))},l=async()=>{if(_.current||Array.isArray(n.saved_accounts))return void i(!1);let e=(0,sn.S)(\"auth_saved_accounts\");for(let t=1;t<=3;t++)try{let t=await M(i0(\"/saved-accounts\"),{method:\"POST\",headers:a,body:\"{}\",signal:O.signal});D(t),o("
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "date_of_birth:et",
+      "char_offset_zero_based": 384464,
+      "excerpt": "e?eo():null==r&&(0,iW.O)(),(0,iW._)(l),c(null);try{let t=e?await lh(er,d.current):null,n=await h(\"register-completion\",{date_of_birth:et,...en?{first_name:i,last_name:o}:{},tos_content_version:ea.contentVersion,...null==t?{}:{password:t},...p.answerField(),...null==m?{}:{return_to:m}});if(null==n)return;if(n.redirected){(0,iW.N)({contactPointType:l}),(0,oI.i)({flow:a6.Q.NTM,startedFromPickerRow:a}),i1(),_(n.url);return}if(!n.ok){let t=await ot(n);if((0,iW.s)(t.type),\"tosContentVersionMismatch\"===t.type)return void await X();if(await g(t)!=null)return;if(\"invalidName\"===t.type)return void v(t,\"stay\");if(v(t))return;if(!e&&\"passwordRequired\"===t.type)return void C(\"create-password\");c(y(t));return}let r=await i9(n),s=i3(r);(0,iW.N)({createdUserId:s,contactPointType:l}),(0,oI.i)({flow:a6.Q.NTM,loggedInIdentifier:s,startedFromPickerRow:a}),i1(),K(r)}catch(t){(0,iW.s)(\"requestFailed\"),lO.error({error:(0,oR.f)(t),attemptMode:e?\"password\":\"passwordless\",tags:(0,oN.f)(aJ.I.AUTH)},\"Native account registration fail"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "\"register-completion-linked\"",
+      "char_offset_zero_based": 388709,
+      "excerpt": "r&&!V||!n())return\"settled\";r?(0,iW.r)(lL.F.CREATE_ATTEMPT,a6.f.ACCOUNT_CREATION):(0,iW.X)(l),c(null);try{let t=await h(\"register-completion-linked\",{...p.answerField(),...null==m?{}:{return_to:m},...r?{linking_disclosure_version:e}:{}});if(null==t)return(0,iW.M)(),\"leaving\";if(t.redirected)return(0,iW.y)({contactPointType:l}),(0,oI.i)({flow:a6.Q.NTP}),i1(),_(t.url),\"leaving\";if(!t.ok){let e=await ot(t);if((0,iW.$)(e.type),t.status>=500)return c(Q()),\"failed\";if(P(null),\"tosContentVersionMismatch\"===e.type)return await X(),\"settled\";if(\"registrationBlocked\"===e.type||null!=e.onboardingFailureCode)return v(e,\"stay\"),\"settled\";return t.status>=400&&t.status<500&&z(!0),c(y(e)),\"settled\"}let n=await i9(t);if(\"linking_disclosure_required\"===n.registration_state){let e=function(e,t){let{landing:n,diagnostics:r}=(0,lj.A)(e,iw.L,t);return(0,iW.$)(null==n?\"linking_disclosure_unavailable\":\"linking_disclosure_required\"),null==n&&(0,lj.z)({...r,entryPoint:\"ntp_upsell\"}),n}(n,q.account.sourceApp);return P(e),null==e&&"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "security_key_related_origins:op",
+      "char_offset_zero_based": 345424,
+      "excerpt": ".hatchAuthActivationSourceHeaders)(),[a4.HATCH_CAA_REG_ENTRY_POINT_HEADER]:d},body:JSON.stringify((om(),o_.has(e)?{...t,security_key_related_origins:op}:t))});return await oe(f,l??\"/\",a)?(n.current=!0,null):(f.redirected&&s.logCompletedLogin(),f)}}}(r)},s={...l,...function(e){let{seedWaterfallId:t,setCsrfToken:n,setCompletionTos:r,resetCompletionConsent:i,passwordEncryptionRef:o,setContactPoint:l,setMaskedContact:s,setOtpCode:u,setPassword:d,setDateOfBirth:f,setRequiresName:h,setFirstName:p,setLastName:m,setNameHasError:_,setNtpUpsell:g,setIsNtpUpsellBlocked:y,declinedPasskeyUpsellRef:v,setRegistrationPassword:x,setTwoFactorMethods:b,setSelectedMethodId:w,setTwoFactorStep:k,setTwoFactorCode:S,setAccountSelectionAccounts:N,setPickerTos:T,setPickerHidesTosClause:A,setPendingAccountSelectionId:C,setResendBlocked:E,setRecoveryDisplayContact:I,setRecoveryCode:R,setRecoveryAccounts:j,setRecoveryContactPointOptions:L,setIsRecoveryRefused:O,setRecoveryPassword:P,setRecoveryLogoutOthers:M,rememberDevice:D,setIsPas"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "getFullYear()",
+      "char_offset_zero_based": 124627,
+      "excerpt": "r(t[2]),r=Number(t[3]);if(e>=1&&n>=1&&n<=12&&r>=1&&r<=ir(e,n))return{year:e,month:n,day:r}}let n=new Date;return{year:n.getFullYear(),month:n.getMonth()+1,day:n.getDate()}}function ii({year:e,month:t,day:n}){return`${String(e).padStart(4,\"0\")}-${String(t).padStart(2,\"0\")}-${String(n).padStart(2,\"0\")}`}function io(){return ii(ia(\"\"))}let il=null,is=null;function ic(){return null!=is?Promise.resolve(is):il??=e.A(540191).then(e=>is={default:e.HatchNativeAuthTermsDisclosure}).catch(e=>{throw il=null,e})}let iu=(0,c.lazy)(ic);function id(e){return null==is?(0,c.createElement)(iu,e):(0,c.createElement)(is.default,e)}async function ih(){await ic()}function ip(e,t){return`${e}:${t.contentVersion}`}function im(e){return\"two_factor\"===e?\"two_fac_redirect\":e}function i_(e){var t,n;let r=\"otp\"===(t=e.reactivation_auth_method)||\"password\"===t||\"two_factor\"===t?t:null;return{authMethod:r,originStep:(\"otp\"===(n=e.reactivation_origin_step)||\"password\"===n||\"account_selector\"===n||\"two_fac_redirect\"===n?n:null)??im(r)}}le"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "showRejectedRegistrationDialog:",
+      "char_offset_zero_based": 375991,
+      "excerpt": "howCrossAppRecovery:tl});return{restartCurrentAttempt:eV,restartIfExpired:eX,restartForUpdatedTos:eQ,getErrorMessage:eJ,showRejectedRegistrationDialog:(e,t=\"restart\")=>{let n=\"underage\"===e.type?\"underageRegistration\":e.type;if(\"underageRegistration\"!==n&&\"registrationBlocked\"!==n&&\"invalidName\"!==n)return!1;let r=\"invalidName\"===e.type;return r&&_(!0),er.current=r?\"name\":\"heading\",ea.current+=1,ei({id:ea.current,reason:n,whatsAppFailureUrl:r||null==e.onboardingFailureCode?null:function(e){let t;if(null==e||!e.startsWith(\"/\")||e.startsWith(\"//\")||e.includes(\"\\\\\"))return null;let n=\"https://hatch.invalid\";try{t=new URL(e,n)}catch{return null}return t.origin!==n?null:function(e,t){if(e!==i6.e)return null;let n=new URL(\"whatsapp://hatch-failed-onboarding\");return n.searchParams.set(\"reason\",i8),null!=t&&n.searchParams.set(\"state\",t),n.toString()}((0,i6.h)(t.searchParams),t.searchParams.get(\"state\"))}(eo??null),message:r?e.detail??eJ(e):eJ(e),title:r?e.title??null:null,dismissBehavior:r?\"stay\":t,restartError:"
+    },
+    {
+      "source": "0vkin0knyrcae.js",
+      "origin": "current public script",
+      "source_sha256": "e435d747ffb17205efe953aa5722ab6f31e96b98b956ed90a839a4102267798a",
+      "needle": "emailAlreadyInUse:",
+      "char_offset_zero_based": 335792,
+      "excerpt": "edAccountUnavailable:A,pendingConfirmation:C,otpSendFailed:E,completionHandleInvalid:I,linkHandleInvalid:R,linkFailed:j,emailAlreadyInUse:L,tosContentVersionMismatch:O,underageRegistration:P,registrationBlocked:M,phoneAlreadyInUse:D,registrationDisabled:F,fallback:U,linkingAccountUnavailable:Y},z[62]=u,z[63]=d,z[64]=x,z[65]=b,z[66]=w,z[67]=k,z[68]=S,z[69]=N,z[70]=T,z[71]=A,z[72]=C,z[73]=E,z[74]=f,z[75]=I,z[76]=R,z[77]=j,z[78]=L,z[79]=O,z[80]=P,z[81]=M,z[82]=D,z[83]=F,z[84]=U,z[85]=h,z[86]=Y,z[87]=p,z[88]=m,z[89]=_,z[90]=g,z[91]=y,z[92]=v,z[93]=H):H=z[93],H),eX=ea&&!er,eQ=ee.length+et.length,eJ=eX&&\"neutral\"===el,e$=eJ?\"saved_first\":\"cards_first\",eZ=eX?(t={provider:q,metaAccountIndex:eo,accountCuid:ei},(K=et.length+ee.length)>=3&&1>(n=et,r=ee,a=t,o=e$,l=n.map((e,t)=>\"frl\"===e.loginSourceApp?a.metaAccountIndex===t:null!=e.loginSourceApp&&a.provider===e.loginSourceApp),s=r.map(e=>a.accountCuid===e.accountCuid),(\"saved_first\"===o?[...s,...l]:[...l,...s]).indexOf(!0))?1:K):$?Z?2:3:4,e0=!en&&eQ>eZ,{cards:e1,sav"
+    },
+    {
+      "source": "297ry9ba6y6ln.js",
+      "origin": "current public script",
+      "source_sha256": "caa3c61e85412fd64472ac532c76398ee111911b345dc4b2e2a5190bca3c4318",
+      "needle": "session/bootstrap/",
+      "char_offset_zero_based": 3434,
+      "excerpt": "&&1===E.getAll(\"pane\").length&&\"whatsapp\"===E.get(\"pane\");return h&&d?null:a},\"f\",0,function(t,e){let n=new URL(\"/hatch/session/bootstrap/\",(0,a.q)()).toString();if(\"1\"===sessionStorage.getItem(c))return\"already_attempted\";sessionStorage.setItem(c,\"1\");let r=u(e);null==r||\"/\"===r?s():sessionStorage.setItem(_,r);let i=document.createElement(\"form\");i.method=\"POST\",i.action=n,i.enctype=\"application/x-www-form-urlencoded\",i.hidden=!0;let o=document.createElement(\"input\");return o.type=\"hidden\",o.name=\"frl_access_token\",o.value=t,i.appendChild(o),document.body.appendChild(i),i.submit(),\"submitted\"},\"P\",0,function(t){let e=null==t?null:u(t);if(null==e)return!1;let i=new URL(e,\"https://hatch.invalid\");if(\"/\"!==i.pathname)return!1;let a=(0,r.o)(i.searchParams);return null!=a&&(0,n.u)(a)},\"x\",0,function(t,e){let n=t=>{if(\"string\"!=typeof t)return null;let e=t.trim();return!e.startsWith(\"/\")||e.startsWith(\"//\")||e.startsWith(\"/\\\\\")?null:e};return n(t)??n(e)??\"/\"}],804838)},852894,286538,t=>{\"use strict\";let e=\"hat"
+    },
+    {
+      "source": "297ry9ba6y6ln.js",
+      "origin": "current public script",
+      "source_sha256": "caa3c61e85412fd64472ac532c76398ee111911b345dc4b2e2a5190bca3c4318",
+      "needle": "auth_meta_session_bootstrap_attempted",
+      "char_offset_zero_based": 2227,
+      "excerpt": "r e=t.i(485974),e=e,n=e,r=t.i(933015),i=t.i(303399),a=t.i(539694);t.i(562629);var o=t.i(482040),o=o,l=t.i(89626);let c=\"auth_meta_session_bootstrap_attempted\",_=\"auth_meta_post_login_return_to\";function s(){sessionStorage.removeItem(_)}function u(t){if(0===t.length||t.length>4096||!t.startsWith(\"/\")||t.startsWith(\"//\")||t.includes(\"\\\\\"))return null;try{let e=\"https://hatch.invalid\",n=new URL(t,e);return n.origin===e?`${n.pathname}${n.search}${n.hash}`:null}catch{return null}}t.s([\"e\",0,function(){sessionStorage.removeItem(c)},\"t\",0,function(){let t=sessionStorage.getItem(_);(null==t?null:u(t)?.split(\"?\")[0])===o._&&s()},\"s\",0,s,\"W\",0,function(t){let n=sessionStorage.getItem(_);s();let a=null==n?null:u(n);if(null==a)return null;let o=new URL(a,\"https://hatch.invalid\"),c=(0,r.o)(o.searchParams);if(null!=c&&(0,e.x)(c))return null;if(null==t)return a;let E=new URLSearchParams(t.search);if((\"/\"===t.pathname||\"/access\"===t.pathname||t.pathname.startsWith(\"/access/\"))&&null!=(0,i.L)(E))return null;let h=(\"/\"===o"
+    },
+    {
+      "source": "297ry9ba6y6ln.js",
+      "origin": "current public script",
+      "source_sha256": "caa3c61e85412fd64472ac532c76398ee111911b345dc4b2e2a5190bca3c4318",
+      "needle": "beginHatchAuthAttempt",
+      "char_offset_zero_based": 19158,
+      "excerpt": "-Waterfall-Id\",\"HATCH_WATERFALL_ID_PATTERN\",0,k,\"adoptHatchAuthWaterfallId\",0,function(t){return!!k.test(t)&&(H=t,!0)},\"beginHatchAuthAttempt\",0,function(t){return H=null!=t&&k.test(t)?t:function(){try{return crypto.randomUUID()}catch{return`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`}}(),v=C.LOGIN_HOME,G=null,b=f.NTM,H},\"getHatchAuthActivationSource\",0,function(){return W},\"getHatchAuthClientNameableEntryPoint\",0,function(){return R(v)?v:Y()},\"getHatchAuthLandingEntryPoint\",0,Y,\"getHatchAuthPickerSsoSource\",0,function(){return F},\"getHatchAuthRegistrationEntryPoint\",0,function(){return v},\"getHatchAuthRegistrationFlow\",0,function(){return b},\"getHatchAuthWaterfallId\",0,function(){return H},\"hasHatchAuthBearerSettled\",0,function(){return M},\"hatchAuthActivationSourceHeaders\",0,function(){return null==W?{}:{[U]:W}},\"markHatchAuthBearerSettled\",0,function(){M=!0},\"resetHatchAuthFlowContextForTests\",0,function(){H=null,v=C.LOGIN_HOME,G=null,b=f.NTM,W=null,F=null,M=!1},\"setHatchAuthA"
+    },
+    {
+      "source": "297ry9ba6y6ln.js",
+      "origin": "current public script",
+      "source_sha256": "caa3c61e85412fd64472ac532c76398ee111911b345dc4b2e2a5190bca3c4318",
+      "needle": "hatchAuthActivationSourceHeaders",
+      "char_offset_zero_based": 19816,
+      "excerpt": "nction(){return b},\"getHatchAuthWaterfallId\",0,function(){return H},\"hasHatchAuthBearerSettled\",0,function(){return M},\"hatchAuthActivationSourceHeaders\",0,function(){return null==W?{}:{[U]:W}},\"markHatchAuthBearerSettled\",0,function(){M=!0},\"resetHatchAuthFlowContextForTests\",0,function(){H=null,v=C.LOGIN_HOME,G=null,b=f.NTM,W=null,F=null,M=!1},\"setHatchAuthActivationSource\",0,function(t){W=t},\"setHatchAuthLandingEntryPoint\",0,function(t){v=t,G=t},\"setHatchAuthPickerSsoSource\",0,function(t){F=t},\"setHatchAuthRegistrationEntryPoint\",0,function(t){v=t},\"setHatchAuthRegistrationFlow\",0,function(t){b=t}],622065)}]);\n\n//# sourceMappingURL=03n_rx4zvv7k3.js.map"
+    },
+    {
+      "source": "archive-muse-ai-entry-58.js",
+      "origin": "archived HAR script",
+      "source_sha256": "0896306c679142997a9c970a2f704e1c31908e55a19add2b8861570a115eb509",
+      "needle": "waitlistStatus",
+      "char_offset_zero_based": 15613,
+      "excerpt": "\",result:\"success\",resolution_mode:e.resolutionMode,resolved_destination:e.resolvedDestination,waitlist_status:e.status.waitlistStatus??\"nil\",age_blocked:s(\"blocked\"===e.status.ccvStatus),tos_accepted:s(e.status.isTosAccepted),age_confirmation_required:s(\"ccv_required\"===e.status.ccvStatus),has_redeemed_invite_code:s(e.status.hasRedeemedInviteCode),is_geo_gated:s(e.status.isGeoGated),has_hatch_access:l(e.status.hasHatchAccess),has_provisioned_vm:l(e.status.hasProvisionedVm)}};i.current({...t,actionType:t.actionType})}catch(e){o.retainForBugReport(\"warn\",\"Unable to log the activation status check\");return}t?.flush===!0&&n.b.flush().catch(e=>{o.retainForBugReport(\"warn\",\"Unable to flush the activation status check\")})}},[])}],125658)},537353,715292,e=>{\"use strict\";var t=e.i(823173);e.s([],537353),e.s([\"f\",()=>t.f],715292)},787271,422345,e=>{\"use strict\";var t=e.i(255772);e.s([],787271),e.s([\"f\",()=>t.f],422345)},146268,634274,e=>{\"use strict\";var t=e.i(575898);e.s([],146268),e.s([\"f\",()=>t.f],634274)},1552"
+    },
+    {
+      "source": "archive-muse-ai-entry-58.js",
+      "origin": "archived HAR script",
+      "source_sha256": "0896306c679142997a9c970a2f704e1c31908e55a19add2b8861570a115eb509",
+      "needle": "hasHatchAccess",
+      "char_offset_zero_based": 15908,
+      "excerpt": "_redeemed_invite_code:s(e.status.hasRedeemedInviteCode),is_geo_gated:s(e.status.isGeoGated),has_hatch_access:l(e.status.hasHatchAccess),has_provisioned_vm:l(e.status.hasProvisionedVm)}};i.current({...t,actionType:t.actionType})}catch(e){o.retainForBugReport(\"warn\",\"Unable to log the activation status check\");return}t?.flush===!0&&n.b.flush().catch(e=>{o.retainForBugReport(\"warn\",\"Unable to flush the activation status check\")})}},[])}],125658)},537353,715292,e=>{\"use strict\";var t=e.i(823173);e.s([],537353),e.s([\"f\",()=>t.f],715292)},787271,422345,e=>{\"use strict\";var t=e.i(255772);e.s([],787271),e.s([\"f\",()=>t.f],422345)},146268,634274,e=>{\"use strict\";var t=e.i(575898);e.s([],146268),e.s([\"f\",()=>t.f],634274)},155285,848e3,e=>{\"use strict\";var t=e.i(941960);e.s([],155285),e.s([\"f\",()=>t.J],848e3)},65170,89863,e=>{\"use strict\";var t=e.i(813280);e.s([],65170),e.s([\"f\",()=>t.HatchErrorBoundary],89863)},872877,e=>{\"use strict\";e.i(590328),e.s([])},167803,520795,e=>{\"use strict\";var t=e.i(646361);e.s([],16780"
+    },
+    {
+      "source": "archive-muse-ai-entry-58.js",
+      "origin": "archived HAR script",
+      "source_sha256": "0896306c679142997a9c970a2f704e1c31908e55a19add2b8861570a115eb509",
+      "needle": "/api/auth/save-account",
+      "char_offset_zero_based": 56809,
+      "excerpt": "tItem(s))||sessionStorage.setItem(s,\"1\")}catch{}if(e)return;let t=new AbortController;return(async()=>{try{await fetch(\"/api/auth/save-account\",{method:\"POST\",credentials:\"same-origin\",cache:\"no-store\",signal:t.signal})}catch(e){if(t.signal.aborted)return;r.retainForBugReport(\"warn\",\"Could not register the account for this device\")}})(),()=>{t.abort()}},n=[],l[0]=e,l[1]=n):(e=l[0],n=l[1]),(0,a.useEffect)(e,n),null}])}]);\n\n//# sourceMappingURL=2zt1tk3eslnjx.js.map"
+    },
+    {
+      "source": "archive-muse-ai-entry-54.js",
+      "origin": "archived HAR script",
+      "source_sha256": "210e3e97e5e7adb0847a1f4addd0305171945ce8f69d9113b8f4339f309bef53",
+      "needle": "/api/hatch/token",
+      "char_offset_zero_based": 15930,
+      "excerpt": "},1e4);try{if(!C(n,a,i)||l.signal.aborted)throw(0,s.V)(\"Token request invalidated by gateway reset\");let r=await fetch(\"/api/hatch/token\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify({vmAddress:e,...t?.vmName?{vmName:t.vmName}:{},...t?.forceRefresh?{force_refresh:!0}:{}}),signal:l.signal});if(!r.ok){let e=await r.json().catch(()=>null),t=null!=e&&\"object\"==typeof e&&\"error\"in e&&\"string\"==typeof e.error?e.error:`Token request failed: ${r.status}`,n=(0,d.a)(e);throw null==n?Error(t):new h(n.reason,t)}let o=await r.json(),c=await u({gatewayUrl:e,vmName:t?.vmName,notaryToken:o.notary_token??null}),_={token:o.token,gatewayUrl:e,vmName:t?.vmName??null,noiseNotaryToken:c};if(!C(n,a,i))throw(0,s.V)(\"Token request invalidated by gateway reset\");return S(_),_}catch(e){if(!C(n,a,i))throw(0,s.V)(\"Token request invalidated by gateway reset\");if(r)throw Error(\"Token request timed out after 10000ms\");if(l.signal.aborted)throw(0,s.V)(\"Token request cancelled\");throw e}finally{clearTimeo"
+    },
+    {
+      "source": "archive-muse-ai-entry-64.js",
+      "origin": "archived HAR script",
+      "source_sha256": "a0fda88f08bcba63b379e54aa51fffc2480eb667ac15d9037ecbc06dc66076bc",
+      "needle": "/api/hatch/trpc",
+      "char_offset_zero_based": 10401,
+      "excerpt": ");(null==i?Promise.resolve():r(i.reason)).finally(()=>n.error((0,x.T)(e)))}});return()=>i.unsubscribe()}),(0,l.t)({url:\"/api/hatch/trpc\",fetch:(e,t)=>fetch((0,E.f)(String(e)),t)})]}),A=(t=b.createContext(null),n=b.createContext(null),(r=e=>{let r=b.useMemo(()=>{var t;let n,r;return n=(t={client:e.trpcClient,queryClient:e.queryClient,keyPrefix:e.keyPrefix}).keyPrefix,r=e=>(n,r,l)=>\"router\"in t?Promise.resolve(g(t.ctx)).then(i=>(0,C.d)({router:t.router,path:n,getRawInput:async()=>r,ctx:i,type:e,signal:void 0,batchIndex:0})):(t.client instanceof i.G?t.client:(0,i.v)(t.client))[e](n,r,l),(0,T.g)(({args:e,path:i})=>{let l=[...i],u=l.pop(),[c,o]=e;return({\"~types\":void 0,\"~queryClient\":()=>g(t.queryClient),pathKey:()=>h({path:l,type:\"any\",prefix:n}),pathFilter:()=>p(p({},c),{},{queryKey:h({path:l,type:\"any\",prefix:n})}),queryOptions:()=>(function(e){let{input:t,query:n,path:r,queryKey:i,opts:l}=e,u=g(e.queryClient),c=t===a.V,o=async e=>{var t;let r=p(p({},l),{},{trpc:p(p({},null==l?void 0:l.trpc),(null==l||null"
+    },
+    {
+      "source": "archive-muse-ai-entry-64.js",
+      "origin": "archived HAR script",
+      "source_sha256": "a0fda88f08bcba63b379e54aa51fffc2480eb667ac15d9037ecbc06dc66076bc",
+      "needle": "/api/checkout/init",
+      "char_offset_zero_based": 15763,
+      "excerpt": "f(r.current&&c.current===o)return r.current;c.current=o,s(!0),p(null),_(null);let d=(async()=>{try{let e,r=await fetch(\"/api/checkout/init\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify(t)}),a=await r.json();if(!r.ok||a.error){let e=a.error??\"Checkout init failed\",t=400===r.status&&a.type===l.x&&\"string\"==typeof a.errorCode,c=t||401===r.status||403===r.status||429===r.status;return n?.onFailure?.({errorCode:t?a.errorCode:null,errorMessage:t&&\"string\"==typeof a.error?a.error:null}),c?u.retainForBugReport(\"warn\",\"Checkout init failed (expected)\"):u.error({status:r.status,tags:(0,i.K)(i.W.CHECKOUT)},\"Checkout init failed\"),p(e),_(t?e:null),y(t?a.errorCode:null),null}return u.retainForBugReport(\"info\",\"Checkout init successful\"),e=a.paymentMethod??null,{orderId:a.orderId,ecpCheckoutSessionId:a.ecpCheckoutSessionId??null,receiverName:a.receiverName??\"\",receiverNameFull:a.receiverNameFull??null,paymentContainerMode:a.paymentContainerMode??\"LIVE\",webSandboxActive:!0===a.webSandbo"
+    },
+    {
+      "source": "archive-muse-ai-entry-67.js",
+      "origin": "archived HAR script",
+      "source_sha256": "8d4ba41a0adc2326ad5a2d92d3bb43cded1251bf51825481528bfa798a702f6a",
+      "needle": "/api/checkout/card-processing-info",
+      "char_offset_zero_based": 3847,
+      "excerpt": "3ds:\"true\",is_unified_3ds:\"true\"}})}let j=(0,d.f)(\"useCardProcessingInfo\");async function U(e,t){try{let r=await fetch(\"/api/checkout/card-processing-info\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify({credentialId:e.credentialId,uplSessionId:e.uplSessionId}),signal:t}),n=await r.json();if(!r.ok)return j.retainForBugReport(\"warn\",\"Card processing info request failed\"),null;if(\"AUTHENTICATION_REQUIRED\"!==n.cardActionState&&\"SUCCESS\"!==n.cardActionState&&\"FAILURE\"!==n.cardActionState)return j.retainForBugReport(\"warn\",\"Invalid card processing info response\"),null;return{cardActionState:n.cardActionState}}catch(e){if(t.aborted)return null;return j.retainForBugReport(\"warn\",\"Card processing info request threw\"),null}}function w(e,t){(0,P.b)({eventName:t.eventName,uplSessionId:e.uplSessionId,productId:e.productId,credentialId:e.credentialId,viewName:\"ecp_add_card_status\",targetName:\"add_card\",cardActionStatus:t.cardActionStatus,extraData:t.extraData})}function L(e){return\"SUCC"
+    },
+    {
+      "source": "archive-muse-ai-entry-67.js",
+      "origin": "archived HAR script",
+      "source_sha256": "8d4ba41a0adc2326ad5a2d92d3bb43cded1251bf51825481528bfa798a702f6a",
+      "needle": "/api/checkout/save-and-finalize",
+      "char_offset_zero_based": 61713,
+      "excerpt": "erId:r.orderId});if(e.current&&t.current===n)return e.current;t.current=n,a(!0);let i=(async()=>{try{let e=await fetch(\"/api/checkout/save-and-finalize\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify(r)}),t=await e.json(),n=400===e.status&&\"string\"==typeof t.declineCode;if(!e.ok&&!n)return I.error({status:e.status,declineCode:t.declineCode,error:t.error,tags:S},\"Save-and-finalize request failed\"),null;let a=t.checkoutStatus??\"FAILURE\";return t.saveError?I.retainForBugReport(\"warn\",\"Save-and-finalize card-save declined\"):t.error?I.retainForBugReport(\"warn\",\"Save-and-finalize charge declined\"):I.retainForBugReport(\"info\",\"Save-and-finalize successful\"),{checkoutStatus:a,orderId:t.orderId??null,credentialId:t.credentialId??null,error:t.error?(0,o.w)(t.error):null,saveError:t.saveError?(0,o.w)(t.saveError):null,confirmationTitle:t.confirmationTitle??null,confirmationBodyText:t.confirmationBodyText??null}}catch(e){return I.error({error:e,tags:S},\"Save-and-finalize mutation error"
+    },
+    {
+      "source": "archive-muse-ai-entry-73.js",
+      "origin": "archived HAR script",
+      "source_sha256": "c603d01f4387bb1f93a65b6481e94eec6edb0847b7e02fbdd72544b477c541e8",
+      "needle": "/api/hatch/ccv-status",
+      "char_offset_zero_based": 18973,
+      "excerpt": "l[2]!==c||l[3]!==o?(t=async()=>{if(\"checking\"===u)return;d(\"checking\");let e=(0,ea.x)();try{let t=await fetch((0,ei.f)(\"/api/hatch/ccv-status\"),{cache:\"no-store\"});if(401===t.status){await e(),d(\"failed\");return}let n=t.ok?W(await t.json().catch(ec)):null;if(\"not_required\"===n){s?.cleared(\"not_required\"),window.location.assign(o);return}if(\"blocked\"===n)return void c();el.error({error:Error(\"The age check confirmed age but the onboarding statuses still ask for it\"),ccvStatus:n,httpStatus:t.status,tags:eo},\"Age step continue mismatch\")}catch(e){el.error({error:e instanceof Error?e:Error(String(e)),tags:eo},\"Age step continue failed\")}d(\"failed\")},l[0]=u,l[1]=s,l[2]=c,l[3]=o,l[4]=t):t=l[4];let f=t;return l[5]!==f?(n=()=>void f(),l[5]=f,l[6]=n):n=l[6],l[7]!==u||l[8]!==n?(a={continueState:u,onContinue:n},l[7]=u,l[8]=n,l[9]=a):a=l[9],a}(_),{state:ew,onLinkAccountClicked:eS,reset:eC}=function(){let e=(0,u.q)(),[t,n]=(0,i.useState)({status:\"idle\"}),r=(0,i.useRef)(null),a=(0,i.useRef)(null),l=(0,i.useRef)(!0),o=("
+    },
+    {
+      "source": "archive-muse-ai-entry-73.js",
+      "origin": "archived HAR script",
+      "source_sha256": "c603d01f4387bb1f93a65b6481e94eec6edb0847b7e02fbdd72544b477c541e8",
+      "needle": "let F=[",
+      "char_offset_zero_based": 15716,
+      "excerpt": "ation_link_result\",metadata:{surface:\"onboarding\",screen:\"verification\",attempt_kind:e,account_type:t??\"unknown\",...n}}}let F=[\"pending\",\"continue\",\"blocked\",\"use_credit_card\",\"retry_auth\",\"restart_linking\"],K=[\"instagram.com\",\"facebook.com\",\"meta.com\"];function M(e){return\"instagram\"===e||\"facebook\"===e}var B=e.i(529278),P=e.i(805163);let U=(0,v.f)(\"useCcvAccountLinking\");function q(e){if(!e.ok&&\"aborted\"!==e.kind){if(\"http\"===e.kind)return void U.retainForBugReport(\"warn\",\"CCV account-linking options request was rejected\");U.error({error:e.error,tags:(0,x.K)(x.W.CHECKOUT_CCV)},\"Failed to load CCV account-linking options\")}}function G(e){return e<=Math.floor(Date.now()/1e3)}function H(e){if(null==e)return!1;try{return e.closed}catch{return!1}}function W(e){if(null==e||\"object\"!=typeof e)return null;let t=e.ccv_status;return\"ccv_required\"===t||\"not_required\"===t||\"blocked\"===t?t:null}var z=e.i(912693),J=e.i(150722),Y=e.i(493515),Q=e.i(813280),$=e.i(870228),X=e.i(140175),Z=e.i(815453),ee=e.i(800046);let et"
+    },
+    {
+      "source": "archive-muse-ai-entry-73.js",
+      "origin": "archived HAR script",
+      "source_sha256": "c603d01f4387bb1f93a65b6481e94eec6edb0847b7e02fbdd72544b477c541e8",
+      "needle": "/api/hatch/age-confirmation/linking-options",
+      "char_offset_zero_based": 22037,
+      "excerpt": "eRef)(!0),T=(0,i.useCallback)(async()=>{b.current?.abort();let e=new AbortController;b.current=e;try{let t=await fetch(\"/api/hatch/age-confirmation/linking-options\",{cache:\"no-store\",signal:e.signal});if(!t.ok){let e={ok:!1,kind:\"http\",status:t.status};return q(e),e}let n=function(e){if(null==e||\"object\"!=typeof e||Array.isArray(e))return null;let t=e.linkable_account_types;return Array.isArray(t)?t.filter(M):null}(await t.json());if(null==n)throw Error(\"CCV linking options returned an invalid response\");if(e.signal.aborted)return{ok:!1,kind:\"aborted\"};return o(n),h(\"ready\"),{ok:!0}}catch(n){if(e.signal.aborted)return{ok:!1,kind:\"aborted\"};let t={ok:!1,kind:\"exception\",error:(0,P.f)(n)};return q(t),t}finally{b.current===e&&(b.current=null)}},[]),O=(0,i.useCallback)(async()=>{let e=await T();!e.ok&&\"aborted\"!==e.kind&&R.current&&h(\"error\")},[T]),D=(0,i.useCallback)((e,t)=>{let n=(0,B.o)(t);null!=n&&(n.submitted&&a?.attemptSubmitted(e),a?.attemptResult(e,n.result,n.failure))},[a]),L=(0,i.useCallback)(()=>{w"
+    }
+  ],
+  "auth_limit_observation": {
+    "url": "https://muse.ai/access",
+    "anonymous_get_status": 401
+  },
+  "source_maps": "Two declared source maps returned 404; original unminified sources unavailable.",
+  "summary": {
+    "downloaded_public_js_count": 113,
+    "downloaded_public_js_bytes": 34203737,
+    "core_auth_script_equals_muse3_har_entry61_text": true,
+    "core_auth_script_character_count": 449042,
+    "original_public_resource_directory": "D:\\systemCache\\codex-muse-public-zijwhkb4",
+    "source_evidence_excerpts": 25
+  }
+}

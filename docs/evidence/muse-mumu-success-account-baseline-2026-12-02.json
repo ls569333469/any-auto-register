@@ -1,0 +1,54 @@
+{
+  "scope": "Read-only live MuMu successful-account baseline; no logout, no new account, no age verification or account changes",
+  "recorded_at_utc": "2026-12-02T04:52:38.135803+00:00",
+  "device": "127.0.0.1:16384",
+  "app_version": "18.0.0.8.161",
+  "ui_account_ref": "email_suffix_26",
+  "ui_observations": {
+    "main_chat_visible": true,
+    "existing_agent_name": "Arlo",
+    "free_tier_visible": true,
+    "birthday_display": "1989-12-02",
+    "account_center_identity_checked": true,
+    "birthday_source": "Meta account > Your information and permissions; read-only displayed value",
+    "fresh_chat_request_sent": false
+  },
+  "state_transitions": [
+    {
+      "device_log_time": "12-02 12:42:49.946",
+      "from": "AGE_VERIFICATION",
+      "to": "LOADING",
+      "hasProvisionedVm": "null"
+    },
+    {
+      "device_log_time": "12-02 12:43:14.249",
+      "from": "null",
+      "to": "FULLY_ACTIVATED",
+      "hasProvisionedVm": "true"
+    }
+  ],
+  "gateway_events": [
+    {
+      "device_log_time": "12-02 12:43:18.884",
+      "event": "gateway_connected"
+    }
+  ],
+  "attribution_limit": "Logs are process-scoped, not account-tagged; earlier AGE_VERIFICATION and later FULLY_ACTIVATED may involve account switching and do not prove one account bypassed or cleared age verification.",
+  "capture_checks": {
+    "global_http_proxy": "null",
+    "run_as": "package not debuggable",
+    "reqable_android": "desktop disconnected, configured 192.168.1.219:9000",
+    "reqable_windows_process_found": false,
+    "reqable_windows_listener_9000_found": false,
+    "reqable_existing_exe": "D:/软件目录/6/Reqable.exe",
+    "desktop_launch_attempts": "sky.launch_app twice timed out; no process/window found on subsequent check",
+    "webview_devtools_socket_found": false
+  },
+  "limits": [
+    "No current successful-account activation/age endpoint JSON obtained",
+    "Server-side birthday of account30/31 not read back",
+    "No fresh App registration HTTPS request/response capture",
+    "No new YYDS mailboxes or OTP messages requested; capture unavailable and no new hypothesis tested"
+  ],
+  "result": "Successful-account UI and activated runtime baseline confirmed; age-verification cause unresolved"
+}

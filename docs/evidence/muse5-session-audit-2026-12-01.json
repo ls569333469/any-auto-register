@@ -1,0 +1,94 @@
+{
+  "source": "C:\\Users\\ls569\\Downloads\\muse5.ai.har",
+  "sha256": "ca28f382dcfba92d67c5d2fdfa0714f358dcf81b03745d4115a0ff33b60b7e26",
+  "entries": 33,
+  "time_range_utc": [
+    "2026-12-01T06:09:27.516Z",
+    "2026-12-01T06:14:50.464Z"
+  ],
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/falco",
+      "status": 200,
+      "count": 23
+    },
+    {
+      "method": "GET",
+      "path": "/api/session",
+      "status": 200,
+      "count": 5
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/check",
+      "status": 200,
+      "count": 5
+    }
+  ],
+  "auth_checks": [
+    {
+      "ok": true,
+      "outcome": "validated",
+      "access_token_present": true
+    },
+    {
+      "ok": true,
+      "outcome": "validated",
+      "access_token_present": true
+    },
+    {
+      "ok": true,
+      "outcome": "validated",
+      "access_token_present": true
+    },
+    {
+      "ok": true,
+      "outcome": "validated",
+      "access_token_present": true
+    },
+    {
+      "ok": true,
+      "outcome": "validated",
+      "access_token_present": true
+    }
+  ],
+  "sessions": [
+    {
+      "status": "assigned",
+      "vm_state": "UNKNOWN",
+      "vm_type": "hatch_vm",
+      "migration_state": null,
+      "vm_state_source": "live"
+    },
+    {
+      "status": "assigned",
+      "vm_state": "UNKNOWN",
+      "vm_type": "hatch_vm",
+      "migration_state": null,
+      "vm_state_source": "live"
+    },
+    {
+      "status": "assigned",
+      "vm_state": "UNKNOWN",
+      "vm_type": "hatch_vm",
+      "migration_state": null,
+      "vm_state_source": "live"
+    },
+    {
+      "status": "assigned",
+      "vm_state": "UNKNOWN",
+      "vm_type": "hatch_vm",
+      "migration_state": null,
+      "vm_state_source": "live"
+    },
+    {
+      "status": "assigned",
+      "vm_state": "UNKNOWN",
+      "vm_type": "hatch_vm",
+      "migration_state": null,
+      "vm_state_source": "live"
+    }
+  ],
+  "scope": "Logged-in periodic checks only; no registration, welcome navigation, invite or chat submission captured. Identifiers, tokens, cookies, telemetry payloads and endpoint URLs omitted."
+}

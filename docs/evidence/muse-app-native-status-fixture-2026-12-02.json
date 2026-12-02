@@ -1,0 +1,27 @@
+{
+  "activation": {
+    "ccv_status": "ccv_required",
+    "waitlist_status": null,
+    "has_hatch_access": true,
+    "has_provisioned_vm": false,
+    "has_completed_hatch_activation": false,
+    "is_in_geoblocked_region": false,
+    "is_tos_accepted": false,
+    "has_redeemed_invite_code": false,
+    "has_cleared_acquisition": true,
+    "waitlist_available": false,
+    "enable_native_ccv": false,
+    "age_verification_layout": "METHOD_SELECTOR",
+    "age_verification_methods": [
+      "CREDIT_CARD",
+      "FACEBOOK",
+      "INSTAGRAM"
+    ],
+    "requires_name": false
+  },
+  "age_verification": {
+    "state": "REQUIRED",
+    "methods": [],
+    "retries_left": 3
+  }
+}

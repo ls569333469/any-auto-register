@@ -424,6 +424,23 @@ def generate_attempt_sid(*, used_sids: set[str] | None = None, reserved: set[str
     raise ShifterProxyParseError("无法生成不重复的 sid")
 
 
+# 测试可替换为虚拟时钟；产品路径默认用单调时钟。
+_ttl_clock = time.monotonic
+
+
+def _ttl_deadline_from_start(ttl, started_at):
+    """按首次使用（含探测）起点计算期限，不在探测返回后再起算。"""
+    if ttl in (None, ""):
+        return None
+    try:
+        seconds = int(ttl)
+    except (TypeError, ValueError):
+        return None
+    if seconds <= 0:
+        return None
+    return float(started_at) + seconds
+
+
 def derive_attempt_proxy_url(
     base_url: str,
     *,
@@ -460,11 +477,15 @@ def prepare_attempt_exit(
     used_sids: set[str] | None = None,
     probe: bool = True,
     max_reallocations: int = MAX_ATTEMPT_SID_REALLOCATIONS,
+    clock=None,
 ) -> dict[str, Any]:
     """从任务基础快照在内存派生本轮独立 sid，并探测该轮连接。
 
     不回写用户配置，不写入手动代理池，失败时不回退直连。
+    若探测，在每个候选 sid 首次探测前记录单调起点并计算该 sid 的期限；
+    返回最终被使用 sid 的期限，供任务复用，避免探测返回后再起算。
     """
+    ticker = clock or _ttl_clock
     used = set(used_sids or ())
     last_ip = str(last_observed_ip or "").strip() or None
     attempts: list[dict[str, Any]] = []
@@ -491,9 +512,14 @@ def prepare_attempt_exit(
             record.update({"ok": True, "ip": None, "ip_changed": None, "reason": "", "reallocated": index > 0})
             attempts.append(record)
             return _attempt_exit_result(True, record, used, attempts, "未探测")
+        # 首次使用该 sid（探测）前记录起点与期限。
+        record["ttl_started_at"] = float(ticker())
+        record["proxy_deadline"] = _ttl_deadline_from_start(derived["ttl"], record["ttl_started_at"])
         check = check_connectivity(persist=False, proxy_url=derived["proxy_url"])
         record["check_status"] = check.get("status")
         record["ip"] = check.get("ip")
+        record["country"] = check.get("country")
+        record["checked_at"] = check.get("checked_at")
         record["exit_confirmed"] = check.get("exit_confirmed")
         if str(check.get("status") or "") != STATUS_OK:
             last_error = str(check.get("message") or "派生连接探测失败")
@@ -530,19 +556,27 @@ def _attempt_exit_result(ok: bool, record: dict[str, Any], used_sids: set[str], 
         "sid": record.get("sid"),
         "ttl": record.get("ttl"),
         "ip": record.get("ip"),
+        "country": record.get("country"),
+        "checked_at": record.get("checked_at"),
         "ip_changed": record.get("ip_changed"),
         "exit_confirmed": record.get("exit_confirmed"),
         "reallocated": bool(record.get("reallocated")),
         "used_sids": used_sids,
+        "ttl_started_at": record.get("ttl_started_at"),
+        "proxy_deadline": record.get("proxy_deadline"),
         "safe": {
             "ok": ok,
             "reason": reason or str(record.get("reason") or ""),
             "ttl": record.get("ttl"),
             "ip": record.get("ip"),
+            "country": record.get("country"),
+            "checked_at": record.get("checked_at"),
             "ip_changed": record.get("ip_changed"),
             "exit_confirmed": record.get("exit_confirmed"),
             "allocation_index": record.get("allocation_index"),
             "reallocated": bool(record.get("reallocated")),
+            "ttl_started_at": record.get("ttl_started_at"),
+            "proxy_deadline": record.get("proxy_deadline"),
         },
     }
 
@@ -693,6 +727,14 @@ def _usage_result(
     return result
 
 
+def _usage_request(token: str):
+    """账户控制API独立直连，不继承Windows抓包代理；保留默认TLS校验。"""
+    with requests.Session() as session:
+        session.trust_env = False
+        return session.get(USAGE_URL, params={"api_token": token},
+                           timeout=USAGE_TIMEOUT_SECONDS, allow_redirects=False)
+
+
 def fetch_usage(*, persist: bool = True) -> dict[str, Any]:
     token = get_api_token()
     if not token:
@@ -702,11 +744,7 @@ def fetch_usage(*, persist: bool = True) -> dict[str, Any]:
         return result
 
     try:
-        response = requests.get(
-            USAGE_URL,
-            params={"api_token": token},
-            timeout=USAGE_TIMEOUT_SECONDS,
-        )
+        response = _usage_request(token)
     except Exception as exc:
         safe = redact_text(str(exc), token)
         logger.warning("Shifter usage request failed: %s", safe)
@@ -936,11 +974,13 @@ def _confirm_exit(proxy_geo: dict[str, Optional[str]], comparison: dict[str, Any
     }
 
 
-def check_connectivity(*, persist: bool = True, proxy_url: Optional[str] = None) -> dict[str, Any]:
+def check_connectivity(*, persist: bool = True, proxy_url: Optional[str] = None,
+                       compare_direct: bool = True) -> dict[str, Any]:
     """经指定或当前已配置的 Shifter 连接访问 IP Info。失败时禁止回退直连或手动代理。
 
     任务启动确认必须传入启动快照里的连接，避免检测期间配置被改后与任务实际使用的连接不一致。
     未传入 ``proxy_url`` 时（管理页检测）读取当前配置。
+    compare_direct=False仅观察指定代理，不额外发出直连请求，不改变会话或配置。
     """
     raw_url = str(proxy_url).strip() if proxy_url is not None else get_proxy_url()
     secrets = [secret for secret in (get_api_token(),) if secret]
@@ -1002,8 +1042,11 @@ def check_connectivity(*, persist: bool = True, proxy_url: Optional[str] = None)
         return result
 
     # 仅在代理探测成功后再做直连对照；对照失败不影响已记录的代理结果，也不得回写到代理字段。
-    comparison = _direct_comparison()
-    confirmed = _confirm_exit(geo, comparison)
+    comparison = _direct_comparison() if compare_direct else None
+    confirmed = _confirm_exit(geo, comparison) if comparison is not None else {
+        "exit_confirmed": False, "same_ip": None, "direct_comparison": None,
+        "message": "已记录经指定代理的出口观测，未执行直连对照",
+    }
     result = _check_result(
         STATUS_OK,
         elapsed_ms=elapsed_ms,

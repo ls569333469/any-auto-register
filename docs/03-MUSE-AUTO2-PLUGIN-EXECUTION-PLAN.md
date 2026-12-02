@@ -1,6 +1,108 @@
+> 2026-12-02 最新部署决定：用户明确授权结束旧进程、统一新版到8000，覆盖本文件历史“保护8000、部署5174/8011”的安排。已部署muse-app-v2-20261202-r1；当前库account_manager.db、既存密钥及配置保留，旧库归档。当前验收以05为准，08为实施基线；下文保留历史事实。
+
 # 03 Muse 接入 AUTO 二代执行方案
 
-更新日期 2026-12-01，Asia/Shanghai。
+更新日期 2026-12-01 11:43，Asia/Shanghai。
+
+2026-12-02 补充：App 协议成功路径的二代接入与部署设计见 [08 方案](08-MUSE-APP-PROTOCOL-AUTO2-DEPLOYMENT-PLAN.md)，实施状态统一见 [05 清单](05-AUTO2-PLAN-CHECKLIST.md)。本文保留浏览器路径及其历史审核；08仍为待实施方案，本轮没有部署。
+
+## 2026-12-01 Grok 实施：方案 A 已有材料保全与窗口缺口
+
+**时间：2026-12-01 11:43 Asia/Shanghai。** 按方案 A 只保全已有材料、写脱敏索引，并把「现有候补窗口已不在桌面、第四份 HAR 未能从该窗口导出」记为缺口。未重开该窗口，未启动旧 Playwright 配置目录，未开始方案 B 新注册，未部署、未 commit/push、未改产品代码或 `.env`，未停止 `:8000` / `:18080`，未覆盖 Downloads 三份用户原件。不得把本轮保全写成已有完整成功契约，不得标为部署审核通过或方案正式收口。下一步仍是（窗口缺口已记录之后）YYDS + Shifter 定向取证；本轮未开始新注册。
+
+### 现场核对与窗口缺口
+
+约 11:40 Asia/Shanghai 现场核对：可见窗口中没有 Muse / 等候名单 / DevTools / Playwright Chromium；可见 Chrome 窗口不是候补页；没有 9222 等远程调试端口。因此无法再从该候补无痕窗口导出第四份现场 HAR，也无法核对该窗口的 URL、候补文案或 Network 起点。按 A：不重开窗口，不启动 `D:\systemCache\playwright_chromiumdev_profile-8tjNSb` 恢复会话。该配置目录仍在磁盘，目录对象 mtime 观测为 2026-12-01 01:26:20 Asia/Shanghai；本轮只核对其存在，未启动、未刷新、未清 Cookie。
+
+### 采集目录与复制结果
+
+采集目录：`D:\systemCache\muse-capture-20261201-1143-6a753ae4`。下列文件均为复制（不移动）；源文件大小与 mtime 未变，复制后 SHA-256 与源一致，HAR 均可按 JSON 解析。
+
+| 复制件 | 字节 | 源 mtime（Asia/Shanghai） | SHA-256 |
+| --- | ---: | --- | --- |
+| `hars/muse.ai.har` | 5367566 | 2026-11-29 23:46:11 | `a96db0b7682d52994f4743027a0cc7e43950c29926241627f62925a580fbc653` |
+| `hars/muse3.ai.har` | 18519504 | 2026-11-30 00:15:43 | `cdc550b80117c36e8388144e2aa1db5538d1b5bedacc17dca355592182e2a837` |
+| `hars/muse4.ai.har` | 20113810 | 2026-11-30 00:26:56 | `0f7dce8b41e9afbea3d522c6a5736df5c3f9b1e568ca30a7316c431d49a076f2` |
+| `netlogs/chrome-netlog-2.json` | 31299808 | 2026-11-30 00:06:01 | `97542bcc6c61c43571a4ced506e0fd65146d79b7f50c07fea7b40df9d96d1146` |
+| `netlogs/chrome-netlog-3.json` | 32283830 | 2026-11-30 00:17:07 | `6f5bc0843d7befe7912ec3b562fb9c69c1b7b0d3724962102440bba2293a2371` |
+| `netlogs/chrome-netlog-3-snap.json` | 21832439 | 2026-11-30 00:08:35 | `9b18d5cfe4a4f2ba610f16535722ba026766c2b5ef4c25695b133407b4f8777b` |
+| `netlogs/chrome-netlog-4.json` | 31262041 | 2026-11-30 00:57:29 | `9bc3948b50b6e41e62763937f9181f5bd5e32e29b2d247f8eeff8ea33e8b1e2d` |
+| `netlogs/chrome-netlog-4-snap.json` | 23354213 | 2026-11-30 00:27:11 | `0d930654be4792741eab6add68df8a8aad5feb84fcb7d34bd94481a352f0b608` |
+| `netlogs/chrome-netlog-5.json` | 31450400 | 2026-11-30 23:06:16 | `a19540261b58a5d3dfe8c6f3829df606463fd0427dee8324bd08e4d15bc8041a` |
+| `netlogs/chrome-netlog-5-snap.json` | 26726008 | 2026-11-30 21:58:44 | `4dc68f9841f2ee410376063da7ec874671ead9b369af464c8502677f3e376d73` |
+
+脱敏索引在采集目录的 `INDEX.md` / `INDEX.json`，项目副本为 [muse-existing-materials-preserve-index-2026-12-01-1143](evidence/muse-existing-materials-preserve-index-2026-12-01-1143.md)。索引只保留主机/路径/HTTP 状态、条目数、时间跨度和哈希，不含 query、正文、Cookie、Authorization、邮箱、Token、验证码或完整代理 URL。muse-shifter-capture 中的会话配置目录与密钥类文件只做只读清单，未复制、未摘录正文。
+
+### 脱敏覆盖范围
+
+- `muse.ai.har`：96 条，2026-11-29 23:42:12～23:45:31 Asia/Shanghai（199 秒）。含 `/access/verification`、`/api/hatch/age-verification/status`、`/api/auth/check` HTTP 403，以及 `auth.meta.com` 主机出现 2 次；无 `/api/auth/native/*`。覆盖前置 bootstrap、年龄验证与鉴权检查一类请求，**不能称为一次完整新注册全链**，也不含候补成功终点。
+- `muse3.ai.har`：246 条，2026-11-30 00:06:36～00:15:33 Asia/Shanghai（536 秒）。`restart` HTTP 201 × 2，`send-otp` 201 × 1，`confirm-otp` 200 × 1，`register-completion` 403 × 1。可见发码、验码与资料提交 403，**不能称为候补成功全链**，也不能代替第四份窗口 HAR。
+- `muse4.ai.har`：275 条，2026-11-30 00:24:04～00:26:48 Asia/Shanghai（164 秒）。`restart` HTTP 201 × 2，`send-otp` 201 × 2，`confirm-otp` 200 × 1，`register-completion` 403 × 1。可见发码、再次发码、验码与资料提交 403，同样**不能称为候补成功全链**。
+- 三份合计 617 条，与 11-30 拆解一致，只补充哈希与保全副本。
+- chrome-netlog-2/3/4/5 及其 snap：仅流式扫描 muse.ai 路径出现次数（不是 HTTP 状态计数）。session-5 仅有 netlog，对应 HAR 此前未导出。
+- **窗口缺口：** 现有候补窗口已不在桌面，第四份窗口现场 HAR 未能导出。本轮保全失败点不得写成已有完整成功契约。
+
+### 本轮未做
+
+- 未开始方案 B 新注册，未向官网发码或开户。
+- 未部署、未 commit/push、未改产品代码或 `.env`，未停止 `:8000` / `:18080`。
+- 未启动旧 Playwright 配置目录，未刷新或清理 Cookie。
+
+## 2026-12-01 Codex 二次复核：88 项通过，仍有两项 P1
+
+**本节为最新审核结论，后文历史记录保留。不能批准部署或正式收口。** 已按 Grok 记录的九文件组合复跑：88 passed，退出码 0；另做两项无网络边界复现。使用临时数据库与本次测试的临时加密密钥文件，没有修改产品代码、重启服务或向官网注册。
+
+✔ 隔离通过：动作与已有 HTTP 响应关联；单账号保存失败后的加密恢复；停止/跳过时未提交邮箱回收；诊断 URL 脱敏与字符串 Request.failure 记录。
+
+1. **失败 [P1]：TTL 起点仍偏晚。** api/tasks.py 在 prepare_attempt_exit(probe=True) 返回后才创建 deadline；core/shifter.py 内部已经使用派生连接探测。复现：首次代理使用 t=0，探测结束 t=30，TTL=180，当前 deadline=210，t=190 仍放行。最小改法：在最终被选中 sid 的第一次探测前记录起点并计算期限，随准备结果返回，任务复用；补探测耗时计入 TTL、准备返回时已过期的测试。
+2. **失败 [P1]：提交后的无响应错误仍会重开。** 完成请求断线没有 HTTP 响应时，wait_for 抛普通 TimeoutError，任务按可重试异常处理。临时库真实任务 API + 替身执行器复现：记录 completion 请求及 ERR_CONNECTION_RESET，timeout=0 压缩等待、重试 2，register() 调用 3 次。最小改法：请求发出时记录最终提交结果待确认；之后断线、超时或已发请求后点击抛错均按不可重试未知结果处理，保留邮箱与阶段。补无响应及点击中断用例，并区别尚未提交的页面错误。
+
+补充：tests/test_muse_review_fixes.py:288 的 `assert row.status in {...} or True` 永远通过，应准确断言恢复的 Muse 状态为 waitlisted。
+
+详见 [二次复核材料](evidence/muse-grok-fix5-codex-review-2026-12-01.md)。先修两项 P1 和断言，再复验受影响路径；现场取证、真实任务与部署仍未执行。
+
+## 2026-12-01 Grok 实施：Codex 二次复核三项最小修正
+
+**时间：2026-12-01 11:16 Asia/Shanghai。** 按上文「Codex 二次复核」给出的最小修法改产品代码并补隔离用例。二次复核发现原文全部保留，不改写成复核当时已通过。本轮仍未部署、未 commit/push、未向 muse.ai 发起真实注册或发码，未改 `.env` 与已保存配置，未关闭或刷新现有候补无痕窗口。不得把整批标为部署审核通过或方案正式收口。本项隔离复现不能证明真实供应商固定同 IP。
+
+### 改动文件
+
+- `core/shifter.py`：在每个候选 sid 首次探测前记录单调起点并计算该 sid 期限；准备结果返回最终被使用 sid 的期限。
+- `api/tasks.py`：复用准备结果中的期限，不在探测返回后重新起算；最终提交后的未知结果按不可重试处理。
+- `platforms/muse/registration_engine.py`：`register-completion` 请求发出时标记最终提交已发出、结果待确认；此后超时、断线或点击期间已发请求再抛错，转为不可重试的未知结果。尚未发出该请求的页面异常保持原处理。官网候补文案仍优先。
+- `core/task_runtime.py`：新增 `OfficialResultUnknownError`。
+- `tests/test_muse_codex_second_review.py`（新增边界）
+- `tests/test_muse_review_fixes.py`：恢复状态改为准确断言 `waitlisted`。
+
+### 测试命令与结果
+
+项目解释器：`D:\Axiangmu\Snow Auto Register\.venv\Scripts\python.exe`。`conftest.py` 在导入前把 `DATABASE_URL` 指到临时库。使用带随机后缀的独立 `--basetemp`。隔离测试未发真实邮件、未调官网注册。
+
+```powershell
+# 先跑新/相关边界
+.\.venv\Scripts\python.exe -m pytest tests/test_muse_codex_second_review.py tests/test_muse_review_fixes.py --basetemp "D:\Axiangmu\LP Atlas\_muse_fix6_basetemp_e6d134f920" -q --tb=short
+# 16 passed，退出码 0；一条 Starlette 弃用警告
+
+# 再回归 TTL、重试/不重开、恢复、Muse 引擎及受 TTL 起点影响的公共/兼容路径
+.\.venv\Scripts\python.exe -m pytest tests/test_muse_codex_second_review.py tests/test_muse_review_fixes.py tests/test_muse_predeploy_fixes.py tests/test_muse_registration.py tests/test_register_task_controls.py tests/test_shifter_attempt_sid.py tests/test_shifter_registration_task_exit.py tests/test_shifter_proxy_management.py tests/test_icloud_plugin.py tests/test_chatgpt_plugin.py --basetemp "D:\Axiangmu\LP Atlas\_muse_fix6_basetemp_0c328bad1f" -q --tb=short
+# 96 passed，退出码 0；一条 Starlette 弃用警告
+```
+
+96 项包含本轮新增边界，不把此前 88 项复跑视为已覆盖这些新边界。GPT 与 Muse 共用 `prepare_attempt_exit` 的期限起点，成功路径语义未改。
+
+### 三项是否按最小修法落地
+
+1. **[P1] TTL 起点：已按最小修法落地（隔离通过，虚拟时钟）。** 探测耗时 30 秒、TTL 180、首次使用 t=0 时，返回期限为 180 而不是 210；t=190 停止。准备返回已过期（探测 200 秒）亦停止。换 sid 时分别记录，返回最终使用者的期限。现场全程耗时及首尾出口仍未做。
+2. **[P1] 完成请求断线未知结果：已按最小修法落地（隔离通过）。** 临时库 TestClient 提交真实 `/api/tasks/register`，替换平台执行边界，在真实引擎 `wait_for` 前记录 completion 请求及 `ERR_CONNECTION_RESET`（另含超时、点击中已发请求再抛错）。`register_retry_times=2` 时 `register()` 只调用 1 次，结果为开户结果未知且不可重试。未关闭全部注册重试。候补文案仍优先，不被旧错误抹掉。无现场注册证据。
+3. **恢复状态断言：已修正。** `row.status == "waitlisted"`，不再允许 `registered` 或 `or True`。其他密文恢复断言未削弱。
+
+### 仍未做
+
+- 部署：未动 `:8000` / `:8010` / `:5173`，未部 `5174` / `8011`。
+- 定向取证、完整 HAR、现有候补窗口导出、YYDS 自动收码。
+- TTL 现场全程耗时及首尾出口、真实页面任务与刷新验收。
+- 方案正式收口或部署审核通过。
+
 
 ## 2026-12-01 部署前代码复核（Codex）
 
@@ -32,6 +134,58 @@
 
 上述复现均只用临时库、虚构 URL 或替身对象，没有访问官网。修正后只补受影响边界回归；再进行 05 所列定向取证、真实任务保存刷新和部署验收。当前未批准把整批标为通过。
 
+## 2026-12-01 Grok 实施：Codex 复核五项最小修正
+
+**时间：2026-12-01 01:00 Asia/Shanghai。** 按上文 00:36 Codex 复核给出的最小修法改产品代码并补边界回归。Codex 复核发现的原文全部保留，未撤改。本轮仍未部署、未 commit/push、未向 muse.ai 发起真实注册或发码、未做真实 YYDS 读信，未改 `.env` 与已保存的 Shifter/YYDS 配置，未开放 HTTPS 产品选项，未将 1/1/0 永久锁为产品默认，未执行 `npm run build`。当前仍未批准把整批标为部署审核通过或方案正式收口。
+
+### 改动文件
+
+- `platforms/muse/registration_engine.py`
+- `api/tasks.py`
+- `core/task_runtime.py`
+- `core/base_mailbox.py`（公共 `_checkpoint` 增加本轮派生连接 TTL 检查；GPT/iCloud 邮箱等待同样在到期时结束本轮，不换 sid 继续旧会话。注册成功路径语义未改。）
+- `tests/test_muse_review_fixes.py`（新增五项边界回归）
+- `tests/test_muse_predeploy_fixes.py`（停止/跳过改为断言未提交的自动领取回收为 `available`，仍不写 `failed`）
+
+### 测试命令与结果
+
+项目解释器：`D:\Axiangmu\Snow Auto Register\.venv\Scripts\python.exe`。`conftest.py` 在导入前把 `DATABASE_URL` 指到临时库，未触生产库和 `D:/systemCache/snow-shifter-dev-taskexit.db`。使用带随机后缀的独立 `--basetemp`。
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_muse_review_fixes.py tests/test_muse_predeploy_fixes.py tests/test_muse_registration.py tests/test_register_task_controls.py tests/test_shifter_attempt_sid.py tests/test_shifter_registration_task_exit.py tests/test_shifter_proxy_management.py tests/test_icloud_plugin.py tests/test_chatgpt_plugin.py --basetemp "D:\Axiangmu\LP Atlas\_muse_fix5_basetemp_fae082354b" -q --tb=short
+# 88 passed，退出码 0；一条 Starlette 弃用警告
+```
+
+隔离测试未发真实邮件、未调官网注册、未外泄凭证。这是本轮五项边界加上已有相关隔离/兼容用例，不以此前 101 项替代这些新边界。
+
+### 五项是否按最小修法落地
+
+1. **[P1] 阶段与请求归属：已按最小修法落地（隔离通过，无现场证据）。** 动作前 `begin_step` 建立阶段；`request` 发出时绑定 `action_id`，响应按请求关联而非回调时的当前阶段打标；`wait_for` 只消费本次动作的错误。已覆盖点击期间立即返回 403/429/5xx、旧响应延迟到达、以及 predicate 与错误同时满足。若页面已明确显示「你已加入等候名单」，按官网成功口径返回，不以旧错误抹掉候补。
+2. **[P1] TTL 本轮到期保护：代码与虚拟时钟用例已落地；现场全程耗时及首尾出口本轮未做。** 派生连接首次代理使用前用单调时钟记录期限；后续外部步骤前及 Muse `checkpoint`/`wait_for`、公共邮箱 `_checkpoint` 中检查。到期抛出 `ProxySessionExpiredError`（不可重试），结束本轮且不换 sid 继续旧会话。未回写已保存配置，未回退直连。
+3. **[P1] 保存失败可恢复 Account：已按最小修法落地（隔离通过，无现场证据）。** 正常 `save_account` 受控重试；仍失败时用现有 `SecretBox` 将 Account（含 Cookie）写入任务 `meta_json` 密文，不把原始凭证/Cookie 写入普通任务日志或公开任务快照。提供重新读取并再次本地保存的恢复函数，恢复路径不访问注册接口。隔离用例覆盖「重启」丢掉内存任务后仍能从库恢复并落库，且注册只调用一次。GPT 同样：已返回 Account 后落库失败不得重跑开户；成功路径语义未改。
+4. **[P2] 停止/跳过邮箱收尾：已按最小修法落地（隔离通过，无现场证据）。** 未向官网提交的自动领取在停止/跳过时回收为 `available`；已提交或结果未知、以及已开户/候补成功时不盲目回收；指定地址不擅自改状态；停止/跳过不写 `failed`。已补真实临时 Outlook 表的最终状态断言。无 `set_account_status` 的供应商（YYDS 映射）停止时保持兼容、不爆炸。本轮并不消除既有 Outlook 兼容要求，也未做 YYDS 自动收码。
+5. **[P2] 诊断脱敏与字符串 failure：已按最小修法落地（隔离通过）。** 日志/诊断 URL 只保留协议、主机和路径，去掉 query、fragment 和用户信息；处理 Playwright 字符串 `Request.failure`；账号结果中的 `landing_url` 同样只保留主机和路径。已用虚构凭证 `callback?code=DUMMY_SECRET` 与 `ERR_PROXY_CONNECTION_FAILED` 验证日志、历史和公开快照均不出现该虚构秘密。
+
+### 仍未做
+
+- 部署：未动 `:8000` / `:8010` / `:5173`，未部 `5174` / `8011`。
+- 定向取证、完整 HAR、现有候补窗口导出。
+- 真实 Muse 任务、页面刷新验收。
+- TTL 现场全程耗时及首尾出口。
+- YYDS 自动收码。
+- 方案正式收口或部署审核通过。
+
+
+## 当前执行说明（2026-12-01 01:18 Asia/Shanghai）
+
+用户于 2026-12-01 约 01:15 Asia/Shanghai 明确：本轮暂缓 Codex 审核，继续推进 03/05 方案清单更新。本次只更新文档，不改产品代码，不部署，不向官网注册，不开始定向取证，不 commit/push。方案未正式收口，亦未批准部署审核通过。
+
+上文「2026-12-01 部署前代码复核（Codex）」00:36 发现原文作为历史复核结论保留，不改写成当时已通过。上文「2026-12-01 Grok 实施」01:00 节保留：五项为隔离通过，现场项未执行，不得把无现场证据的项勾成现场完成。下方「最新执行基线（用户确认）」23:55 选择原文保留，不覆盖。
+
+清单当前状态已与 01:00 写回对齐：开工门槛中的 P1/P2 代码与针对性隔离回归已完成；保全证据、YYDS 自动收码、Shifter 定向取证（含 TTL 现场首尾出口）、临时库公共全链、部署 5174/8011、页面真实任务与刷新验收仍未执行。无新增现场证据的项目一律保持未执行。
+
+下一执行顺序：保全证据 → YYDS + Shifter 定向取证 → 临时库公共全链 → 核对端口/进程/数据库后部署 5174/8011 → 页面真实任务与刷新验收。HTTPS 产品选项、Camoufox、补 RT、绑 2FA 和支付仍不在本轮。全局勾选与工作项状态以 [05 执行清单](05-AUTO2-PLAN-CHECKLIST.md) 为权威清单。
+
 ## 最新执行基线（用户确认）
 
 以下为交给 Grok 的当前有效输入，后文历史材料不改变这些选择。
@@ -57,7 +211,7 @@ Outlook 只保留为已有功能兼容性回归，不是本轮真实 Muse 任务
 
 **目标：** 给二代增加 Muse 平台，在用户选择的 Shifter 出口下，复用统一邮箱能力，完成注册直至官网明确显示“已加入等候名单”，再由公共任务层保存真实结果、日志和历史。用户认可候补是本阶段成功，但不等同已获得服务使用权。
 
-**当前事实：** 真实入口和 Chromium 引擎已有工作区代码；人工供码的独立浏览器曾发码 201、验码 200、开户 403。另一个已有会话显示候补。两者不是同一次成功注册。34 项隔离回归通过，但 Muse 生命周期用例替换了整个引擎，未覆盖真实浏览器内部步骤。独立 HTTPS、完整成功会话及凭证链未验收，最新代码的运行部署也未在本轮核实。
+**当前事实：** 真实入口和 Chromium 引擎已有工作区代码；人工供码的独立浏览器曾发码 201、验码 200、开户 403。另一个已有会话显示候补。两者不是同一次成功注册。34 项隔离回归通过，但 Muse 生命周期用例替换了整个引擎，未覆盖真实浏览器内部步骤。独立 HTTPS、完整成功会话及凭证链未验收，最新代码的运行部署也未在本轮核实。截至 2026-12-01 01:00，P1/P2 代码与针对性隔离已写回并通过后续回归；现场真实任务、部署与定向取证仍未执行。当前执行顺序以文首「当前执行说明」与 05 为准，不必再等 Codex 审核才能继续清单剩余项。
 
 **本轮不扩展：** 不新增 Muse 独立任务系统、数据库或队列；不更换 GPT 协议；不自动实施 2FA、支付、邀请、激活和外部上传。Token 与续期需要完整调查，但没有证据时不承诺支持，不伪造字段。只替换邮箱供应商不需要改 Muse 协议。
 
@@ -76,7 +230,7 @@ Outlook 只保留为已有功能兼容性回归，不是本轮真实 Muse 任务
 
 ### 部署前问题清单：证据、最小改法和验收
 
-下表是源码复核发现的具体问题，不是已执行修复。P1 表示影响正确结果或账号状态；P2 表示影响兼容、排错和可维护性。
+下表是源码复核发现的具体问题与最小改法，原文保留备查，不改写成复核当时就已通过。P1 表示影响正确结果或账号状态；P2 表示影响兼容、排错和可维护性。2026-12-01 01:00 起，对应代码与隔离已落地，现场与部署项仍未执行，见文首 Grok 实施节与当前执行说明。
 
 | 编号 | 当前证据及影响 | 最小修改要求 | 必须验证 |
 | --- | --- | --- | --- |
@@ -221,8 +375,8 @@ Camoufox 先解决本机启动故障，再评估是否作为可选执行器。�
 | 四步开户结构提取 | 通过 | 已提取四步请求结构；完整成功契约仍未确认 |
 | 官网 Chromium 发码、验码和资料填写 | 通过 | 现场发码 201、验码 200，生日选择已核验 |
 | 本轮账户创建到候补终点 | 失败 | `register-completion` HTTP 403，页面提示无法创建新账户 |
-| Muse 公共任务接入代码 | 未执行 | 已有工作区增量，独立库验证通过，线上真实任务尚未执行 |
-| 定向隔离回归 | 通过 | 2026-11-30，本轮 34 项通过，覆盖 Muse 任务保存、拒绝终态、原模拟夹具、任务控制及 Shifter 任务出口。Muse 成功执行层使用替身，不能据此认定官网成功 |
+| Muse 公共任务接入代码 | 代码/隔离已完成，现场未执行 | 真实入口、浏览器执行层、公共任务保存与 P1/P2 最小修法已写回，2026-12-01 隔离回归通过；线上真实任务尚未执行 |
+| 定向隔离回归 | 通过 | 2026-11-30 的 34 项，以及 2026-12-01 预部署与五项边界相关隔离（含 GPT/iCloud 兼容，合计 88 项）均通过。成功路径仍使用替身或临时库，不能据此认定官网成功或部署通过 |
 | 前端构建 | 通过 | 最终页面调整后 `npm run build` 复跑通过，存在现有大包体积提示 |
 | Muse 纯 HTTPS 协议层 | 未执行 | 仅取得部分结构，完整候补及凭证契约未确认 |
 | Camoufox 现场流程 | 受阻 | 创建页面阶段卡住，需要定位启动故障 |
@@ -232,14 +386,15 @@ Camoufox 先解决本机启动故障，再评估是否作为可选执行器。�
 
 ## 验收与部署顺序
 
-1. 先落实开头部署前问题清单，核对必要修正及针对性回归，检查 capability、注册 API、表单和账号状态一致；现有 34 项不能替代新增验收。
-2. 使用独立数据库验证从真实任务 API 到账号保存、日志、历史和任务快照。失败测试核对零成功账号及终态可查询。
-3. 完成已知 P1 修正及隔离验收，重新核实端口和进程后，在此前的 `5174 / 8011` 实例部署本轮通过检查的代码，沿用 `D:/systemCache/snow-shifter-dev-taskexit.db`。启动使用项目 `.venv/Scripts/python.exe`，部署前记录并核对目标监听进程和数据库。该库包含用户现有配置，测试夹具只使用临时库。
-4. 用户从 Muse 页面发起一次真实任务，确认二代邮箱适配器读码和任务使用 Shifter。记录任务 ID、各阶段 HTTP 状态与最终页面。
-5. 官网明确进入候补后，核对账号为 `waitlisted`、成功数为 1，刷新历史和账号页再次确认。若返回 403，记录真实失败，继续调查当前失败点。
-6. Muse 协议层实现后，单独执行同一验收标准，并回归受影响的 GPT、iCloud 入口和公共任务路径。
+1. P1/P2 及每轮出口的代码与针对性隔离已完成，现有 34 项不能替代这些新增验收。当前先保全现有候补窗口证据；不得关闭、刷新或清理该窗口。导出失败则记缺口，不把未完成导出标成现场完成。
+2. 再做 YYDS + Shifter 定向取证：独立 Chromium 完整录制，自动收码与人工供码分别验收，并记录 TTL 现场全程耗时及首尾出口。本次文档更新不开始取证。
+3. 使用临时库验证从真实任务 API 到账号保存、日志、历史和任务快照的公共全链。失败测试核对零成功账号及终态可查询。
+4. 核对端口、进程和数据库后，在此前的 `5174 / 8011` 实例部署本轮通过检查的代码，沿用 `D:/systemCache/snow-shifter-dev-taskexit.db`。启动使用项目 `.venv/Scripts/python.exe`，部署前记录并核对目标监听进程和数据库。该库包含用户现有配置，测试夹具只使用临时库。不重启现有 `:8000` / `:8010` / `:5173`。
+5. 用户从 Muse 页面发起一次真实任务，确认二代邮箱适配器读码和任务使用 Shifter。记录任务 ID、各阶段 HTTP 状态与最终页面。
+6. 官网明确进入候补后，核对账号为 `waitlisted`、成功数为 1，刷新历史和账号页再次确认。若返回 403，记录真实失败，继续调查当前失败点。
+7. Muse 协议层（HTTPS）取得完整依据后再单独实现和验收，并回归受影响的 GPT、iCloud 入口和公共任务路径。HTTPS、Camoufox、补 RT、绑 2FA 和支付仍不在本轮。
 
-用户已授权真实任务接入和部署。当前消息要求先汇总并更新方案，部署状态保持按现场事实记录。全局执行顺序和状态以 [05 执行清单](05-AUTO2-PLAN-CHECKLIST.md)为权威清单，Shifter 基线见 [06 验收材料](06-SHIFTER-TASK-EXIT-ACCEPTANCE.md)。
+用户已授权真实任务接入和部署。2026-12-01 约 01:15 明确本轮暂缓 Codex 审核、先对齐清单，不开始部署或定向取证。部署状态保持按现场事实记录。全局执行顺序和状态以文首「当前执行说明」和 [05 执行清单](05-AUTO2-PLAN-CHECKLIST.md) 为权威清单，Shifter 基线见 [06 验收材料](06-SHIFTER-TASK-EXIT-ACCEPTANCE.md)。
 
 ## 当前代码架构核对与链路图（2026-11-30）
 
@@ -305,6 +460,8 @@ flowchart TD
 Downloads 递归查找只有这三份 HAR。现有无痕窗口 `/access` 本轮仍直接显示“你已加入等候名单”，但这不等同取得完整成功 HAR。Network 存有后续 check 403 和事件日志；导出未完成，窗口没有刷新或关闭。不能宣称第四份文件已经保存。
 
 三份 HAR 的业务请求没有 Cookie / Set-Cookie 头，cookies 数组为空，不能据此认定网站不使用 Cookie。成功开户响应、Cookie 演变、候补判定与会话恢复仍缺证据。脚本翻译字典中的候补文案只证明有该翻译，不能作为开户成功证据。
+
+2026-12-01 11:43 Asia/Shanghai 补记：上文「现有无痕窗口仍显示候补、导出未完成、窗口没有刷新或关闭」是 2026-11-30 当时记录。本轮现场核对该窗口已不在桌面；已复制三份原件与关键 netlog 并写脱敏索引，第四份窗口现场 HAR 仍未能导出。详见文首「方案 A 已有材料保全与窗口缺口」。不得把已有三份 HAR 或本次保全写成完整成功契约。
 
 ### 实际发生的业务 POST
 
@@ -434,7 +591,7 @@ Muse 插件的 run_simulation 和模拟结果常量已移到 tests 内，仅由�
 
 后续配置更新：用户要求先改 180 秒，再按实际完整注册耗时调整。已依据官方 Sessions 文档确认 ttl 以秒计且最小为 1，将已保存连接的唯一 ttl 参数从 60 改为 180，回读及其余参数一致性检查通过。单次探测 HTTP 200，观测出口 82.158.131.237（ID）；未进行整段 180 秒稳定性测试，没有修改 .env 或产品代码。180 秒不自动等于覆盖整个注册流程；收码等待本身可能达到 180 秒，必须记录全流程耗时再评估余量。不得在同轮注册中途主动切换 sid，轮换仍在下一次尝试开始时进行。
 
-实施要求（交 Grok 执行，本轮尚未接入产品）：
+实施要求（2026-11-30 约定原文保留。每轮独立 sid、轮内固定出口及 TTL 本轮到期保护的代码与隔离用例已于 2026-12-01 写回，见文首实施节；现场首尾出口与「一轮一个真实 IP」仍未验收，「本轮尚未接入产品」不再作为当前状态）：
 
 1. 先校验连接语法。按官方参数边界解析 sid / ttl，保留客户认证和地区等其他字段；重复/歧义参数明确拒绝，不能字符串全局替换凭据。每次尝试生成不可复用的新 sid，仅在内存派生代理 URL。
 2. 任务基础快照与尝试快照分开：基础快照沿用现有入口；每轮派生连接后，检测、Chromium/HTTPS 执行器以及需要同出口的关联请求都使用该轮同一连接。批次旧启动探测不能代替实际派生连接的探测。
@@ -513,7 +670,7 @@ Muse 插件的 run_simulation 和模拟结果常量已移到 tests 内，仅由�
 | 验收项 | 通过依据 | 本轮状态 |
 | --- | --- | --- |
 | 工具可行性核对 | 项目 Playwright 支持完整 HAR；旧脚本缺录制已查明 | 通过 |
-| 现有候补窗口保全 | HAR 可解析、页面证据及录制覆盖范围明确 | 未执行 |
+| 现有候补窗口保全 | HAR 可解析、页面证据及录制覆盖范围明确 | 缺口已记录：已有材料已保全并索引；窗口已不在桌面，第四份现场 HAR 未能导出。不是完整成功契约 |
 | 一次完整新注册采集 | 同一会话覆盖入口至候补；失败则如实失败 | 未执行 |
 | 成功后刷新核对 | 保全后刷新，仍能确认同一账号候补状态 | 未执行 |
 | 请求契约与字段来源还原 | 每项可回指原始条目和代码，缺口独立列明 | 未执行 |

@@ -1,0 +1,33 @@
+{
+  "scope": "offline audit only; isolated database and synthetic responses",
+  "findings": [
+    {
+      "id": "stop_swallowed_after_creation",
+      "reproduced": true,
+      "actual_stage": "finished",
+      "actual_query_outcome": "query_failed",
+      "second_status_get_still_executed": true
+    },
+    {
+      "id": "recovery_overwrites_existing_account",
+      "reproduced": true,
+      "user_note_preserved": false,
+      "password_preserved": false,
+      "actual_status": "registered"
+    },
+    {
+      "id": "interrupted_attempt_remains_pending",
+      "reproduced": true,
+      "actual_stage": "awaiting_otp",
+      "actual_result_code": "pending",
+      "pending_interactions": []
+    },
+    {
+      "id": "capture_consumes_connection_before_evidence",
+      "reproduced": true,
+      "connection_before_capture": true,
+      "connection_after_capture": false,
+      "scope": "local streamed-response fixture, not external network observation"
+    }
+  ]
+}

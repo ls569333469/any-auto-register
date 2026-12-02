@@ -15,6 +15,8 @@ import tempfile
 
 _TMP_DB_DIR = tempfile.TemporaryDirectory()
 os.environ["DATABASE_URL"] = f"sqlite:///{os.path.join(_TMP_DB_DIR.name, 'test.db')}"
+os.environ["CREDENTIAL_ENCRYPTION_KEY_FILE"] = os.path.join(_TMP_DB_DIR.name, "credential_key")
+os.environ.pop("CREDENTIAL_ENCRYPTION_KEY", None)
 
 import core.config_store  # noqa: E402,F401  注册 configs 表
 from core.db import init_db  # noqa: E402  必须在 DATABASE_URL 设好之后再 import

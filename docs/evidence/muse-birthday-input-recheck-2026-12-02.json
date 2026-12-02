@@ -1,0 +1,47 @@
+{
+  "scope": "Offline recheck after user observed normal Muse App does not request additional age verification; no new OTP or registration",
+  "script_input": {
+    "source": "app-client-live-resume-31.py:73 (external diagnostic script)",
+    "first_name": "qiu",
+    "last_name": "xue",
+    "birthday_constructor": "date(1990,1,1)"
+  },
+  "payload_construction": {
+    "source": "platforms/muse/app_protocol.py:complete",
+    "date_of_birth": "birthday.isoformat()",
+    "constructed_value": "1990-01-01",
+    "limitation": "Previous event logs retained field names only; actual request body and server-stored birthday were not independently recovered"
+  },
+  "apk_birthday": {
+    "class": "NativeLoginBirthdayKt",
+    "input_digits_order": "MMDDYYYY",
+    "conversion": "LocalDate.of(year,month,day) then LocalDate.toString()",
+    "parse_offsets": [
+      "0x3a-0x6e birthdayDigitsToLocalDate",
+      "0x4e parseBirthday"
+    ],
+    "wire_format": "YYYY-MM-DD"
+  },
+  "os_age_collection": {
+    "class": "HatchAuthApiJsonKt.toCredentials(AuthCredentialsJson)",
+    "offset": "0x162-0x16c",
+    "mapping": "os_age_collection object passed to LX/003.A1Q; runtime helper semantics not independently expanded in this recheck",
+    "viewmodel": "navigateToBirthday and completeRegistration guard OS age collection with osAgeCollectionRequested; not an unconditional action"
+  },
+  "confirmed_mismatches": [
+    {
+      "field": "confirm_otp interaction capabilities",
+      "android": "four supports flags true; two disclosure presentation lists populated",
+      "python": "false flags and empty lists",
+      "cause_of_ccv": "unproven"
+    },
+    {
+      "field": "supported_landing_presentations",
+      "android": "neutral default",
+      "python": "empty list",
+      "cause_of_ccv": "unproven"
+    }
+  ],
+  "conclusion": "No birthday format/order defect found. Normal App outcome has not been reproduced; cause of additional age verification remains unresolved.",
+  "changes": "Documentation and evidence only; no speculative request changes or new registration"
+}

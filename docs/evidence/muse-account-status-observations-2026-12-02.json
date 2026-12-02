@@ -1,0 +1,51 @@
+{
+  "registration_result": {
+    "registration": "created",
+    "credentials": "received",
+    "refresh_token_present": true,
+    "access": {
+      "source": "registration_response",
+      "observed_at": "2026-12-02T03:52:41.134970+00:00",
+      "recorded_at": "2026-12-02T04:09:16.530407+00:00",
+      "context": {
+        "account_ref": "20261202T035000Z",
+        "client": "standalone_app_protocol"
+      },
+      "age_verification": "unknown",
+      "waitlist": "unknown",
+      "geo_access": "unknown",
+      "terms": "unknown",
+      "activation": "unknown",
+      "hatch_access": "unknown",
+      "vm": "unknown",
+      "chat": "unknown"
+    }
+  },
+  "later_login_observations": [
+    {
+      "snapshot": {
+        "source": "page_observation",
+        "observed_at": null,
+        "recorded_at": "2026-12-02T04:09:16.530416+00:00",
+        "context": {
+          "client": "user_reported_other_browser"
+        },
+        "age_verification": "required",
+        "waitlist": "unknown",
+        "geo_access": "unknown",
+        "terms": "unknown",
+        "activation": "unknown",
+        "hatch_access": "unknown",
+        "vm": "unknown",
+        "chat": "unknown"
+      },
+      "account_association": "user_report_not_independently_verified",
+      "screenshot_sha256": "c3f36a2b67f2447201a902a144611b06c36b16acca78188f2edf133fba2b3b1d",
+      "egress_ip": "unknown",
+      "notes": [
+        "Browser and IP both changed per user; no single-variable causal test.",
+        "Credit-card age verification page; validation prompts alone do not establish a failed verification attempt."
+      ]
+    }
+  ]
+}

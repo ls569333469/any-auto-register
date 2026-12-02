@@ -305,6 +305,10 @@ def test_gpt_register_uses_derived_sid_and_keeps_saved_config(monkeypatch):
 
 
 def test_mail_factory_maps_yyds_to_maliapi_and_rejects_fixed_address():
+    from core.registry import load_all
+    from core.plugin_catalog import load_catalog
+    load_all()
+    load_catalog()
     assert mailbox_provider_supports_fixed_address("maliapi") is False
     assert mailbox_provider_supports_fixed_address("outlook") is True
     assert mailbox_provider_supports_fixed_address("microsoft") is True

@@ -1,0 +1,187 @@
+{
+  "scope": "Single authorized account, current App client, no retry",
+  "run_id": "20261202T035000Z",
+  "email_masked": "x***30@nqmo.com",
+  "events": [
+    {
+      "stage": "start",
+      "time_utc": "2026-12-02T03:50:02.341363+00:00",
+      "request_field_names": [
+        "device_id",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "178.128.52.9",
+          443
+        ]
+      },
+      "response_field_names": [
+        "access_token",
+        "id_for_aymh",
+        "password_encryption",
+        "tos"
+      ]
+    },
+    {
+      "stage": "send_otp",
+      "time_utc": "2026-12-02T03:50:05.248620+00:00",
+      "request_field_names": [
+        "contact_point",
+        "device_id",
+        "region",
+        "supported_landing_presentations",
+        "supports_meta_two_factor",
+        "supports_ntp_upsell_account_choice",
+        "supports_xapp_two_factor_ntp_upsell",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "178.128.52.9",
+          443
+        ]
+      },
+      "response_field_names": [
+        "auth_state",
+        "flow",
+        "has_muse_account",
+        "password_login_available",
+        "registration_state"
+      ]
+    },
+    {
+      "stage": "confirm_otp",
+      "time_utc": "2026-12-02T03:52:33.085308+00:00",
+      "request_field_names": [
+        "auth_state",
+        "device_id",
+        "otp_code",
+        "supported_disclosure_presentations",
+        "supported_ntp_upsell_disclosure_presentations",
+        "supports_account_selection",
+        "supports_inactive_account_labels",
+        "supports_muse_link_transparency",
+        "supports_reactivation",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "completion_handle",
+        "registration_state",
+        "requires_birthday",
+        "requires_name",
+        "tos"
+      ]
+    },
+    {
+      "stage": "register_completion",
+      "time_utc": "2026-12-02T03:52:35.991947+00:00",
+      "request_field_names": [
+        "completion_handle",
+        "contact_point",
+        "date_of_birth",
+        "device_id",
+        "first_name",
+        "last_name",
+        "tos_content_version",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "abra_access_token",
+        "abra_user_id",
+        "account_id",
+        "expires_in",
+        "frl_access_token",
+        "frl_account_id",
+        "refresh_token"
+      ]
+    }
+  ],
+  "state": "credentials_received",
+  "proxy_probe": {
+    "ip": "222.7.79.11",
+    "country": "JP",
+    "org": "AS2516 KDDI CORPORATION",
+    "time_utc": "2026-12-02T03:50:02.340000+00:00"
+  },
+  "proxy_ttl_seconds": 180,
+  "updated_utc": "2026-12-02T03:52:41.134970+00:00",
+  "terms_version": "ntm_create_account:default_v1_meta_account_v3+docs_v2",
+  "completion_region_omitted": true,
+  "credential_presence": {
+    "abra_access_token": true,
+    "abra_user_id": true,
+    "frl_access_token": true,
+    "frl_account_id": true,
+    "refresh_token": true
+  },
+  "result": "registration_completed_credentials_received",
+  "activation_verified": false,
+  "chat_verified": false,
+  "elapsed_seconds_to_observation": 178.221,
+  "post_registration_probe": {
+    "status": "not_executed_insufficient_remaining_ttl_budget"
+  },
+  "initial_process_elapsed_seconds": 5.452,
+  "client_source_sha256": "80ddce9a3f698786add9e892e45da3ad55556405456b9e28c499fdae4490a4e0",
+  "notes": [
+    "Initial stdin EOF; resumed encrypted same auth and original proxy deadline without resending OTP.",
+    "TCP peers identify proxy gateways, not residential egress.",
+    "Post-registration IP probe skipped because fewer than 10 seconds remained; continuous residential IP not verified."
+  ]
+}

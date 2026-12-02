@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 from enum import Enum
 import threading
 import time
@@ -46,6 +47,59 @@ class LocalPostSuccessError(NonRetryableRegisterError):
         self.account = account
         self.stage = stage
         self.detail = dict(detail or {})
+
+
+class ProxySessionExpiredError(NonRetryableRegisterError):
+    """派生连接 TTL 已到期。本轮必须结束，不得换 sid 继续旧会话。"""
+
+
+class OfficialResultUnknownError(NonRetryableRegisterError):
+    """官网最终提交已发出，但开户结果未能确认。不得重新开户。"""
+
+    def __init__(self, message: str, *, stage: str = "", email: str = ""):
+        super().__init__(message)
+        self.stage = stage
+        self.email = email
+        self.result_code = "completion_result_unknown"
+
+
+def sanitize_page_url(url: str) -> str:
+    """日志与历史只保留协议、主机和路径，去掉 query、fragment 和用户信息。"""
+    raw = str(url or "").strip()
+    if not raw:
+        return ""
+    parts = urlsplit(raw)
+    host = parts.hostname or ""
+    if host and ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    if parts.port:
+        host = f"{host}:{parts.port}"
+    path = parts.path or ""
+    if parts.scheme:
+        return f"{parts.scheme}://{host}{path}"
+    return f"{host}{path}" if (host or path) else ""
+
+
+def check_proxy_deadline(*owners) -> None:
+    """在后续外部步骤前和等待中检查本轮派生连接期限。到期即结束本轮。"""
+    for owner in owners:
+        if owner is None:
+            continue
+        if getattr(owner, "official_success", False):
+            continue
+        deadline = getattr(owner, "_proxy_deadline", None)
+        if deadline is None:
+            continue
+        clock = getattr(owner, "_ttl_clock", time.monotonic)
+        try:
+            now = float(clock())
+            limit = float(deadline)
+        except (TypeError, ValueError):
+            continue
+        if now >= limit:
+            raise ProxySessionExpiredError(
+                "代理会话 TTL 已到期，已结束本轮，未更换 sid 继续旧会话"
+            )
 
 
 class AttemptOutcome(str, Enum):
@@ -307,6 +361,15 @@ class RegisterTaskStore:
             record.meta.update(patch)
             record.updated_at = time.time()
 
+    def discard_meta_keys(self, task_id: str, *keys: str) -> None:
+        with self._lock:
+            record = self._records.get(task_id)
+            if record is None:
+                return
+            for key in keys:
+                record.meta.pop(key, None)
+            record.updated_at = time.time()
+
     def append_meta_list(self, task_id: str, key: str, value: Any) -> None:
         with self._lock:
             record = self._records.get(task_id)
@@ -415,4 +478,8 @@ __all__ = [
     "StopTaskRequested",
     "TaskInterruption",
     "LocalPostSuccessError",
+    "ProxySessionExpiredError",
+    "OfficialResultUnknownError",
+    "sanitize_page_url",
+    "check_proxy_deadline",
 ]

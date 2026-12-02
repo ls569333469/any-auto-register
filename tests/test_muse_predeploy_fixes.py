@@ -120,14 +120,15 @@ def test_p12_stop_and_skip_do_not_mark_failed():
     mailbox.get_current_ids = fake_ids
     with pytest.raises(StopTaskRequested):
         MuseRegistrationEngine(platform).run()
-    assert mailbox.statuses == []
+    # 自动领取且尚未向官网提交：回收为 available，且不写 failed
+    assert mailbox.statuses == ["available"]
 
     mailbox = _LifecycleMailbox()
     platform = MusePlatform(config=RegisterConfig(executor_type="headless", extra=PROFILE), mailbox=mailbox)
     mailbox.get_current_ids = lambda account: (_ for _ in ()).throw(SkipCurrentAttemptRequested("已手动跳过当前账号"))
     with pytest.raises(SkipCurrentAttemptRequested):
         MuseRegistrationEngine(platform).run()
-    assert mailbox.statuses == []
+    assert mailbox.statuses == ["available"]
 
 
 def test_p13_and_p15_save_failure_does_not_reregister_and_history_has_task_id():

@@ -101,6 +101,7 @@ const TAB_ITEMS = [
         desc: '控制注册任务如何执行',
         fields: [
           { key: 'default_executor', label: '执行器类型', type: 'select' },
+          { key: 'muse_app_protocol_enabled', label: 'Muse App 协议开关（1开启 / 0关闭）', placeholder: '0' },
           {
             key: 'register_retry_times',
             label: '整流程失败重试轮数',

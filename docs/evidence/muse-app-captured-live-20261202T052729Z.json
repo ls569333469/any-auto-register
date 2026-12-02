@@ -1,0 +1,676 @@
+{
+  "run_id": "20261202T052729Z",
+  "scope": "One authorized normal registration; truthful implemented capabilities; no bypass or retry",
+  "state": "credentials_received",
+  "changes": [
+    "Full HTTP capture encrypted using Windows DPAPI",
+    "Read own device_id query context",
+    "Additional tos/profile read-only checks"
+  ],
+  "unchanged": [
+    "Persistent installation id",
+    "Birthday 1990-01-01 and name qiu/xue",
+    "All unimplemented interaction capabilities remain false/empty"
+  ],
+  "http": [
+    {
+      "method": "POST",
+      "path": "/hatch/auth/start",
+      "time_utc": "2026-12-02T05:27:34.703911+00:00",
+      "outcome": "received",
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 24850,
+      "response_sha256": "c15d3184efc928d4f345d6df445e85d76aed9244fe13f9ecdf33fae201cc5abc",
+      "elapsed_seconds": 2.543693
+    },
+    {
+      "method": "POST",
+      "path": "/hatch/auth/send_otp",
+      "time_utc": "2026-12-02T05:27:37.259558+00:00",
+      "outcome": "received",
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 525,
+      "response_sha256": "8d20064c8a80cc43f0e301bc12b4d1fc202467d9efb00abc3135c06a558a7ce8",
+      "elapsed_seconds": 1.309015
+    },
+    {
+      "method": "POST",
+      "path": "/hatch/auth/confirm_otp",
+      "time_utc": "2026-12-02T05:27:43.770667+00:00",
+      "outcome": "received",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 1400,
+      "response_sha256": "8e2679d21462bd9aae9f63c10f21ddf4ad57a8bf550e1883b8a1fb71abc8cd07",
+      "elapsed_seconds": 0.554063
+    },
+    {
+      "method": "POST",
+      "path": "/hatch/auth/register_completion",
+      "time_utc": "2026-12-02T05:27:44.333102+00:00",
+      "outcome": "received",
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 677,
+      "response_sha256": "525be1d907ad8e2dbe82106ccff8e84e7fa971c88c39a22798d1ce3dfb164936",
+      "elapsed_seconds": 4.679335
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/activation_statuses",
+      "time_utc": "2026-12-02T05:27:49.019507+00:00",
+      "outcome": "received",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 1530,
+      "response_sha256": "091fabec673c63f8d403da126533adf82d8f1b01561149bea32fe4bef7cea236",
+      "elapsed_seconds": 2.069032
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/age_verification/status",
+      "time_utc": "2026-12-02T05:27:51.100162+00:00",
+      "outcome": "received",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 69,
+      "response_sha256": "80ec9523fffe4ec3fc2107a48d7ef4ecd9b1f2354a08b2a2d2c4dcc3cf9ac7c3",
+      "elapsed_seconds": 0.529044
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/activation_statuses",
+      "time_utc": "2026-12-02T05:27:51.644304+00:00",
+      "outcome": "received",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 1538,
+      "response_sha256": "ba3889b03c6f4665f9d0e0ec8689f7cf2d40300dce97b101a3d187866859bebd",
+      "elapsed_seconds": 0.49709
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/tos_status",
+      "time_utc": "2026-12-02T05:27:52.146858+00:00",
+      "outcome": "received",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 1973,
+      "response_sha256": "28949f92d6abd591e4106d813aa0b6461ab73ad35be5dda6c58ce37f4ccbd05a",
+      "elapsed_seconds": 0.484059
+    },
+    {
+      "method": "GET",
+      "path": "/hatch/viewer/profile",
+      "time_utc": "2026-12-02T05:27:52.636530+00:00",
+      "outcome": "received",
+      "http_status": 200,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "response_bytes": 80,
+      "response_sha256": "27411760f7c28e4916529cc742175e8db140d685c75f0bb651786e623949d604",
+      "elapsed_seconds": 0.391157
+    }
+  ],
+  "lock_acquired": true,
+  "proxy_probe_before": {
+    "ip": "121.86.188.35",
+    "country": "JP",
+    "org": "AS17511 OPTAGE Inc.",
+    "time_utc": "2026-12-02T05:27:31.815973+00:00"
+  },
+  "email_masked": "64***@matprivate.tokenized.name",
+  "events": [
+    {
+      "stage": "start",
+      "time_utc": "2026-12-02T05:27:34.703896+00:00",
+      "request_field_names": [
+        "device_id",
+        "waterfall_id"
+      ],
+      "request_diagnostic": {
+        "device_id": {
+          "type": "str",
+          "present": true
+        },
+        "waterfall_id": {
+          "type": "str",
+          "present": true
+        }
+      },
+      "request_header_names": [
+        "Accept",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": false
+      },
+      "response_field_names": [
+        "access_token",
+        "id_for_aymh",
+        "password_encryption",
+        "tos"
+      ]
+    },
+    {
+      "stage": "send_otp",
+      "time_utc": "2026-12-02T05:27:37.259541+00:00",
+      "request_field_names": [
+        "contact_point",
+        "device_id",
+        "region",
+        "supported_landing_presentations",
+        "supports_meta_two_factor",
+        "supports_ntp_upsell_account_choice",
+        "supports_xapp_two_factor_ntp_upsell",
+        "waterfall_id"
+      ],
+      "request_diagnostic": {
+        "device_id": {
+          "type": "str",
+          "present": true
+        },
+        "waterfall_id": {
+          "type": "str",
+          "present": true
+        },
+        "contact_point": {
+          "type": "str",
+          "present": true
+        },
+        "region": {
+          "type": "str",
+          "present": true
+        },
+        "supported_landing_presentations": {
+          "count": 0,
+          "item_types": []
+        },
+        "supports_meta_two_factor": false,
+        "supports_ntp_upsell_account_choice": false,
+        "supports_xapp_two_factor_ntp_upsell": false
+      },
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": false
+      },
+      "response_field_names": [
+        "auth_state",
+        "flow",
+        "has_muse_account",
+        "password_login_available",
+        "registration_state"
+      ]
+    },
+    {
+      "stage": "confirm_otp",
+      "time_utc": "2026-12-02T05:27:43.770648+00:00",
+      "request_field_names": [
+        "auth_state",
+        "device_id",
+        "otp_code",
+        "supported_disclosure_presentations",
+        "supported_ntp_upsell_disclosure_presentations",
+        "supports_account_selection",
+        "supports_inactive_account_labels",
+        "supports_muse_link_transparency",
+        "supports_reactivation",
+        "waterfall_id"
+      ],
+      "request_diagnostic": {
+        "device_id": {
+          "type": "str",
+          "present": true
+        },
+        "waterfall_id": {
+          "type": "str",
+          "present": true
+        },
+        "supports_account_selection": false,
+        "supports_muse_link_transparency": false,
+        "supports_reactivation": false,
+        "supports_inactive_account_labels": false,
+        "supported_disclosure_presentations": {
+          "count": 0,
+          "item_types": []
+        },
+        "supported_ntp_upsell_disclosure_presentations": {
+          "count": 0,
+          "item_types": []
+        },
+        "auth_state": {
+          "type": "str",
+          "present": true
+        },
+        "otp_code": {
+          "type": "str",
+          "present": true
+        }
+      },
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 200,
+      "connection": {
+        "available": false
+      },
+      "response_field_names": [
+        "completion_handle",
+        "registration_state",
+        "requires_birthday",
+        "requires_name",
+        "tos"
+      ]
+    },
+    {
+      "stage": "register_completion",
+      "time_utc": "2026-12-02T05:27:44.333084+00:00",
+      "request_field_names": [
+        "completion_handle",
+        "contact_point",
+        "date_of_birth",
+        "device_id",
+        "first_name",
+        "last_name",
+        "tos_content_version",
+        "waterfall_id"
+      ],
+      "request_diagnostic": {
+        "device_id": {
+          "type": "str",
+          "present": true
+        },
+        "waterfall_id": {
+          "type": "str",
+          "present": true
+        },
+        "completion_handle": {
+          "type": "str",
+          "present": true
+        },
+        "contact_point": {
+          "type": "str",
+          "present": true
+        },
+        "first_name": {
+          "type": "str",
+          "present": true
+        },
+        "last_name": {
+          "type": "str",
+          "present": true
+        },
+        "date_of_birth": {
+          "type": "str",
+          "canonical_iso_date": true
+        },
+        "tos_content_version": {
+          "type": "str",
+          "present": true
+        }
+      },
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": false
+      },
+      "response_field_names": [
+        "abra_access_token",
+        "abra_user_id",
+        "account_id",
+        "expires_in",
+        "frl_access_token",
+        "frl_account_id",
+        "refresh_token"
+      ]
+    }
+  ],
+  "registration_result": {
+    "registration": "created",
+    "credentials": "received",
+    "refresh_token_present": true,
+    "access": {
+      "source": "registration_response",
+      "observed_at": null,
+      "recorded_at": "2026-12-02T05:27:49.017899+00:00",
+      "context": {},
+      "age_verification": "unknown",
+      "waitlist": "unknown",
+      "geo_access": "unknown",
+      "terms": "unknown",
+      "activation": "unknown",
+      "hatch_access": "unknown",
+      "vm": "unknown",
+      "chat": "unknown"
+    },
+    "access_observations": [
+      {
+        "path": "/hatch/activation_statuses",
+        "http_status": 200,
+        "outcome": "received",
+        "connection": {
+          "available": false
+        },
+        "time_utc": "2026-12-02T05:27:49.019497+00:00",
+        "response_field_names": [
+          "age_verification_methods",
+          "ccv_status",
+          "email_address_prefill",
+          "enable_native_ccv",
+          "enter_invite_code_screen",
+          "has_cleared_acquisition",
+          "has_completed_hatch_activation",
+          "has_hatch_access",
+          "has_provisioned_vm",
+          "has_redeemed_invite_code",
+          "hatch_wearables_comms_consent",
+          "hatch_wearables_linked",
+          "invite_code_entry_available",
+          "is_crawler",
+          "is_employee_or_test_user",
+          "is_in_geoblocked_region",
+          "is_nda_required",
+          "is_tos_accepted",
+          "is_vm_type_plan_required",
+          "is_vm_type_selection_required",
+          "name_dialog",
+          "name_prefill",
+          "passes_employee_test_user_access_block_allowlist",
+          "requires_name",
+          "waitlist_available",
+          "waitlist_choice_screen",
+          "waitlist_status",
+          "waitlisted_limited_screen",
+          "waitlisted_screen"
+        ],
+        "snapshot": {
+          "source": "app_activation_status",
+          "observed_at": "2026-12-02T05:27:51.096529+00:00",
+          "recorded_at": "2026-12-02T05:27:51.096552+00:00",
+          "context": {},
+          "age_verification": "not_required",
+          "waitlist": "unknown",
+          "geo_access": "not_geo_gated",
+          "terms": "not_accepted",
+          "activation": "incomplete",
+          "hatch_access": "granted",
+          "vm": "not_provisioned",
+          "chat": "unknown",
+          "age_methods": []
+        }
+      },
+      {
+        "path": "/hatch/age_verification/status",
+        "http_status": 200,
+        "outcome": "received",
+        "connection": {
+          "available": false
+        },
+        "time_utc": "2026-12-02T05:27:51.100152+00:00",
+        "response_field_names": [
+          "attempt",
+          "methods",
+          "retries_left",
+          "state"
+        ],
+        "snapshot": {
+          "source": "app_age_verification_status",
+          "observed_at": "2026-12-02T05:27:51.640560+00:00",
+          "recorded_at": "2026-12-02T05:27:51.640566+00:00",
+          "context": {},
+          "age_verification": "not_required",
+          "waitlist": "unknown",
+          "geo_access": "unknown",
+          "terms": "unknown",
+          "activation": "unknown",
+          "hatch_access": "unknown",
+          "vm": "unknown",
+          "chat": "unknown",
+          "age_methods": [],
+          "age_retries_left": 3
+        }
+      }
+    ]
+  },
+  "updated_utc": "2026-12-02T05:27:53.462409+00:00",
+  "extra_reads": [
+    {
+      "path": "/hatch/activation_statuses",
+      "query_field_names": [
+        "device_id"
+      ],
+      "http_status": 200,
+      "response_field_names": [
+        "age_verification_methods",
+        "ccv_status",
+        "email_address_prefill",
+        "enable_native_ccv",
+        "enter_invite_code_screen",
+        "has_cleared_acquisition",
+        "has_completed_hatch_activation",
+        "has_hatch_access",
+        "has_provisioned_vm",
+        "has_redeemed_invite_code",
+        "hatch_wearables_comms_consent",
+        "hatch_wearables_linked",
+        "invite_code_entry_available",
+        "is_crawler",
+        "is_employee_or_test_user",
+        "is_in_geoblocked_region",
+        "is_nda_required",
+        "is_tos_accepted",
+        "is_vm_type_plan_required",
+        "is_vm_type_selection_required",
+        "name_dialog",
+        "name_prefill",
+        "passes_employee_test_user_access_block_allowlist",
+        "requires_name",
+        "waitlist_available",
+        "waitlist_choice_screen",
+        "waitlist_status",
+        "waitlisted_limited_screen",
+        "waitlisted_screen"
+      ],
+      "snapshot": {
+        "source": "app_activation_status",
+        "observed_at": null,
+        "recorded_at": "2026-12-02T05:27:52.145227+00:00",
+        "context": {},
+        "age_verification": "not_required",
+        "waitlist": "joined",
+        "geo_access": "not_geo_gated",
+        "terms": "not_accepted",
+        "activation": "incomplete",
+        "hatch_access": "granted",
+        "vm": "not_provisioned",
+        "chat": "unknown",
+        "age_methods": []
+      }
+    },
+    {
+      "path": "/hatch/tos_status",
+      "query_field_names": [],
+      "http_status": 200,
+      "response_field_names": [
+        "disclosure_button_text",
+        "disclosure_entities",
+        "disclosure_sections",
+        "disclosure_text",
+        "disclosure_title",
+        "disclosure_version",
+        "has_accepted_meta_ai_tos",
+        "has_accepted_tos",
+        "subscription_disclosure_entities",
+        "subscription_disclosure_text"
+      ],
+      "has_accepted_tos": false
+    },
+    {
+      "path": "/hatch/viewer/profile",
+      "query_field_names": [],
+      "http_status": 200,
+      "response_field_names": [
+        "connection_name",
+        "name",
+        "profile_picture_url",
+        "username"
+      ]
+    }
+  ],
+  "proxy_probe_after": {
+    "ip": "121.86.188.35",
+    "country": "JP",
+    "org": "AS17511 OPTAGE Inc.",
+    "time_utc": "2026-12-02T05:27:53.460430+00:00"
+  },
+  "paired_activation_recheck": [
+    {
+      "http_status": 200,
+      "time_utc": "2026-12-02T05:28:38.576760+00:00",
+      "device_id_query": false,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "ccv_status": "not_required",
+      "waitlist_status": "waitlisted",
+      "has_provisioned_vm": false,
+      "has_completed_hatch_activation": false
+    },
+    {
+      "http_status": 200,
+      "time_utc": "2026-12-02T05:28:40.691296+00:00",
+      "device_id_query": true,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "198.18.0.28",
+          443
+        ]
+      },
+      "ccv_status": "not_required",
+      "waitlist_status": "waitlisted",
+      "has_provisioned_vm": false,
+      "has_completed_hatch_activation": false
+    }
+  ],
+  "raw_verification": {
+    "submitted_profile": {
+      "date_of_birth": "1990-01-01",
+      "first_name": "qiu",
+      "last_name": "xue"
+    },
+    "ccv_status": "not_required",
+    "age_state": "NOT_REQUIRED",
+    "complete_http_capture_count": 11,
+    "capture_storage": "Windows DPAPI outside repository",
+    "causality": "Capability flags were not changed. New email/domain, exit, flow and time differ; no single cause established."
+  }
+}

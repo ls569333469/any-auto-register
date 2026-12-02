@@ -1,0 +1,473 @@
+{
+  "date": "2026-12-01",
+  "scope": "Offline HAR and captured website-script analysis only. No live registration or request replay. Field values and credentials excluded.",
+  "inputs": [
+    {
+      "file": "muse.ai.har",
+      "sha256": "a96db0b7682d52994f4743027a0cc7e43950c29926241627f62925a580fbc653",
+      "entries": 96
+    },
+    {
+      "file": "muse3.ai.har",
+      "sha256": "cdc550b80117c36e8388144e2aa1db5538d1b5bedacc17dca355592182e2a837",
+      "entries": 246
+    },
+    {
+      "file": "muse4.ai.har",
+      "sha256": "0f7dce8b41e9afbea3d522c6a5736df5c3f9b1e568ca30a7316c431d49a076f2",
+      "entries": 275
+    }
+  ],
+  "observations": [
+    {
+      "file": "muse.ai.har",
+      "entry_zero_based": 0,
+      "url": "https://auth.meta.com/hatch/session/bootstrap/",
+      "method": "POST",
+      "status": 302,
+      "request_mime": "application/x-www-form-urlencoded",
+      "request_schema": {
+        "frl_access_token": "string"
+      },
+      "response_schema": "null",
+      "hatch_header_names": [],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false
+    },
+    {
+      "file": "muse.ai.har",
+      "entry_zero_based": 76,
+      "url": "https://muse.ai/api/auth/check",
+      "method": "POST",
+      "status": 403,
+      "request_mime": null,
+      "request_schema": {},
+      "response_schema": {
+        "type": "string",
+        "reason": "string",
+        "status": "number"
+      },
+      "hatch_header_names": [],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false
+    },
+    {
+      "file": "muse3.ai.har",
+      "entry_zero_based": 81,
+      "url": "https://muse.ai/api/auth/native/restart",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {},
+      "response_schema": {
+        "csrf_token": "string",
+        "flow_state": "string",
+        "tos": {
+          "clause": [
+            {
+              "text": "string"
+            }
+          ],
+          "groups": [
+            {
+              "token": "string",
+              "kind": "string",
+              "title": "string",
+              "documents": [
+                {
+                  "label": "string",
+                  "url": "string"
+                }
+              ]
+            }
+          ],
+          "content_version": "string"
+        },
+        "saved_accounts_available": "boolean",
+        "saved_accounts": [],
+        "password_encryption": {
+          "key_id": "number",
+          "public_key": "string"
+        }
+      },
+      "hatch_header_names": [
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false
+    },
+    {
+      "file": "muse3.ai.har",
+      "entry_zero_based": 119,
+      "url": "https://muse.ai/api/auth/native/send-otp",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {
+        "contact_point": "string",
+        "region": "string"
+      },
+      "response_schema": {
+        "registration_state": "string",
+        "password_login_available": "boolean",
+        "flow": "string",
+        "has_muse_account": "boolean"
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true
+    },
+    {
+      "file": "muse3.ai.har",
+      "entry_zero_based": 193,
+      "url": "https://muse.ai/api/auth/native/confirm-otp",
+      "method": "POST",
+      "status": 200,
+      "request_mime": "application/json",
+      "request_schema": {
+        "otp_code": "string",
+        "remember_device": "boolean",
+        "supports_muse_link_transparency": "boolean",
+        "security_key_related_origins": "boolean"
+      },
+      "response_schema": {
+        "registration_state": "string",
+        "requires_name": "boolean",
+        "masked_contact": "string",
+        "tos": {
+          "clause": [
+            {
+              "text": "string"
+            }
+          ],
+          "groups": [
+            {
+              "token": "string",
+              "kind": "string",
+              "title": "string",
+              "documents": [
+                {
+                  "label": "string",
+                  "url": "string"
+                }
+              ]
+            }
+          ],
+          "content_version": "string"
+        }
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true
+    },
+    {
+      "file": "muse3.ai.har",
+      "entry_zero_based": 203,
+      "url": "https://muse.ai/api/auth/native/register-completion",
+      "method": "POST",
+      "status": 403,
+      "request_mime": "application/json",
+      "request_schema": {
+        "date_of_birth": "string",
+        "first_name": "string",
+        "last_name": "string",
+        "tos_content_version": "string",
+        "remember_device": "boolean"
+      },
+      "response_schema": {
+        "type": "string",
+        "title": "string",
+        "detail": "string",
+        "status": "number"
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true,
+      "tos_version_equals_latest_response": true
+    },
+    {
+      "file": "muse3.ai.har",
+      "entry_zero_based": 206,
+      "url": "https://muse.ai/api/auth/native/restart",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {
+        "resume": "boolean"
+      },
+      "response_schema": {
+        "csrf_token": "string",
+        "flow_state": "string",
+        "tos": {
+          "clause": [
+            {
+              "text": "string"
+            }
+          ],
+          "groups": [
+            {
+              "token": "string",
+              "kind": "string",
+              "title": "string",
+              "documents": [
+                {
+                  "label": "string",
+                  "url": "string"
+                }
+              ]
+            }
+          ],
+          "content_version": "string"
+        },
+        "saved_accounts_available": "boolean",
+        "saved_accounts": [],
+        "password_encryption": {
+          "key_id": "number",
+          "public_key": "string"
+        }
+      },
+      "hatch_header_names": [
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry_zero_based": 80,
+      "url": "https://muse.ai/api/auth/native/restart",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {},
+      "response_schema": {
+        "csrf_token": "string",
+        "flow_state": "string",
+        "tos": {
+          "clause": [
+            {
+              "text": "string"
+            }
+          ],
+          "groups": [
+            {
+              "token": "string",
+              "kind": "string",
+              "title": "string",
+              "documents": [
+                {
+                  "label": "string",
+                  "url": "string"
+                }
+              ]
+            }
+          ],
+          "content_version": "string"
+        },
+        "saved_accounts_available": "boolean",
+        "saved_accounts": [],
+        "password_encryption": {
+          "key_id": "number",
+          "public_key": "string"
+        }
+      },
+      "hatch_header_names": [
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry_zero_based": 199,
+      "url": "https://muse.ai/api/auth/native/send-otp",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {
+        "contact_point": "string",
+        "region": "string"
+      },
+      "response_schema": {
+        "registration_state": "string",
+        "password_login_available": "boolean",
+        "flow": "string",
+        "has_muse_account": "boolean"
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry_zero_based": 232,
+      "url": "https://muse.ai/api/auth/native/send-otp",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {
+        "contact_point": "string",
+        "region": "string"
+      },
+      "response_schema": {
+        "registration_state": "string",
+        "password_login_available": "boolean",
+        "flow": "string",
+        "has_muse_account": "boolean"
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry_zero_based": 237,
+      "url": "https://muse.ai/api/auth/native/confirm-otp",
+      "method": "POST",
+      "status": 200,
+      "request_mime": "application/json",
+      "request_schema": {
+        "otp_code": "string",
+        "remember_device": "boolean",
+        "supports_muse_link_transparency": "boolean",
+        "security_key_related_origins": "boolean"
+      },
+      "response_schema": {
+        "registration_state": "string",
+        "requires_name": "boolean",
+        "masked_contact": "string",
+        "tos": {
+          "clause": [
+            {
+              "text": "string"
+            }
+          ],
+          "groups": [
+            {
+              "token": "string",
+              "kind": "string",
+              "title": "string",
+              "documents": [
+                {
+                  "label": "string",
+                  "url": "string"
+                }
+              ]
+            }
+          ],
+          "content_version": "string"
+        }
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry_zero_based": 243,
+      "url": "https://muse.ai/api/auth/native/register-completion",
+      "method": "POST",
+      "status": 403,
+      "request_mime": "application/json",
+      "request_schema": {
+        "date_of_birth": "string",
+        "first_name": "string",
+        "last_name": "string",
+        "tos_content_version": "string",
+        "remember_device": "boolean"
+      },
+      "response_schema": {
+        "type": "string",
+        "title": "string",
+        "detail": "string",
+        "status": "number"
+      },
+      "hatch_header_names": [
+        "x-hatch-caa-reg-entry-point",
+        "x-hatch-csrf-token",
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false,
+      "csrf_equals_latest_restart_response": true,
+      "tos_version_equals_latest_response": true
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry_zero_based": 247,
+      "url": "https://muse.ai/api/auth/native/restart",
+      "method": "POST",
+      "status": 201,
+      "request_mime": "application/json",
+      "request_schema": {
+        "resume": "boolean"
+      },
+      "response_schema": {
+        "csrf_token": "string",
+        "flow_state": "string",
+        "tos": {
+          "clause": [
+            {
+              "text": "string"
+            }
+          ],
+          "groups": [
+            {
+              "token": "string",
+              "kind": "string",
+              "title": "string",
+              "documents": [
+                {
+                  "label": "string",
+                  "url": "string"
+                }
+              ]
+            }
+          ],
+          "content_version": "string"
+        },
+        "saved_accounts_available": "boolean",
+        "saved_accounts": [],
+        "password_encryption": {
+          "key_id": "number",
+          "public_key": "string"
+        }
+      },
+      "hatch_header_names": [
+        "x-hatch-waterfall-id"
+      ],
+      "cookie_header_present": false,
+      "response_set_cookie_present": false
+    }
+  ]
+}

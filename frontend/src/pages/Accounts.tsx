@@ -17,6 +17,7 @@ import {
   Alert,
   DatePicker,
   Switch,
+  Checkbox,
   theme,
 } from 'antd'
 import type { MenuProps } from 'antd'
@@ -37,6 +38,8 @@ import { ChatGPTBind2faSwitch } from '@/components/ChatGPTBind2faSwitch'
 import { ChatGPTRegisterFlowSelect } from '@/components/ChatGPTRegisterFlowSelect'
 import { ChatGPTRegistrationModeSwitch } from '@/components/ChatGPTRegistrationModeSwitch'
 import { TaskLogPanel } from '@/components/TaskLogPanel'
+import { MuseResultPanel, parseMuseExtra } from '@/components/MuseResultPanel'
+import { MuseProtocolFields } from '@/components/MuseProtocolFields'
 import type { TaskKind } from '@/components/TaskLogPanel'
 import { PaymentOperationDrawer } from '@/components/payments/PaymentOperationDrawer'
 import { usePersistentChatGPTBind2fa } from '@/hooks/usePersistentChatGPTBind2fa'
@@ -746,6 +749,12 @@ export default function Accounts() {
   const [currentAccount, setCurrentAccount] = useState<any>(null)
 
   const [registerForm] = Form.useForm()
+  const registerExecutor = Form.useWatch('executor_type', registerForm)
+  useEffect(() => {
+    if (currentPlatform === 'muse' && registerExecutor === 'protocol') {
+      registerForm.setFieldsValue({ count: 1, concurrency: 1, register_retry_times: 0 })
+    }
+  }, [currentPlatform, registerExecutor, registerForm])
   const [addForm] = Form.useForm()
   const [detailForm] = Form.useForm()
   const { mode: chatgptRegistrationMode, setMode: setChatgptRegistrationMode } =
@@ -890,8 +899,13 @@ export default function Accounts() {
     setRegisterLoading(true)
     try {
       const cfg = await apiFetch('/config')
-      const executorType = normalizeExecutorForPlatform(currentPlatform, cfg.default_executor)
+      const executorType = normalizeExecutorForPlatform(currentPlatform, values.executor_type || cfg.default_executor)
       const registerExtra = {
+        muse_first_name: values.muse_first_name,
+        muse_last_name: values.muse_last_name,
+        muse_birthdate: values.muse_birthdate,
+        muse_accept_terms: values.muse_accept_terms,
+        muse_otp_mode: values.muse_otp_mode,
         mail_provider: cfg.mail_provider || 'luckmail',
         applemail_base_url: cfg.applemail_base_url,
         applemail_pool_dir: cfg.applemail_pool_dir,
@@ -957,9 +971,10 @@ export default function Accounts() {
         method: 'POST',
         body: JSON.stringify({
           platform: currentPlatform,
-          count: values.count,
-          concurrency: values.concurrency,
-          register_retry_times: normalizeRegisterRetryTimes(values.register_retry_times),
+          email: values.email || null,
+          count: currentPlatform === 'muse' && executorType === 'protocol' ? 1 : values.count,
+          concurrency: currentPlatform === 'muse' && executorType === 'protocol' ? 1 : values.concurrency,
+          register_retry_times: currentPlatform === 'muse' && executorType === 'protocol' ? 0 : normalizeRegisterRetryTimes(values.register_retry_times),
           register_delay_seconds: values.register_delay_seconds || 0,
           executor_type: executorType,
           captcha_solver: cfg.default_captcha_solver || 'yescaptcha',
@@ -1222,6 +1237,13 @@ export default function Accounts() {
   }
 
   const columns: any[] = [
+    ...(currentPlatform === 'muse' ? (['device_id', 'waterfall_id'] as const).map((key) => ({
+      title: key === 'device_id' ? '安装 device_id' : '注册 waterfall_id', key, width: 340,
+      render: (_: unknown, record: any) => {
+        const value = parseMuseExtra(record.extra_json).muse_result?.[key]
+        return value ? <Text copyable style={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{value}</Text> : '未记录'
+      },
+    })) : []),
     {
       title: '邮箱',
       dataIndex: 'email',
@@ -1232,7 +1254,7 @@ export default function Accounts() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             <Text
               style={{ ...monospaceStyle, flex: 1, minWidth: 0, whiteSpace: 'nowrap' }}
-              ellipsis={{ tooltip: text }}
+              ellipsis={currentPlatform === 'muse' ? false : { tooltip: text }}
             >
               {text}
             </Text>
@@ -1608,7 +1630,7 @@ export default function Accounts() {
           onChange: setSelectedRowKeys,
         }}
         pagination={{ total, current: page, pageSize, showSizeChanger: true, pageSizeOptions: ['20', '50', '100'], onChange: (p, ps) => { setPage(p); setPageSize(ps) } }}
-        scroll={{ x: isChatgptPlatform ? 1300 : 980 }}
+        scroll={{ x: isChatgptPlatform ? 1300 : currentPlatform === 'muse' ? 1800 : 980 }}
         onRow={(record) => ({
           onDoubleClick: () => {
             setCurrentAccount(record)
@@ -1627,11 +1649,24 @@ export default function Accounts() {
       >
         {!taskId ? (
           <Form form={registerForm} layout="vertical" onFinish={handleRegister}>
+            {currentPlatform === 'muse' && <>
+              <Form.Item name="executor_type" label="执行器" initialValue="protocol">
+                <Select options={[{ value: 'protocol', label: 'Muse App 协议' }, { value: 'headed', label: '有头浏览器' }, { value: 'headless', label: '无头浏览器' }]} />
+              </Form.Item>
+              <Form.Item name="email" label="指定邮箱（人工接码必填）"><Input /></Form.Item>
+              <Form.Item name="muse_first_name" label="名" rules={[{ required: true }]}><Input /></Form.Item>
+              <Form.Item name="muse_last_name" label="姓" rules={[{ required: true }]}><Input /></Form.Item>
+              <Form.Item name="muse_birthdate" label="出生日期" rules={[{ required: true }]}><Input type="date" /></Form.Item>
+              <Form.Item name="muse_accept_terms" valuePropName="checked" rules={[
+                { validator: (_, value) => value === true ? Promise.resolve() : Promise.reject(new Error('请确认账户创建条款')) },
+              ]}><Checkbox>我确认使用上述资料创建账户并接受 Muse 条款</Checkbox></Form.Item>
+              <Form.Item noStyle shouldUpdate>{({ getFieldValue }) => getFieldValue('executor_type') === 'protocol' ? <MuseProtocolFields /> : null}</Form.Item>
+            </>}
             <Form.Item name="count" label="注册数量" initialValue={1} rules={[{ required: true }]}>
-              <Input type="number" min={1} />
+              <Input type="number" min={1} disabled={currentPlatform === 'muse' && registerExecutor === 'protocol'} />
             </Form.Item>
             <Form.Item name="concurrency" label="并发数" initialValue={1} rules={[{ required: true }]}>
-              <Input type="number" min={1} />
+              <Input type="number" min={1} disabled={currentPlatform === 'muse' && registerExecutor === 'protocol'} />
             </Form.Item>
             <Form.Item name="register_delay_seconds" label="每个注册延迟(秒)" initialValue={0}>
               <InputNumber min={0} precision={1} step={0.5} style={{ width: '100%' }} placeholder="0 = 不延迟" />
@@ -1642,7 +1677,7 @@ export default function Accounts() {
               initialValue={DEFAULT_REGISTER_RETRY_TIMES}
               tooltip="整条注册流程失败后自动重开一轮：换新邮箱 / 新号码 / 新会话。0 表示失败即止。手机注册连续两轮都「建出了号却一条短信都没收到」时会提前收手，不再多造孤号。"
             >
-              <InputNumber min={0} max={10} precision={0} style={{ width: '100%' }} placeholder="1" />
+              <InputNumber min={0} max={10} disabled={currentPlatform === 'muse' && registerExecutor === 'protocol'} precision={0} style={{ width: '100%' }} placeholder="1" />
             </Form.Item>
             {currentPlatform === 'chatgpt' && (
               <>
@@ -1825,6 +1860,7 @@ export default function Accounts() {
       >
         {currentAccount && (
           <>
+            {currentAccount.platform === 'muse' && <MuseResultPanel result={parseMuseExtra(currentAccount.extra_json).muse_result} />}
             <Form form={detailForm} layout="vertical" initialValues={currentAccount}>
               <Form.Item name="status" label="状态">
                 <Select

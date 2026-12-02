@@ -11,6 +11,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional, Any, Callable
 from .proxy_utils import build_requests_proxy_config
+from .task_runtime import NonRetryableRegisterError
 
 
 
@@ -45,6 +46,9 @@ class BaseMailbox(ABC):
             log_fn(message)
 
     def _checkpoint(self, *, consume_skip: bool = True) -> None:
+        from core.task_runtime import check_proxy_deadline
+
+        check_proxy_deadline(self)
         task_control = getattr(self, "_task_control", None)
         if task_control is None:
             return
@@ -163,6 +167,10 @@ class BaseMailbox(ABC):
     def get_current_ids(self, account: MailboxAccount) -> set:
         """返回当前邮件 ID 集合（用于过滤旧邮件）"""
         ...
+
+    def get_registration_message_ids(self, account: MailboxAccount) -> set:
+        """公共注册收件基线；供应商可覆盖为不吞掉读取错误的实现。"""
+        return set(self.get_current_ids(account) or ())
     def _yyds_safe_extract(self, text: str, pattern: str = None) -> Optional[str]:
         """通用验证码提取逻辑：若有捕获组则返回 group(1)，否则返回 group(0)"""
         import re
@@ -1658,6 +1666,10 @@ class MaliAPIReadError(RuntimeError):
     """Safe to include in task logs."""
 
 
+class MaliAPICreateError(NonRetryableRegisterError):
+    """Mailbox creation may have reached the provider; never retry automatically."""
+
+
 class MaliAPIMailbox(BaseMailbox):
     """YYDS Mail / MaliAPI 临时邮箱服务"""
 
@@ -1701,19 +1713,37 @@ class MaliAPIMailbox(BaseMailbox):
 
         reading_mail = method == "GET" and path.startswith("/messages")
         try:
-            response = requests.request(
-                method,
-                f"{self.api}{path}",
-                headers=self._headers(bearer),
-                json=json_body,
-                params=params,
-                proxies=self.proxy,
-                timeout=15,
-            )
+            # Public mailbox traffic uses only the task's explicit proxy snapshot.
+            # A short-lived Session also closes resources on exceptions.
+            with requests.Session() as session:
+                session.trust_env = False
+                response = session.request(
+                    method,
+                    f"{self.api}{path}",
+                    headers=self._headers(bearer),
+                    json=json_body,
+                    params=params,
+                    proxies=self.proxy,
+                    timeout=15,
+                    verify=True,
+                    allow_redirects=False,
+                )
         except requests.RequestException as exc:
             if reading_mail:
                 raise MaliAPIReadError(f"网络异常 ({type(exc).__name__})") from None
-            raise
+            if method == "POST" and path == "/accounts":
+                reason = "超时" if isinstance(exc, requests.Timeout) else "网络失败"
+                raise MaliAPICreateError(
+                    f"MaliAPI 申请邮箱{reason} ({type(exc).__name__})；"
+                    "供应商创建结果未知，未自动重试，尚未进入目标平台注册"
+                ) from None
+            raise RuntimeError(f"MaliAPI 网络异常 ({type(exc).__name__})") from None
+        if 300 <= response.status_code < 400:
+            if reading_mail:
+                raise MaliAPIReadError(f"意外重定向 (HTTP {response.status_code})")
+            raise NonRetryableRegisterError(
+                f"MaliAPI 意外重定向 (HTTP {response.status_code})，未跟随或重试"
+            )
         if reading_mail and response.status_code >= 400:
             raise MaliAPIReadError(f"HTTP {response.status_code}")
         try:
@@ -1815,6 +1845,11 @@ class MaliAPIMailbox(BaseMailbox):
             reason = str(exc) if isinstance(exc, MaliAPIReadError) else type(exc).__name__
             self._log(f"[YYDS] 收件基线读取失败：{reason}")
             return set()
+
+    def get_registration_message_ids(self, account: MailboxAccount) -> set:
+        self._ensure_api_key()
+        return {str(message.get("id")) for message in self._list_messages(account)
+                if message.get("id") is not None}
 
     def wait_for_code(
         self,

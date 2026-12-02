@@ -61,7 +61,11 @@ def _load_or_create_key() -> bytes:
     key = secrets.token_bytes(_KEY_BYTES)
     path.parent.mkdir(parents=True, exist_ok=True)
     # 先以 0600 创建再写入，避免密钥短暂地对其他用户可读。
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        # 并发首启不能覆盖另一个实例刚创建的密钥。
+        return _decode_key(path.read_text(encoding="utf-8"))
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
         handle.write(base64.b64encode(key).decode())
     return key
@@ -80,6 +84,19 @@ class SecretBox:
                 if self._cipher is None:
                     self._cipher = AESGCM(_load_or_create_key())
         return self._cipher
+
+    def preflight(self, envelopes: list[str]) -> None:
+        """已有密文时禁止静默补建密钥；验证当前密钥和可持久化配置。"""
+        if envelopes and not os.getenv(KEY_ENV_VAR, "").strip() and not _key_file().is_file():
+            raise CredentialKeyError("已有凭据密文但密钥文件缺失，未创建替代密钥")
+        # 独立实例验证磁盘/环境中的密钥，避免缓存掩盖密钥被替换。
+        validator = SecretBox()
+        for envelope in envelopes:
+            validator.decrypt(envelope)
+        probe = validator.encrypt_json({"preflight": True})
+        if validator.decrypt_json(probe) != {"preflight": True}:
+            raise CredentialKeyError("凭据密钥验证失败")
+        self._cipher = validator._cipher
 
     def encrypt(self, plaintext: bytes) -> str:
         nonce = secrets.token_bytes(_NONCE_BYTES)

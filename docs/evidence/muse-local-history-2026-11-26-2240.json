@@ -1,0 +1,112 @@
+{
+  "search_window": [
+    "2026-11-26T22:20:00+08:00",
+    "2026-11-26T23:00:00+08:00"
+  ],
+  "source": "Read-only queries of temporary Chrome History copies. URLs reduced to host/path; no cookies, credentials, page bodies or queries read.",
+  "profiles": [
+    {
+      "profile": "Default",
+      "visits": []
+    },
+    {
+      "profile": "Profile 1",
+      "visits": [
+        {
+          "time": "2026-11-26T22:30:26+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:30:26+08:00",
+          "host": "muse.ai",
+          "path": "/access"
+        },
+        {
+          "time": "2026-11-26T22:30:36+08:00",
+          "host": "muse.ai",
+          "path": "/access"
+        },
+        {
+          "time": "2026-11-26T22:30:40+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:30:40+08:00",
+          "host": "muse.ai",
+          "path": "/access"
+        },
+        {
+          "time": "2026-11-26T22:30:50+08:00",
+          "host": "auth.meta.com",
+          "path": "/oidc/"
+        },
+        {
+          "time": "2026-11-26T22:30:53+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:30:53+08:00",
+          "host": "auth.muse.ai",
+          "path": "/aymh/"
+        },
+        {
+          "time": "2026-11-26T22:30:53+08:00",
+          "host": "auth.meta.com",
+          "path": "/aymh/redirect-cycle/"
+        },
+        {
+          "time": "2026-11-26T22:30:53+08:00",
+          "host": "auth.muse.ai",
+          "path": "/aymh/"
+        },
+        {
+          "time": "2026-11-26T22:30:53+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:30:53+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:47:45+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:47:45+08:00",
+          "host": "auth.muse.ai",
+          "path": "/aymh/"
+        },
+        {
+          "time": "2026-11-26T22:47:45+08:00",
+          "host": "auth.meta.com",
+          "path": "/aymh/redirect-cycle/"
+        },
+        {
+          "time": "2026-11-26T22:47:45+08:00",
+          "host": "auth.muse.ai",
+          "path": "/aymh/"
+        },
+        {
+          "time": "2026-11-26T22:47:45+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        },
+        {
+          "time": "2026-11-26T22:47:46+08:00",
+          "host": "muse.ai",
+          "path": "/"
+        }
+      ]
+    },
+    {
+      "profile": "Profile 2",
+      "visits": []
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "recorded_at": "2026-12-02T12:07:11.247600+00:00",
+  "build": "muse-app-v2-20261202-r2",
+  "url": "http://127.0.0.1:8000/accounts/muse",
+  "runtime": {
+    "build": "muse-app-v2-20261202-r2",
+    "app_protocol_enabled": true,
+    "capture_schema_version": 2,
+    "post_registration_checks": [
+      "activation",
+      "age",
+      "activation_device",
+      "tos",
+      "profile",
+      "bounded_recheck"
+    ],
+    "result_schema_version": 2,
+    "count": 1,
+    "concurrency": 1,
+    "retry": 0,
+    "otp_modes": [
+      "auto_global_mailbox",
+      "manual"
+    ]
+  },
+  "backup": {
+    "backup_path": "D:\\Axiangmu\\Snow Auto Register\\.secrets\\muse-apk-fix-backup-20261202-200103",
+    "integrity": "ok",
+    "counts": {
+      "accounts": 2,
+      "task_runs": 15,
+      "task_logs": 15,
+      "configs": 117,
+      "muse_attempts": 3,
+      "muse_installations": 1
+    },
+    "active_tasks": 0,
+    "envelopes_verified": 4,
+    "key_roundtrip": "passed"
+  },
+  "counts_after": {
+    "accounts": 2,
+    "task_runs": 15,
+    "task_logs": 15,
+    "configs": 117,
+    "muse_attempts": 3,
+    "muse_installations": 1
+  },
+  "key_unchanged": true,
+  "solver": {
+    "running": true
+  },
+  "tests": {
+    "passed": 260,
+    "subtests_passed": 14,
+    "warnings": 1,
+    "xml": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "274",
+      "time": "10.329",
+      "timestamp": "2026-12-02T20:03:47.631771+08:00",
+      "hostname": "xueqiu"
+    }
+  },
+  "live_ui": {
+    "scope": "live_8000_readonly_ui",
+    "real_registration": false,
+    "backend": {
+      "build": "muse-app-v2-20261202-r2",
+      "app_protocol_enabled": true,
+      "capture_schema_version": 2,
+      "post_registration_checks": [
+        "activation",
+        "age",
+        "activation_device",
+        "tos",
+        "profile",
+        "bounded_recheck"
+      ],
+      "result_schema_version": 2,
+      "count": 1,
+      "concurrency": 1,
+      "retry": 0,
+      "otp_modes": [
+        "auto_global_mailbox",
+        "manual"
+      ]
+    },
+    "asset": "/assets/index-BgCyjlua.js",
+    "asset_sha256": "ad11d9cab905bdda3c530115859d66beef6b13e3a2c15f704135e47a5af34838",
+    "checks": [
+      "Legacy route, independent Muse tabs, protocol capability and public-service summaries load after refresh",
+      "GPT page keeps its own controls and does not request Muse API",
+      "Muse service links open the existing settings and proxy pages",
+      "Live Muse export matches live local account range"
+    ],
+    "status": "passed",
+    "page_errors": [],
+    "blocked_write_requests": [],
+    "account_count_before": 2,
+    "account_count_after": 2,
+    "task_count_before": 15,
+    "task_count_after": 15
+  },
+  "source_sha256": {
+    "platforms/muse/app_protocol.py": "c0f5b9a3228c4216b6a0c6f439f6b2272c2ac17fc5dacf193beba990b8f43501",
+    "platforms/muse/app_registration_engine.py": "71929a7f9ad441afce490b4296ec444168d3eb7ad3c6f24b395a12df78abf831",
+    "platforms/muse/account_status.py": "80041e3e9cd06d6b38df3d50f8fc5b41ed3b1fa47aa852a5341972bb8c118e1a",
+    "api/muse.py": "2a414a2c0a68cc0f09d3b292f8853f2447bc8443b9fb6e2a1785a2317c9a88e9",
+    "scripts/start_local_service.ps1": "1dcd4746f8a445301169eda2d653949cfad439e21d1486e1187d658921b7bffa",
+    "frontend/src/lib/muse.ts": "565b8bdb9dcf8e5b08450e29f5d8cc37b004acd0786d66dd7b69fc0a0273b6a3",
+    "frontend/src/components/MuseResultPanel.tsx": "aa97a8866d125c1ee2d1f2a882f496c2953c19eda24d6b2e534858a53b81b4f1"
+  },
+  "real_registration": "not_executed",
+  "remaining": [
+    "Android conditional auth/session dependencies not fully ported",
+    "No established server-side cause for registrationBlocked or REQUIRED",
+    "Bounded read-only recheck does not guarantee waitlist will settle",
+    "Old captures cannot gain missing timing or URL retrospectively"
+  ]
+}

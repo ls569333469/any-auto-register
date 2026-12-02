@@ -51,6 +51,8 @@ class ExportTextRequest(BaseModel):
     account_ids: list[int] = []
     status: str = ""
     email: str = ""
+    query: str = ""
+    muse_state: str = ""
     plus_status: str = ""
     created_at_start: Optional[datetime] = None
     created_at_end: Optional[datetime] = None
@@ -62,6 +64,8 @@ def _filtered_accounts(
     platform: str = "",
     status: str = "",
     email: str = "",
+    query: str = "",
+    muse_state: str = "",
     plus_status: str = "",
     created_at_start: Optional[datetime] = None,
     created_at_end: Optional[datetime] = None,
@@ -78,6 +82,21 @@ def _filtered_accounts(
     if created_at_end:
         q = q.where(AccountModel.created_at <= created_at_end)
     rows = list(session.exec(q).all())
+    if platform == "muse":
+        def matches(row):
+            try:
+                extra = row.get_extra()
+            except (ValueError, TypeError):
+                extra = {}
+            result = extra.get("muse_result") if isinstance(extra, dict) else None
+            result = result if isinstance(result, dict) else {}
+            access = result.get("access") if isinstance(result.get("access"), dict) else {}
+            needle = query.strip().lower()
+            return (not needle or needle in " ".join(str(value or "") for value in (
+                row.email, result.get("device_id"), result.get("waterfall_id"))).lower()) and (
+                not muse_state or (muse_state == "age" and access.get("age_verification") == "required") or
+                (muse_state == "waitlist" and access.get("waitlist") == "joined"))
+        rows = [row for row in rows if matches(row)]
     if plus_status:
         rows = list(filter_accounts_by_plus_status(rows, plus_status))
     return rows
@@ -88,6 +107,8 @@ def list_accounts(
     platform: Optional[str] = None,
     status: Optional[str] = None,
     email: Optional[str] = None,
+    query: str = "",
+    muse_state: str = "",
     plus_status: Optional[str] = None,
     created_at_start: Optional[datetime] = None,
     created_at_end: Optional[datetime] = None,
@@ -102,6 +123,7 @@ def list_accounts(
         platform=platform or "",
         status=status or "",
         email=email or "",
+        query=query, muse_state=muse_state,
         plus_status=plus_status or "",
         created_at_start=created_at_start,
         created_at_end=created_at_end,
@@ -128,15 +150,35 @@ def create_account(body: AccountCreate, session: Session = Depends(get_session))
 
 
 @router.get("/stats")
-def get_stats(session: Session = Depends(get_session)):
+def get_stats(session: Session = Depends(get_session), platform: str = "", query: str = "", muse_state: str = ""):
     """统计各平台账号数量和状态分布"""
-    accounts = session.exec(select(AccountModel)).all()
+    accounts = _filtered_accounts(session, platform=platform, query=query, muse_state=muse_state)
     platforms: dict = {}
     statuses: dict = {}
+    muse: dict = {}
     for acc in accounts:
         platforms[acc.platform] = platforms.get(acc.platform, 0) + 1
         statuses[acc.status] = statuses.get(acc.status, 0) + 1
-    return {"total": len(accounts), "by_platform": platforms, "by_status": statuses}
+        if acc.platform == "muse":
+            try:
+                result = acc.get_extra().get("muse_result", {})
+            except (ValueError, AttributeError):
+                result = {}
+            if not isinstance(result, dict):
+                result = {}
+            access = result.get("access") if isinstance(result.get("access"), dict) else {}
+            dimensions = {"registration": result.get("registration", "unrecorded")}
+            for key in ("age_verification", "waitlist", "geo_access", "terms", "activation", "hatch_access", "vm", "chat"):
+                dimensions[key] = access.get(key, "unknown")
+            for key, value in dimensions.items():
+                value = value if isinstance(value, str) else "unknown"
+                bucket = muse.setdefault(key, {})
+                bucket[value] = bucket.get(value, 0) + 1
+    result = {"total": len(accounts), "by_platform": platforms, "by_status": statuses, "muse_dimensions": muse}
+    if platform == "muse":
+        from platforms.muse.app_storage import recoverable_attempts
+        result["recoverable"] = len(recoverable_attempts(query=query))
+    return result
 
 
 @router.get("/export")
@@ -182,12 +224,15 @@ def export_accounts_text(body: ExportTextRequest, session: Session = Depends(get
         # 按前端给的顺序回填，勾选顺序就是导出顺序
         row_map = {row.id: row for row in rows}
         accounts = [row_map[i] for i in dict.fromkeys(ids) if i in row_map]
+        if body.platform and any(row.platform != body.platform for row in accounts):
+            raise HTTPException(400, "选中账号不属于当前平台")
     else:
         accounts = _filtered_accounts(
             session,
             platform=body.platform,
             status=body.status,
             email=body.email,
+            query=body.query, muse_state=body.muse_state,
             plus_status=body.plus_status,
             created_at_start=body.created_at_start,
             created_at_end=body.created_at_end,
@@ -282,9 +327,9 @@ def check_all_accounts(platform: Optional[str] = None,
 
 
 @router.get("/{account_id}")
-def get_account(account_id: int, session: Session = Depends(get_session)):
+def get_account(account_id: int, session: Session = Depends(get_session), platform: str = ""):
     acc = session.get(AccountModel, account_id)
-    if not acc:
+    if not acc or (platform and acc.platform != platform):
         raise HTTPException(404, "账号不存在")
     return acc
 

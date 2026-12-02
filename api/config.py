@@ -13,6 +13,7 @@ from services.sms_service import SMS_DEFAULT_COUNTRY, SMS_DEFAULT_SERVICE
 router = APIRouter(prefix="/config", tags=["config"])
 
 CONFIG_KEYS = [
+    "muse_app_protocol_enabled",
     "email_domain_rule_enabled",
     "email_domain_level_count",
     "laoudo_auth",

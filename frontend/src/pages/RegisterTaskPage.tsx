@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import {
   Card,
   Form,
@@ -24,6 +25,7 @@ import { ChatGPTRegisterFlowSelect } from '@/components/ChatGPTRegisterFlowSelec
 import { ChatGPTRegistrationModeSwitch } from '@/components/ChatGPTRegistrationModeSwitch'
 import SmsCountrySelect from '@/components/SmsCountrySelect'
 import { TaskLogPanel } from '@/components/TaskLogPanel'
+import { MuseBirthdatePreview, MuseProtocolFields } from '@/components/MuseProtocolFields'
 import { usePersistentChatGPTBind2fa } from '@/hooks/usePersistentChatGPTBind2fa'
 import { usePersistentChatGPTRegisterFlow } from '@/hooks/usePersistentChatGPTRegisterFlow'
 import { usePersistentChatGPTRegistrationMode } from '@/hooks/usePersistentChatGPTRegistrationMode'
@@ -72,10 +74,11 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
       const currentPlatform = form.getFieldValue('platform') || initialPlatform
       const configMailProvider = String(cfg.mail_provider || 'luckmail')
       const usesMailImport = isMailImportProvider(configMailProvider)
+      const configuredExecutor = normalizeExecutorForPlatform(currentPlatform, currentPlatform === 'muse' && ['1', 'true'].includes(String(cfg.muse_app_protocol_enabled)) ? 'protocol' : cfg.default_executor)
       form.setFieldsValue({
-        executor_type: normalizeExecutorForPlatform(currentPlatform, cfg.default_executor),
+        executor_type: configuredExecutor,
         captcha_solver: cfg.default_captcha_solver || 'yescaptcha',
-        register_retry_times: normalizeRegisterRetryTimes(cfg.register_retry_times),
+        register_retry_times: currentPlatform === 'muse' && configuredExecutor === 'protocol' ? 0 : normalizeRegisterRetryTimes(cfg.register_retry_times),
         mail_provider: usesMailImport ? 'mail_import' : configMailProvider,
         mail_import_source: normalizeMailImportSource(cfg.mail_import_source, configMailProvider),
         applemail_base_url: cfg.applemail_base_url || 'https://www.appleemail.top',
@@ -143,6 +146,8 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
       muse_last_name: values.muse_last_name,
       muse_birthdate: values.muse_birthdate,
       muse_accept_terms: values.muse_accept_terms,
+      muse_otp_mode: values.muse_otp_mode,
+      muse_transport: values.muse_transport,
       mail_provider: effectiveMailProvider,
       // 微软号池里 OAuth 号和 MailAPI URL 号混着放，取号要按这里选的类型筛
       mail_import_source: normalizeMailImportSource(values.mail_import_source, effectiveMailProvider),
@@ -218,9 +223,9 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
         platform: values.platform,
         email: values.email || null,
         password: values.password || null,
-        count: values.count,
-        concurrency: values.concurrency,
-        register_retry_times: normalizeRegisterRetryTimes(values.register_retry_times),
+        count: values.platform === 'muse' && values.executor_type === 'protocol' ? 1 : values.count,
+        concurrency: values.platform === 'muse' && values.executor_type === 'protocol' ? 1 : values.concurrency,
+        register_retry_times: values.platform === 'muse' && values.executor_type === 'protocol' ? 0 : normalizeRegisterRetryTimes(values.register_retry_times),
         register_delay_seconds: values.register_delay_seconds || 0,
         proxy: values.proxy || null,
         executor_type: values.executor_type,
@@ -252,6 +257,12 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
   const mailProvider = resolveEffectiveMailProvider(String(mailProviderRaw || ''), String(mailImportSource || 'microsoft'))
   const captchaSolver = Form.useWatch('captcha_solver', form)
   const platform = Form.useWatch('platform', form)
+  const executorType = Form.useWatch('executor_type', form)
+  const museOtpMode = Form.useWatch('muse_otp_mode', form)
+  const isMuseProtocol = platform === 'muse' && executorType === 'protocol'
+  useEffect(() => {
+    if (isMuseProtocol) form.setFieldsValue({ count: 1, concurrency: 1, register_retry_times: 0 })
+  }, [form, isMuseProtocol])
   const executorOptions = getExecutorOptions(platform)
   const platformMeta = getPlatformMeta(platform)
   const usesMailbox = platformMeta?.usesMailbox ?? true
@@ -265,6 +276,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
     }
   }, [form, platform])
 
+  if (platform === 'muse') return <Navigate to="/accounts/muse" replace />
   return (
     <div style={{ maxWidth: 800 }}>
       <div style={{ marginBottom: 24 }}>
@@ -301,7 +313,10 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
           </Form.Item>
           {platform === 'muse' && (
             <>
-              <Typography.Paragraph>官网显示「你已加入等候名单」时，本次注册任务计为成功，账号保存为候补状态。</Typography.Paragraph>
+              <Form.Item noStyle shouldUpdate>{({ getFieldValue }) => getFieldValue('executor_type') === 'protocol' ? <MuseProtocolFields /> : <Typography.Paragraph>官网显示「你已加入等候名单」时，账号保存为候补状态。</Typography.Paragraph>}</Form.Item>
+              <Form.Item name="email" label="指定邮箱（人工接码必填）" rules={[{ type: 'email' }, { required: isMuseProtocol && museOtpMode === 'manual' }]}>
+                <Input placeholder="用于本次注册的邮箱" />
+              </Form.Item>
               <Form.Item name="muse_first_name" label="名" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
@@ -311,6 +326,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
               <Form.Item name="muse_birthdate" label="出生日期" rules={[{ required: true }]}>
                 <Input type="date" />
               </Form.Item>
+              <MuseBirthdatePreview />
               <Form.Item name="muse_accept_terms" valuePropName="checked" rules={[
                 { validator: (_, value) => value === true ? Promise.resolve() : Promise.reject(new Error('请先确认账户创建条款')) },
               ]}>
@@ -334,10 +350,10 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
           </Form.Item>
           <Space style={{ width: '100%' }}>
             <Form.Item name="count" label="批量数量" style={{ flex: 1 }}>
-              <Input type="number" min={1} />
+              <Input type="number" min={1} disabled={isMuseProtocol} />
             </Form.Item>
             <Form.Item name="concurrency" label="并发数" style={{ flex: 1 }}>
-              <Input type="number" min={1} />
+              <Input type="number" min={1} disabled={isMuseProtocol} />
             </Form.Item>
             <Form.Item
               name="register_retry_times"
@@ -345,7 +361,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
               tooltip="整条注册流程失败后自动重开一轮：换新邮箱 / 新号码 / 新会话。0 表示失败即止；和接码里的「最多换号」不是一回事。手机注册连续两轮都「建出了号却一条短信都没收到」时会提前收手，不再多造孤号。"
               style={{ flex: 1 }}
             >
-              <InputNumber min={0} max={10} precision={0} style={{ width: '100%' }} placeholder="1" />
+              <InputNumber min={0} max={10} disabled={isMuseProtocol} precision={0} style={{ width: '100%' }} placeholder="1" />
             </Form.Item>
           </Space>
           <Space style={{ width: '100%' }}>
@@ -409,7 +425,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
           </Card>
         )}
 
-        {usesMailbox && (
+        {usesMailbox && !(isMuseProtocol && museOtpMode === 'manual') && (
         <Card title="邮箱配置" style={{ marginBottom: 16 }}>
           <Form.Item name="mail_provider" label="邮箱服务" rules={[{ required: true }]}>
             <Select

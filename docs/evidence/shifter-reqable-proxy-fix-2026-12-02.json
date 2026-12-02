@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-12-02T12:11:19.976586+00:00",
+  "build": "muse-app-v2-20261202-r3",
+  "pid": 39900,
+  "cause": "Shifter usage requests inherited Windows system HTTPS proxy 127.0.0.1:9000; requests CA trust rejected capture certificate",
+  "evidence": {
+    "system_proxy_request": "SSLCertVerificationError",
+    "direct_unauthenticated_request_http": 401,
+    "authorized_usage_http": 200,
+    "authorized_usage_status": "ok",
+    "proxy_check_status": "ok",
+    "proxy_check_ip": "153.238.136.136",
+    "proxy_check_country": "JP",
+    "deployed_api_usage_http": 200,
+    "deployed_api_usage_status": "ok"
+  },
+  "fix": "Dedicated requests.Session trust_env=False; default TLS verification retained; redirects disabled",
+  "tests": {
+    "passed": 91,
+    "warnings": 1
+  },
+  "backup": ".secrets/shifter-tls-fix-20261202-200948",
+  "registration": "not_executed",
+  "frontend": "unchanged from r2"
+}

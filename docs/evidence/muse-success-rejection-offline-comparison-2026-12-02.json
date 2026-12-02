@@ -1,0 +1,500 @@
+{
+  "scope": "Offline comparison of two Windows DPAPI captures; no new network requests",
+  "runs": [
+    {
+      "run_id": "20261202T052729Z",
+      "status_codes": [
+        201,
+        201,
+        200,
+        201
+      ],
+      "one_device_id": true,
+      "one_waterfall_id": true,
+      "no_bearer_on_start": true,
+      "all_followup_bearers_match_own_start": true,
+      "confirm_uses_own_send_auth_state": true,
+      "completion_uses_own_confirm_handle": true,
+      "contact_point_matches": true,
+      "all_request_proxy_configs_match_own_run": true,
+      "no_http_redirects": true,
+      "elapsed_start_to_completion_submission_seconds": 9.629191,
+      "otp_send_to_confirm_submission_seconds": 6.511109,
+      "confirm_to_completion_submission_seconds": 0.562435,
+      "cookie_names_by_request": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "content_length_matches_actual_body": true,
+      "response_header_names_by_stage": {
+        "start": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ],
+        "send_otp": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ],
+        "confirm_otp": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ],
+        "register_completion": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ]
+      }
+    },
+    {
+      "run_id": "20261202T054119Z",
+      "status_codes": [
+        201,
+        201,
+        200,
+        403
+      ],
+      "one_device_id": true,
+      "one_waterfall_id": true,
+      "no_bearer_on_start": true,
+      "all_followup_bearers_match_own_start": true,
+      "confirm_uses_own_send_auth_state": true,
+      "completion_uses_own_confirm_handle": true,
+      "contact_point_matches": true,
+      "all_request_proxy_configs_match_own_run": true,
+      "no_http_redirects": true,
+      "elapsed_start_to_completion_submission_seconds": 44.616169,
+      "otp_send_to_confirm_submission_seconds": 41.714817,
+      "confirm_to_completion_submission_seconds": 0.605576,
+      "cookie_names_by_request": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "content_length_matches_actual_body": true,
+      "response_header_names_by_stage": {
+        "start": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ],
+        "send_otp": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ],
+        "confirm_otp": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ],
+        "register_completion": [
+          "cache-control",
+          "connection",
+          "content-encoding",
+          "content-security-policy",
+          "content-type",
+          "date",
+          "expires",
+          "pragma",
+          "proxy-status",
+          "strict-transport-security",
+          "transfer-encoding",
+          "vary",
+          "x-content-type-options",
+          "x-fb-debug",
+          "x-fb-request-id",
+          "x-fb-rev",
+          "x-fb-trace-id",
+          "x-frame-options"
+        ]
+      }
+    }
+  ],
+  "request_comparison": [
+    {
+      "stage": "start",
+      "same_url": true,
+      "same_fields": true,
+      "equal_value_fields": [
+        "device_id"
+      ],
+      "different_value_fields": [
+        "waterfall_id"
+      ],
+      "only_success_fields": [],
+      "only_rejected_fields": [],
+      "request_header_equal_fields": [
+        "accept",
+        "accept-encoding",
+        "connection",
+        "content-length",
+        "content-type",
+        "user-agent",
+        "x-api-version"
+      ],
+      "request_header_different_fields": [],
+      "request_header_only_success": [],
+      "request_header_only_rejected": []
+    },
+    {
+      "stage": "send_otp",
+      "same_url": true,
+      "same_fields": true,
+      "equal_value_fields": [
+        "device_id",
+        "region",
+        "supported_landing_presentations",
+        "supports_meta_two_factor",
+        "supports_ntp_upsell_account_choice",
+        "supports_xapp_two_factor_ntp_upsell"
+      ],
+      "different_value_fields": [
+        "contact_point",
+        "waterfall_id"
+      ],
+      "only_success_fields": [],
+      "only_rejected_fields": [],
+      "request_header_equal_fields": [
+        "accept",
+        "accept-encoding",
+        "connection",
+        "content-type",
+        "user-agent",
+        "x-api-version"
+      ],
+      "request_header_different_fields": [
+        "authorization",
+        "content-length"
+      ],
+      "request_header_only_success": [],
+      "request_header_only_rejected": []
+    },
+    {
+      "stage": "confirm_otp",
+      "same_url": true,
+      "same_fields": true,
+      "equal_value_fields": [
+        "device_id",
+        "supported_disclosure_presentations",
+        "supported_ntp_upsell_disclosure_presentations",
+        "supports_account_selection",
+        "supports_inactive_account_labels",
+        "supports_muse_link_transparency",
+        "supports_reactivation"
+      ],
+      "different_value_fields": [
+        "auth_state",
+        "otp_code",
+        "waterfall_id"
+      ],
+      "only_success_fields": [],
+      "only_rejected_fields": [],
+      "request_header_equal_fields": [
+        "accept",
+        "accept-encoding",
+        "connection",
+        "content-type",
+        "user-agent",
+        "x-api-version"
+      ],
+      "request_header_different_fields": [
+        "authorization",
+        "content-length"
+      ],
+      "request_header_only_success": [],
+      "request_header_only_rejected": []
+    },
+    {
+      "stage": "register_completion",
+      "same_url": true,
+      "same_fields": true,
+      "equal_value_fields": [
+        "date_of_birth",
+        "device_id",
+        "first_name",
+        "last_name",
+        "tos_content_version"
+      ],
+      "different_value_fields": [
+        "completion_handle",
+        "contact_point",
+        "waterfall_id"
+      ],
+      "only_success_fields": [],
+      "only_rejected_fields": [],
+      "request_header_equal_fields": [
+        "accept",
+        "accept-encoding",
+        "connection",
+        "content-type",
+        "user-agent",
+        "x-api-version"
+      ],
+      "request_header_different_fields": [
+        "authorization",
+        "content-length"
+      ],
+      "request_header_only_success": [],
+      "request_header_only_rejected": []
+    }
+  ],
+  "response_differences": [
+    {
+      "stage": "start",
+      "differences": [
+        {
+          "path": "/access_token",
+          "difference": "value",
+          "type": "str"
+        },
+        {
+          "path": "/id_for_aymh",
+          "difference": "value",
+          "type": "str"
+        }
+      ]
+    },
+    {
+      "stage": "send_otp",
+      "differences": [
+        {
+          "path": "/auth_state",
+          "difference": "value",
+          "type": "str"
+        }
+      ]
+    },
+    {
+      "stage": "confirm_otp",
+      "differences": [
+        {
+          "path": "/completion_handle",
+          "difference": "value",
+          "type": "str"
+        }
+      ]
+    },
+    {
+      "stage": "register_completion",
+      "differences": [
+        {
+          "path": "/abra_access_token",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/abra_user_id",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/account_id",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/detail",
+          "difference": "missing_in_success"
+        },
+        {
+          "path": "/expires_in",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/frl_access_token",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/frl_account_id",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/refresh_token",
+          "difference": "missing_in_rejected"
+        },
+        {
+          "path": "/status",
+          "difference": "missing_in_success"
+        },
+        {
+          "path": "/title",
+          "difference": "missing_in_success"
+        },
+        {
+          "path": "/type",
+          "difference": "missing_in_success"
+        }
+      ]
+    }
+  ],
+  "fresh_cross_run_values": {
+    "waterfall_id_changed": true,
+    "access_token_changed": true,
+    "auth_state_changed": true,
+    "completion_handle_changed": true,
+    "device_id_same": true
+  },
+  "temporary_token_timing": [
+    {
+      "run_id": "20261202T052729Z",
+      "format": "not_decoded"
+    },
+    {
+      "run_id": "20261202T054119Z",
+      "format": "not_decoded"
+    }
+  ],
+  "rejection": {
+    "type": "registrationBlocked",
+    "title": "Registration Blocked",
+    "status": 403,
+    "detail": "エラーが発生しました。しばらくしてからもう一度お試しください。",
+    "retry_after_header": null,
+    "rate_limit_header_names": []
+  },
+  "apk_sources": [
+    {
+      "path": "outputs/muse-apk-registration-code-2026-12-02/bytecode/app/com/facebook/aura/auth/deviceid/AuraDeviceId--d4452e4f282a.txt",
+      "sha256": "c53d7dd2f60b7b42cfda424487f454d7b82f3fc45e287e495c84fea8cd924e29",
+      "finding": "get(): DEVICE_IDENTIFIERS permanent prefs; read device_id, create/store UUID only when null; return stored value. This method is not a per-account random ID generator."
+    },
+    {
+      "path": "outputs/muse-apk-registration-code-2026-12-02/bytecode/app/com/facebook/aura/auth/login/hatchauth/HatchAuthErrorKt--68ca8ac3b1a0.txt",
+      "sha256": "bf05045d4972b4daf9d278d0733fc9bcb965dddb2b3391b0000263b0b32cdfcd",
+      "finding": "registrationBlocked maps to RegistrationBlocked separately from underage, completionHandleInvalid and other wire errors."
+    },
+    {
+      "path": "outputs/muse-apk-registration-code-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/HatchCaaFailureClassificationKt--b1cca152556b.txt",
+      "sha256": "3879d1c8e68909e2ef362fb8ab2e89059d0e6931c340f4782236fb0298f6f5bb",
+      "finding": "hatchCaaAccountErrorType: 0xe8-0xf4 checks RegistrationBlocked; jump target 0x28c returns INTEGRITY_ERROR. Unmapped wire fallback also lists registrationBlocked in INTEGRITY_ERROR_WIRE_TYPES."
+    }
+  ],
+  "conclusions": {
+    "confirmed": [
+      "Both runs correctly bind their own fresh bearer, auth_state and completion_handle; no cross-run reuse found.",
+      "Within each run device_id and waterfall_id remain consistent. Across runs device_id is equal and waterfall_id is different.",
+      "All four request field sets match. Non-dynamic profile, terms and capability values match. Headers match except expected Authorization and Content-Length differences.",
+      "First three response JSON objects differ only in access_token/id_for_aymh, auth_state, and completion_handle respectively.",
+      "Rejection detail is generic Japanese text: An error occurred. Please try again later. No specific reason or retry interval is given.",
+      "APK categorizes RegistrationBlocked as INTEGRITY_ERROR, not a specific device-ID diagnosis."
+    ],
+    "not_established": [
+      "The specific rule or input that caused rejection.",
+      "Whether device history, email/domain, IP or temporal server policy caused the difference.",
+      "Opaque access token expiration cannot be independently verified by JWT parsing.",
+      "No response Retry-After or rate-limit headers does not rule out server throttling.",
+      "Normal App successful POST is still unavailable; two Python requests matching does not prove full Android equivalence."
+    ],
+    "timing": [
+      "Successful run: start to completion submission 9.63 seconds; failed run 44.62 seconds.",
+      "Confirm to completion submission is approximately 0.56/0.61 seconds; both used a newly returned completion handle.",
+      "Both rounds sent no Cookie headers; no stale Cookie reuse was found."
+    ],
+    "next_evidence": [
+      "Use the existing server request/trace IDs retained in encrypted capture for official troubleshooting; do not invent a device-based cause.",
+      "If inspecting normal App behavior, observe its existing authorized session without changing identifiers or retrying blocked registration."
+    ]
+  }
+}

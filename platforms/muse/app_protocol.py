@@ -1,0 +1,486 @@
+"""Muse App 基础契约客户端，由二代 protocol 执行器调用。
+
+依据 docs/07 第二十至二十三节。没有设备身份伪装、证明重放或自动重试。
+调用者负责真实资料、条款确认、自己的安装/流程标识及交互能力。
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+import base64
+import json
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from time import monotonic
+from typing import Callable
+from urllib.parse import urlsplit
+
+import requests
+
+from core.proxy_utils import build_requests_proxy_config
+from core.task_runtime import NonRetryableRegisterError, OfficialResultUnknownError
+from .account_status import (CREDENTIAL_FIELDS, classify_completion_response,
+                             classify_native_activation_status, classify_age_verification_status,
+                             classify_native_terms_status)
+from .app_contract import ERROR_MESSAGES, interaction_requirements
+from .app_transport import USER_AGENT, create_transport
+
+
+class MuseAppError(NonRetryableRegisterError):
+    def __init__(self, stage: str, code: str, status: int | None = None, server_type=None,
+                 required_interactions=(), interaction_details=()):
+        self.stage, self.result_code, self.status = stage, code, status
+        self.server_type = server_type
+        self.required_interactions = list(required_interactions)
+        self.interaction_details = list(interaction_details)
+        super().__init__(f"Muse App {stage}: {code}" + (f" (HTTP {status})" if status else ""))
+
+
+@dataclass(frozen=True)
+class AppContext:
+    # 使用调用者自身的持久安装标识；不要借用 MuMu 的身份或每次轮换。
+    device_id: str
+    waterfall_id: str
+
+    def __post_init__(self):
+        if not self.device_id.strip() or not self.waterfall_id.strip():
+            raise ValueError("需要自己的持久安装标识和本次流程标识")
+
+    def fields(self) -> dict:
+        return {"device_id": self.device_id.strip().upper(), "waterfall_id": self.waterfall_id.strip()}
+
+
+@dataclass(frozen=True)
+class InteractionCapabilities:
+    """仅声明真实实现的交互；不能把 Android 的 true 默认值照抄为已支持。"""
+    account_selection: bool = False
+    muse_link_transparency: bool = False
+    reactivation: bool = False
+    inactive_account_labels: bool = False
+    disclosure_presentations: tuple[str, ...] = ()
+    ntp_disclosure_presentations: tuple[str, ...] = ()
+    landing_presentations: tuple[str, ...] = ()
+    meta_two_factor: bool = False
+    ntp_upsell_account_choice: bool = False
+    xapp_two_factor_ntp_upsell: bool = False
+
+    def fields(self) -> dict:
+        # App encodeDefaults=true：显式写出本客户端的真实能力。
+        return {
+            "supports_account_selection": self.account_selection,
+            "supports_muse_link_transparency": self.muse_link_transparency,
+            "supports_reactivation": self.reactivation,
+            "supports_inactive_account_labels": self.inactive_account_labels,
+            "supported_disclosure_presentations": list(self.disclosure_presentations),
+            "supported_ntp_upsell_disclosure_presentations": list(self.ntp_disclosure_presentations),
+        }
+
+
+def encode_payload(payload: dict) -> dict:
+    """HatchJson explicitNulls=false；保留 false、空列表和空字符串。"""
+    return {key: value for key, value in payload.items() if value is not None}
+
+
+def request_diagnostic(payload: dict) -> dict:
+    """记录真实待发送参数的能力值和其余类型，不记录身份、生日或凭证。"""
+    snapshot = {}
+    for key, value in payload.items():
+        if key.startswith("supports_") and type(value) is bool:
+            snapshot[key] = value
+        elif key.startswith("supported_") and isinstance(value, list):
+            # 只保存条目类型，防止未来服务端内容或自定义字符串进入日志。
+            snapshot[key] = {"count": len(value), "item_types": sorted({type(v).__name__ for v in value})}
+        elif key == "date_of_birth" and isinstance(value, str):
+            try:
+                parsed = date.fromisoformat(value)
+                snapshot[key] = {"type": "str", "canonical_iso_date": parsed.isoformat() == value}
+            except ValueError:
+                snapshot[key] = {"type": "str", "canonical_iso_date": False}
+        else:
+            snapshot[key] = {"type": type(value).__name__, "present": value is not None}
+    return snapshot
+
+
+def connection_evidence(response) -> dict:
+    """在 stream 响应关闭前读取业务请求的实际连接；不输出 URL/代理认证。"""
+    native = getattr(response, "connection_evidence", None)
+    if callable(native):
+        return native()
+    result = {"available": False}
+    raw = getattr(response, "raw", None)
+    result["http_version"] = {10: "HTTP/1.0", 11: "HTTP/1.1", 20: "HTTP/2", 30: "HTTP/3"}.get(
+        getattr(raw, "version", None))
+    connection = getattr(raw, "_connection", None)
+    if connection is None:
+        return result
+    result["available"] = True
+    result["connection_host"] = getattr(connection, "host", None)
+    result["tunnel_host"] = getattr(connection, "_tunnel_host", None)
+    proxy = getattr(connection, "proxy", None)
+    result["proxy_host"] = getattr(proxy, "host", None)
+    sock = getattr(connection, "sock", None)
+    try:
+        if sock is not None:
+            result["socket_peer"] = list(sock.getpeername())
+    except OSError:
+        result["socket_peer_available"] = False
+    # 分别读取已协商结果；代理TCP连通不能代替业务TLS/HTTP协商证据。
+    # 每项独立容错，避免某个私有API变化抹去其他已经取得的连接信息。
+    for field, method in (("tls_version", "version"), ("alpn", "selected_alpn_protocol"),
+                          ("tls_cipher", "cipher")):
+        read = getattr(sock, method, None)
+        if callable(read):
+            try:
+                value = read()
+                if field == "tls_cipher":
+                    value = value[0] if value else None
+                result[field] = value if isinstance(value, str) else None
+            except Exception:
+                result[field + "_available"] = False
+    # TCP peer 是代理网关，不能冒充注册服务器看见的住宅出口。
+    return result
+
+
+class MuseAppClient:
+    base_url = "https://hatch-api.meta.ai"
+
+    def __init__(self, *, proxy_url: str, context: AppContext,
+                 capabilities: InteractionCapabilities | None = None,
+                 session=None, checkpoint: Callable[[], None] | None = None,
+                 before_request=None, capture=None, transport="requests"):
+        try:
+            proxies = build_requests_proxy_config(proxy_url)
+            target = urlsplit(proxies["https"]) if proxies else None
+            valid = (target is not None and target.scheme in {"http", "https", "socks4", "socks5h"}
+                     and bool(target.hostname) and target.port is not None
+                     and not target.path.strip("/") and not target.query and not target.fragment)
+        except (ValueError, TypeError):
+            valid = False
+        if not valid:
+            raise ValueError("App 协议诊断要求显式代理，未配置时不回退直连")
+        self.transport = create_transport(transport, proxies, session)
+        self.session = self.transport.session
+        self._proxies = dict(proxies)
+        self.context = context
+        self.capabilities = capabilities or InteractionCapabilities()
+        self.checkpoint = checkpoint or (lambda: None)
+        self.before_request = before_request or (lambda stage: None)
+        self.capture = capture
+        self.capture_failed = False
+        self.state = "new"
+        self.events: list[dict] = []
+        self._token = ""
+        self._auth_state = ""
+        self._email = ""
+        self._confirmed: dict = {}
+        self._credentials: dict = {}
+        self.registration_result: dict = {}
+        self.user_agent_observations = []
+        self.profile_validation = {"submitted_matches_snapshot": None}
+
+    def _capture_record(self, record):
+        if self.capture is None:
+            return
+        try:
+            self.capture(record)
+        except Exception:
+            self.capture_failed = True
+
+    def _capture_response(self, stage, response, payload=None, *, event, started):
+        self._record_user_agent(event)
+        if self.capture is None:
+            return
+        try:
+            request = getattr(response, "request", None)
+            body = getattr(request, "body", None)
+            if isinstance(body, str):
+                body = body.encode("utf-8")
+            if stage == "register_completion" and isinstance(body, bytes):
+                try:
+                    sent = json.loads(body)
+                    self.profile_validation["submitted_matches_snapshot"] = all(
+                        sent.get(key) == payload.get(key) for key in ("date_of_birth", "first_name", "last_name"))
+                except (ValueError, TypeError, AttributeError):
+                    self.profile_validation["submitted_matches_snapshot"] = None
+                event["profile_validation"] = deepcopy(self.profile_validation)
+            # 必须在正文读取释放连接之前取证；URL/method只取实际PreparedRequest。
+            raw_version = getattr(getattr(response, "raw", None), "version", None)
+            content = response.content
+            self._capture_record({"capture_schema_version": 2,
+                          "stage": stage, "http_status": response.status_code,
+                          "outcome": "response_received",
+                          "request_method": getattr(request, "method", None),
+                          "request_url": getattr(request, "url", None),
+                          "request_started_at": event["time_utc"],
+                          "response_received_at": event.get("response_received_at"),
+                          "request_finished_at": datetime.now(timezone.utc).isoformat(),
+                          "duration_ms": round((monotonic() - started) * 1000, 3),
+                          "http_version": {10: "HTTP/1.0", 11: "HTTP/1.1", 20: "HTTP/2", 30: "HTTP/3"}.get(raw_version),
+                          "connection": deepcopy(event["connection"]),
+                          "profile_validation": deepcopy(event.get("profile_validation")),
+                          "request_json": payload,
+                          "request_headers": dict(getattr(request, "headers", {}) or {}),
+                          "user_agent_evidence": deepcopy(getattr(self.transport, "last_user_agent_evidence", None)),
+                          "request_body_base64": base64.b64encode(body).decode("ascii") if isinstance(body, bytes) else None,
+                          "response_headers": dict(getattr(response, "headers", {}) or {}),
+                          # requests.content是解码后的实体，不冒充TLS/压缩前原始字节。
+                          "response_body_encoding": "decoded_http_entity",
+                          "response_body_base64": base64.b64encode(content).decode("ascii")})
+        except Exception:
+            # 保全失败不能阻止处理已经收到的开户凭证；调用者另行标记证据缺失。
+            self.capture_failed = True
+
+    def _record_user_agent(self, event):
+        if "user_agent" in event:
+            return
+        evidence = getattr(self.transport, "last_user_agent_evidence", None) or {}
+        event["user_agent"] = {key: evidence.get(key) for key in
+                               ("source", "adapter", "available", "matches_configured")}
+        self.user_agent_observations.append({"stage": event.get("stage") or event.get("path"),
+                                              **deepcopy(event["user_agent"])})
+
+    def _require(self, state: str):
+        if self.state != state:
+            raise MuseAppError("state", "unexpected_state")
+
+    def _post(self, stage: str, payload: dict, *, completion: bool = False) -> dict:
+        self.checkpoint()  # 复用调用者的停止控制/代理 TTL，不在库中换 sid。
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": USER_AGENT,
+                   "Content-Type": "application/json; charset=utf-8"}
+        if self._token:
+            headers["Authorization"] = "Bearer " + self._token
+        wire_payload = encode_payload(deepcopy(payload))
+        event = {"stage": stage, "time_utc": datetime.now(timezone.utc).isoformat(),
+                 "request_field_names": sorted(wire_payload),
+                 "request_diagnostic": request_diagnostic(wire_payload),
+                 "request_header_names": sorted(headers),
+                 "http_status": None, "connection": {"available": False}}
+        self.events.append(event)
+        # 发出前即锁住；即使超时/断线也不能再次提交同一步或创建另一个账号。
+        self.before_request(stage)
+        self.state = "completion_submitted" if completion else "request_pending"
+        event["time_utc"] = datetime.now(timezone.utc).isoformat()
+        started = monotonic()
+        try:
+            with self.transport.post(self.base_url + "/hatch/auth/" + stage,
+                                   json=wire_payload, headers=headers,
+                                   proxies=dict(self._proxies), timeout=(10, 30),
+                                   stream=True, allow_redirects=False) as response:
+                status = response.status_code
+                event["response_received_at"] = datetime.now(timezone.utc).isoformat()
+                event["http_status"] = status
+                try:
+                    event["connection"] = connection_evidence(response)
+                except Exception:
+                    # 诊断依赖 requests 私有属性；其变化不能抹掉已发生的业务结果。
+                    event["connection"] = {"available": False, "diagnostic_failed": True}
+                self._capture_response(stage, response, wire_payload, event=event, started=started)
+                try:
+                    data = response.json()
+                except ValueError:
+                    data = None
+                if not isinstance(data, dict):
+                    raise MuseAppError(stage, "invalid_json", status)
+                # 仅保留字段名，不把响应正文/邮箱/OTP/token/handle 写进诊断。
+                event["response_field_names"] = sorted(data)
+                if status >= 400:
+                    blocked = data.get("type") == "registrationBlocked"
+                    if blocked:
+                        event["result_code"] = "registrationBlocked"
+                    if completion and (status == 429 or status >= 500):
+                        raise OfficialResultUnknownError("Muse App 开户结果未知，不自动重试", stage=stage)
+                    server_type = data.get("type")
+                    # problem.type只允许安全短标识，未知响应正文不进入公开结果。
+                    if not isinstance(server_type, str) or len(server_type) > 128 or not all(c.isalnum() or c in "_-." for c in server_type):
+                        server_type = None
+                    code = server_type if server_type in ERROR_MESSAGES else "http_rejected"
+                    raise MuseAppError(stage, code, status, server_type)
+                if not 200 <= status < 300:
+                    raise MuseAppError(stage, "unexpected_status", status)
+                return data
+        except OfficialResultUnknownError:
+            self.state = "completion_unknown"
+            raise
+        except (requests.RequestException, MuseAppError) as exc:
+            if isinstance(exc, requests.RequestException):
+                self._record_user_agent(event)
+                self._capture_record({"capture_schema_version": 2, "stage": stage,
+                    "http_status": event["http_status"], "outcome": "transport_failed",
+                    "request_started_at": event["time_utc"],
+                    "request_finished_at": datetime.now(timezone.utc).isoformat(),
+                    "duration_ms": round((monotonic() - started) * 1000, 3),
+                    "connection": deepcopy(event["connection"]),
+                    "user_agent_evidence": deepcopy(getattr(self.transport, "last_user_agent_evidence", None)),
+                    "request_headers": deepcopy(getattr(self.transport, "last_request_headers", None)),
+                    "error_type": type(exc).__name__})
+            if completion and (isinstance(exc, requests.RequestException) or
+                               getattr(exc, "result_code", "") in {"invalid_json", "unexpected_status"}):
+                self.state = "completion_unknown"
+                raise OfficialResultUnknownError("Muse App 开户结果未知，不自动重试", stage=stage) from None
+            self.state = "failed"
+            if isinstance(exc, MuseAppError):
+                raise
+            raise MuseAppError(stage, "transport_failed") from None
+
+    def start(self):
+        self._require("new")
+        data = self._post("start", self.context.fields())
+        token = data.get("access_token")
+        if not isinstance(token, str) or not token.strip():
+            self.state = "failed"
+            raise MuseAppError("start", "missing_access_token")
+        self._token = token
+        self.state = "started"
+
+    def send_otp(self, email: str, region: str):
+        self._require("started")
+        if not isinstance(region, str) or not region.strip() or not isinstance(email, str) or not email.strip():
+            raise ValueError("发码需要邮箱和非空 region 字符串")
+        data = self._post("send_otp", {**self.context.fields(), "contact_point": email.strip(),
+                                      "region": region.strip(),
+                                      "supported_landing_presentations": list(self.capabilities.landing_presentations),
+                                      "supports_meta_two_factor": self.capabilities.meta_two_factor,
+                                      "supports_ntp_upsell_account_choice": self.capabilities.ntp_upsell_account_choice,
+                                      "supports_xapp_two_factor_ntp_upsell": self.capabilities.xapp_two_factor_ntp_upsell})
+        if data.get("flow") != "register" or data.get("has_muse_account") is not False:
+            self.state = "requires_interaction"
+            raise MuseAppError("send_otp", "not_new_registration")
+        if data.get("registration_state") != "otp_sent" or not isinstance(data.get("auth_state"), str) or not data["auth_state"].strip():
+            self.state = "failed"
+            raise MuseAppError("send_otp", "missing_otp_state")
+        self._email, self._auth_state = email.strip(), data["auth_state"]
+        self.state = "otp_sent"
+
+    def confirm_otp(self, otp: str):
+        self._require("otp_sent")
+        if not isinstance(otp, str) or not otp.strip():
+            raise ValueError("验证码不能为空")
+        data = self._post("confirm_otp", {**self.context.fields(), **self.capabilities.fields(),
+                                          "auth_state": self._auth_state, "otp_code": otp.strip()})
+        details = interaction_requirements(data)
+        if details:
+            self.state = "requires_interaction"
+            raise MuseAppError("confirm_otp", "unsupported_challenge",
+                               required_interactions=[item["kind"] for item in details], interaction_details=details)
+        if (data.get("registration_state") != "proceed_to_completion" or
+                not isinstance(data.get("completion_handle"), str) or not data["completion_handle"].strip()):
+            self.state = "requires_interaction"
+            raise MuseAppError("confirm_otp", "unexpected_auth_branch")
+        self._confirmed = data
+        self.state = "ready_to_complete"
+
+    def terms_for_confirmation(self) -> dict:
+        self._require("ready_to_complete")
+        terms = self._confirmed.get("tos")
+        return deepcopy(terms) if isinstance(terms, dict) else {}
+
+    def complete(self, *, first_name: str, last_name: str, birthday: date,
+                 accepted_terms_version: str):
+        self._require("ready_to_complete")
+        terms = self._confirmed.get("tos")
+        version = terms.get("content_version") if isinstance(terms, dict) else None
+        if not isinstance(version, str) or not version or accepted_terms_version != version:
+            raise MuseAppError("register_completion", "current_terms_confirmation_required")
+        if (not isinstance(first_name, str) or not first_name.strip() or
+                not isinstance(last_name, str) or not last_name.strip() or
+                type(birthday) is not date or birthday >= date.today()):
+            raise ValueError("需要真实姓名及早于今天的出生日期")
+        payload = {**self.context.fields(), "completion_handle": self._confirmed["completion_handle"],
+                   "contact_point": self._email, "first_name": first_name.strip(), "last_name": last_name.strip(),
+                   "date_of_birth": birthday.isoformat(), "tos_content_version": version}
+        # 该 APK 新用户分支 region=null + explicitNulls=false，故省略 region。
+        data = self._post("register_completion", payload, completion=True)
+        if not all(isinstance(data.get(key), str) and data[key].strip()
+                   for key in CREDENTIAL_FIELDS):
+            self.state = "completion_unknown"
+            raise OfficialResultUnknownError("Muse App 开户响应未确认有效凭证，不自动重试", stage="register_completion")
+        refresh = data.get("refresh_token")
+        self._credentials = deepcopy(data)
+        self._credentials["refresh_token"] = refresh if isinstance(refresh, str) and refresh.strip() else None
+        self.registration_result = classify_completion_response(
+            data, http_status=self.events[-1]["http_status"])
+        self.state = "credentials_received"  # 不表示候补/激活/聊天已验证。
+        return dict(self._credentials)
+
+    def read_activation_status(self, *, with_device_context=False) -> dict:
+        params = {"device_id": self.context.fields()["device_id"]} if with_device_context else None
+        return self._read_status("/hatch/activation_statuses", classify_native_activation_status, params=params)
+
+    def read_terms_status(self) -> dict:
+        return self._read_status("/hatch/tos_status", classify_native_terms_status)
+
+    def read_profile(self) -> dict:
+        # 仅保留查询是否成功与字段名，完整资料只进入加密证据。
+        return self._read_status("/hatch/viewer/profile", None)
+
+    def load_status_credentials(self, credentials: dict):
+        self._require("new")
+        if not all(isinstance(credentials.get(key), str) and credentials[key].strip() for key in CREDENTIAL_FIELDS):
+            raise ValueError("状态查询缺少完整凭证")
+        self._credentials = deepcopy(credentials)
+        self.state = "credentials_received"
+
+    def read_age_verification_status(self) -> dict:
+        return self._read_status("/hatch/age_verification/status", classify_age_verification_status)
+
+    def _read_status(self, path: str, classify, *, params=None) -> dict:
+        self._require("credentials_received")
+        self.checkpoint()
+        observation = {"path": path, "http_status": None, "outcome": "unknown",
+                       "connection": {"available": False},
+                       "query_context": "installation" if params else "session",
+                       "time_utc": datetime.now(timezone.utc).isoformat()}
+        started = monotonic()
+        # APK onLoginComplete -> buildLoginSession -> SessionSnapshot 使用 Abra。
+        # FRL 凭证存在独立存储中，不能直接替代此 Bearer；现场已验证 401/200 差异。
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": USER_AGENT,
+                   "Authorization": "Bearer " + self._credentials["abra_access_token"]}
+        try:
+            with self.transport.get(self.base_url + path, headers=headers, params=params,
+                                  proxies=dict(self._proxies), timeout=(10, 30),
+                                  stream=True, allow_redirects=False) as response:
+                observation["http_status"] = response.status_code
+                observation["response_received_at"] = datetime.now(timezone.utc).isoformat()
+                try:
+                    observation["connection"] = connection_evidence(response)
+                except Exception:
+                    observation["connection"] = {"available": False, "diagnostic_failed": True}
+                self._capture_response(path, response, event=observation, started=started)
+                try:
+                    data = response.json()
+                except ValueError:
+                    data = None
+                if isinstance(data, dict):
+                    observation["response_field_names"] = sorted(data)
+                if 200 <= response.status_code < 300 and isinstance(data, dict):
+                    observation["outcome"] = "received"
+                    if classify is not None:
+                        observation["snapshot"] = classify(
+                            data, observed_at=datetime.now(timezone.utc).isoformat(),
+                            context={"client": "app_protocol"})
+                elif response.status_code == 401:
+                    observation["outcome"] = "authentication_failed"
+                else:
+                    observation["outcome"] = "unconfirmed"
+        except requests.RequestException as exc:
+            self._record_user_agent(observation)
+            observation["outcome"] = "transport_failed"
+            self._capture_record({"capture_schema_version": 2, "stage": path,
+                "http_status": observation["http_status"], "outcome": "transport_failed",
+                "request_started_at": observation["time_utc"],
+                "request_finished_at": datetime.now(timezone.utc).isoformat(),
+                "duration_ms": round((monotonic() - started) * 1000, 3),
+                "connection": deepcopy(observation["connection"]), "error_type": type(exc).__name__,
+                "user_agent_evidence": deepcopy(getattr(self.transport, "last_user_agent_evidence", None)),
+                "request_headers": deepcopy(getattr(self.transport, "last_request_headers", None))})
+        # 查询失败不覆盖开户结论，也不驱动重新开户；每次观察独立保存。
+        self.registration_result.setdefault("access_observations", []).append(deepcopy(observation))
+        return observation
+
+    def close(self):
+        try:
+            self.transport.close()
+        finally:
+            self._token = self._auth_state = self._email = ""
+            self._confirmed.clear()
+            self._credentials.clear()
+            self.state = "closed"

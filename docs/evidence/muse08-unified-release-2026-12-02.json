@@ -1,0 +1,189 @@
+{
+  "recorded_at": "2026-12-02T10:25:39.214638+00:00",
+  "scope": "user_authorized_unified_local_release",
+  "build": "muse-app-v2-20261202-r1",
+  "result_schema_version": 2,
+  "application": {
+    "url": "http://127.0.0.1:8000",
+    "muse_url": "http://127.0.0.1:8000/accounts/muse",
+    "pid": 30800,
+    "launcher_pid": 40172,
+    "database": "D:\\Axiangmu\\Snow Auto Register\\account_manager.db",
+    "key_file": "D:\\Axiangmu\\Snow Auto Register\\.secrets\\credential_key",
+    "counts": {
+      "accounts": 1,
+      "task_runs": 12,
+      "configs": 114,
+      "muse_attempts": 0,
+      "muse_installations": 0
+    }
+  },
+  "solver": {
+    "url": "http://127.0.0.1:8889/",
+    "pid": 7248,
+    "browser_type": "chrome",
+    "root_http": 200,
+    "browser_pool_initialized": true,
+    "business_captcha_test": "not_executed"
+  },
+  "static": {
+    "asset": "/assets/index-BS3JzqlV.js",
+    "sha256": "228618cbf376e6892a99273ecda8126ce6bc425e48689d3018bcc9ec5ce65dfa",
+    "http_matches_local": true
+  },
+  "regression": {
+    "tests": 267,
+    "failures": 0,
+    "errors": 0,
+    "passed_report": 253,
+    "subtests_passed_report": 14,
+    "evidence": "D:\\Axiangmu\\Snow Auto Register\\outputs\\muse08-code-validation-2026-12-02\\regression.xml"
+  },
+  "live_ui": {
+    "scope": "live_8000_readonly_ui",
+    "real_registration": false,
+    "backend": {
+      "build": "muse-app-v2-20261202-r1",
+      "app_protocol_enabled": true,
+      "result_schema_version": 2,
+      "count": 1,
+      "concurrency": 1,
+      "retry": 0,
+      "otp_modes": [
+        "auto_global_mailbox",
+        "manual"
+      ]
+    },
+    "asset": "/assets/index-BS3JzqlV.js",
+    "asset_sha256": "228618cbf376e6892a99273ecda8126ce6bc425e48689d3018bcc9ec5ce65dfa",
+    "checks": [
+      "Legacy route, independent Muse tabs, protocol capability and public-service summaries load after refresh",
+      "GPT page keeps its own controls and does not request Muse API",
+      "Muse service links open the existing settings and proxy pages",
+      "Live Muse export matches live local account range"
+    ],
+    "status": "passed",
+    "page_errors": [],
+    "blocked_write_requests": [],
+    "account_count_before": 1,
+    "account_count_after": 1,
+    "task_count_before": 12,
+    "task_count_after": 12
+  },
+  "backup": {
+    "backup_path": "D:\\systemCache\\muse08-release-backup-20261202-175629",
+    "scope": "online_sqlite_backup_and_private_restore_copy",
+    "databases": [
+      {
+        "name": "current8000",
+        "integrity": "ok",
+        "counts": {
+          "accounts": 1,
+          "task_runs": 12,
+          "task_logs": 12,
+          "configs": 114,
+          "muse_attempts": 0,
+          "muse_installations": 0
+        },
+        "existing_envelopes_decrypted": 0,
+        "fresh_key_instance_roundtrip": "passed",
+        "restore_copy_migration_and_counts": "passed",
+        "sha256": "a28a612545f8c01f6ee596a584f7fcc7cd382621ca5cffe53025b7cc70b404b4"
+      },
+      {
+        "name": "legacy8011",
+        "integrity": "ok",
+        "counts": {
+          "accounts": 1,
+          "task_runs": 2,
+          "task_logs": 2,
+          "configs": 119
+        },
+        "existing_envelopes_decrypted": 0,
+        "fresh_key_instance_roundtrip": "passed",
+        "restore_copy_migration_and_counts": "passed",
+        "sha256": "70f5609a62af92e7d4697b75de62b1993194ef01a99ed2417cd32764f75566dc"
+      }
+    ],
+    "status": "passed"
+  },
+  "cleanup": [
+    {
+      "kind": "old-backend",
+      "root": 35028,
+      "process_ids": [
+        35028,
+        2452,
+        12800,
+        34492,
+        35604,
+        35636,
+        668,
+        32004,
+        14648,
+        21928,
+        34324,
+        23500,
+        4700,
+        2424,
+        24008,
+        13164,
+        31684,
+        34948,
+        32068
+      ]
+    },
+    {
+      "kind": "orphan-old-solver",
+      "root": 24388,
+      "process_ids": [
+        24388,
+        34876,
+        32608,
+        30312,
+        33108,
+        36568,
+        16564,
+        12672,
+        30180,
+        18004
+      ]
+    },
+    {
+      "kind": "old-html-preview",
+      "root": 29804,
+      "process_ids": [
+        29804,
+        34868,
+        33012
+      ]
+    },
+    {
+      "kind": "isolated-validation",
+      "root": 29616,
+      "process_ids": [
+        29616,
+        37992
+      ]
+    }
+  ],
+  "legacy_database_archive": "D:/systemCache/muse08-release-backup-20261202-175629/legacy8011-original.db",
+  "retired_ports_without_listeners": [
+    8010,
+    8011,
+    5173,
+    5174,
+    18109,
+    18111
+  ],
+  "single_start_entry": "scripts/start_local_service.ps1",
+  "start_is_idempotent": true,
+  "real_registration": "not_executed_this_release",
+  "D7": "未执行",
+  "limitations": [
+    "No new official OTP or registration calls",
+    "No real existing encrypted recovery envelope in original databases",
+    "Independent TOS/profile, saved-account remote status refresh and standard HAR remain outside first release"
+  ],
+  "rollback": "Use protected backup; reconcile any new data before database rollback; do not overwrite post-release data blindly"
+}

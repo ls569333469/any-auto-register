@@ -1,0 +1,95 @@
+{
+  "scope": "Read-only GET probes; no new OTP or registration requests. Proxy credentials omitted.",
+  "results": [
+    {
+      "label": "direct-no-environment-proxy",
+      "url": "https://ipinfo.io/json",
+      "checked_at_utc": "2026-12-01T17:45:04.472660+00:00",
+      "trust_env": false,
+      "explicit_proxy_enabled": false,
+      "status": 200,
+      "connection_host": "ipinfo.io",
+      "connection_port": 443,
+      "tunnel_host": null,
+      "tunnel_port": null,
+      "socket_peer": [
+        "34.117.59.81",
+        443
+      ],
+      "ip_info": {
+        "ip": "13.159.223.97",
+        "country": "JP",
+        "region": "Tokyo",
+        "city": "Tokyo",
+        "org": "AS16509 Amazon.com, Inc."
+      }
+    },
+    {
+      "label": "explicit-shifter-ipinfo",
+      "url": "https://ipinfo.io/json",
+      "checked_at_utc": "2026-12-01T17:45:05.542939+00:00",
+      "trust_env": false,
+      "explicit_proxy_enabled": true,
+      "status": 200,
+      "connection_host": "p.shifter.io",
+      "connection_port": 443,
+      "tunnel_host": "ipinfo.io",
+      "tunnel_port": 443,
+      "socket_peer": [
+        "168.144.246.248",
+        443
+      ],
+      "proxy_host": "p.shifter.io",
+      "proxy_port": 443,
+      "ip_info": {
+        "ip": "14.13.84.96",
+        "country": "JP",
+        "region": "Ehime",
+        "city": "Uchiko",
+        "org": "AS2516 KDDI CORPORATION"
+      }
+    },
+    {
+      "label": "explicit-shifter-second-ip-source",
+      "url": "https://api.ipify.org",
+      "checked_at_utc": "2026-12-01T17:45:07.522964+00:00",
+      "trust_env": false,
+      "explicit_proxy_enabled": true,
+      "status": 200,
+      "connection_host": "p.shifter.io",
+      "connection_port": 443,
+      "tunnel_host": "api.ipify.org",
+      "tunnel_port": 443,
+      "socket_peer": [
+        "168.144.246.248",
+        443
+      ],
+      "proxy_host": "p.shifter.io",
+      "proxy_port": 443,
+      "reported_ip": "14.13.84.96"
+    },
+    {
+      "label": "explicit-shifter-hatch-target-connection",
+      "url": "https://hatch-api.meta.ai/",
+      "checked_at_utc": "2026-12-01T17:45:09.631571+00:00",
+      "trust_env": false,
+      "explicit_proxy_enabled": true,
+      "status": 403,
+      "connection_host": "p.shifter.io",
+      "connection_port": 443,
+      "tunnel_host": "hatch-api.meta.ai",
+      "tunnel_port": 443,
+      "socket_peer": [
+        "168.144.246.248",
+        443
+      ],
+      "proxy_host": "p.shifter.io",
+      "proxy_port": 443,
+      "response_json": {
+        "title": "Forbidden",
+        "detail": "Path '' is reserved and cannot be accessed.",
+        "status": 403
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "scope": "Read-only analysis of existing HAR, no request replay or registration",
+  "failures": [
+    {
+      "file": "muse.ai.har",
+      "entry": 76,
+      "path": "/api/auth/check",
+      "status": 403,
+      "error": {
+        "type": "hatchAdmissionInvalidated",
+        "reason": "activation",
+        "status": 403
+      },
+      "retry_after_header_present": false,
+      "ratelimit_header_names": [],
+      "trace_header_names": [
+        "x-fb-fwdproxy-request-id",
+        "x-hatch-auth-check-id",
+        "x-vercel-id"
+      ],
+      "response_schema_keys": [
+        "type",
+        "reason",
+        "status"
+      ]
+    },
+    {
+      "file": "muse3.ai.har",
+      "entry": 203,
+      "path": "/api/auth/native/register-completion",
+      "status": 403,
+      "error": {
+        "type": "registrationBlocked",
+        "status": 403
+      },
+      "retry_after_header_present": false,
+      "ratelimit_header_names": [],
+      "trace_header_names": [
+        "x-fb-fwdproxy-request-id",
+        "x-vercel-id"
+      ],
+      "response_schema_keys": [
+        "type",
+        "title",
+        "detail",
+        "status"
+      ]
+    },
+    {
+      "file": "muse4.ai.har",
+      "entry": 243,
+      "path": "/api/auth/native/register-completion",
+      "status": 403,
+      "error": {
+        "type": "registrationBlocked",
+        "status": 403
+      },
+      "retry_after_header_present": false,
+      "ratelimit_header_names": [],
+      "trace_header_names": [
+        "x-fb-fwdproxy-request-id",
+        "x-vercel-id"
+      ],
+      "response_schema_keys": [
+        "type",
+        "title",
+        "detail",
+        "status"
+      ]
+    }
+  ]
+}

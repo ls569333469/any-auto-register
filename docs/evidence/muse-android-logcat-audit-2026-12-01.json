@@ -1,0 +1,47 @@
+{
+  "source": "MuMu existing Android logcat, read-only dump; no log clearing, restart or root",
+  "device": "127.0.0.1:16384",
+  "timezone_note": "Times are device log display values; device timezone was not independently verified.",
+  "host_logs_checked": 9,
+  "host_log_muse_endpoint_hits": 0,
+  "events": [
+    {
+      "device_log_time": "12-01 16:58:33.163",
+      "from": "null",
+      "to": "REQUEST_WAITLIST",
+      "hasProvisionedVm": false
+    },
+    {
+      "device_log_time": "12-01 16:58:36.739",
+      "from": "REQUEST_WAITLIST",
+      "to": "ALREADY_WAITLISTED",
+      "hasProvisionedVm": false
+    },
+    {
+      "device_log_time": "12-01 16:59:55.536",
+      "from": "null",
+      "to": "ALREADY_WAITLISTED",
+      "hasProvisionedVm": false
+    },
+    {
+      "device_log_time": "12-01 16:59:59.724",
+      "from": "ALREADY_WAITLISTED",
+      "to": "DISCLOSURE_ToS",
+      "hasProvisionedVm": false
+    },
+    {
+      "device_log_time": "12-01 17:00:16.542",
+      "from": "DISCLOSURE_ToS",
+      "to": "VM_PROVISIONING",
+      "hasProvisionedVm": false
+    },
+    {
+      "device_log_time": "12-01 17:00:19.024",
+      "from": "VM_PROVISIONING",
+      "to": "FULLY_ACTIVATED",
+      "hasProvisionedVm": true
+    }
+  ],
+  "http_endpoints_observed": [],
+  "limitations": "No HTTP status, request body, historical egress IP or server decision rationale recovered. UI shows name-selection exchange and free-tier account. User reports direct-region waitlist then Shifter Japan login access; logs alone do not prove cause. No secrets or raw logs saved."
+}

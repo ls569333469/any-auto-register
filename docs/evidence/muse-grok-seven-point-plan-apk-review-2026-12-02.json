@@ -1,0 +1,464 @@
+{
+  "review_date": "2026-12-02",
+  "scope": "plan_and_existing_apk_disassembly_review",
+  "plan_revision": "v1.1",
+  "manifest_apk_sha256": "076b644e92248b41c77b192422e5c73025642ff3acd2df1008c1f36348e78354",
+  "independent_redecompilation": false,
+  "native_runtime_test": false,
+  "live_registration": false,
+  "product_code_changed": false,
+  "file_count": 18,
+  "files": [
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/AuthSendOtpRequestJson.txt",
+      "sha256": "52b32a2962b4678bb461a227658be0e89bb56e6c2e2fb1ce6ac9ba4a21c39366",
+      "manifest_match": true,
+      "dex": "classes2.dex",
+      "anchors": [
+        {
+          "match": "FIELDS",
+          "first": {
+            "line": 6,
+            "text": "FIELDS"
+          },
+          "count": 1
+        },
+        {
+          "match": "->supports_xapp_two_factor_ntp_upsell Z",
+          "first": {
+            "line": 71,
+            "text": "00000050  iput-boolean v4, v5, Lcom/facebook/aura/auth/login/nativeflow/AuthSendOtpRequestJson;->supports_xapp_two_factor_ntp_upsell Z"
+          },
+          "count": 11
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/HatchAuthApi$sendOtp$2.txt",
+      "sha256": "cd4f44dd3536207d6609a9863f139c7c155c24cf0f144ab50996bad5c3d03fb9",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "xor-int/lit8 v11, v5, 1",
+          "first": {
+            "line": 92,
+            "text": "0000004a  xor-int/lit8 v11, v5, 1"
+          },
+          "count": 1
+        },
+        {
+          "match": "->postWithFamilyDeviceId$default",
+          "first": {
+            "line": 127,
+            "text": "000000d6  invoke-static/range v20 ... v27, Lcom/facebook/aura/auth/login/nativeflow/HatchAuthApi;->postWithFamilyDeviceId$default(Lcom/facebook/aura/auth/login/nativeflow/HatchAuthApi; Lcom/facebook/aura/network/api/StefiHatchPath; [B Ljava/lang/String; Z LX/2M4; I Ljava/lang/Object;)Ljava/lang/Object;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/NativeLoginViewModel$requestOtp$result$1.txt",
+      "sha256": "9ba8e0f9886ca43901d7dcdf4fdb1e484b7bfe90e7696991db84fffbbe836b2b",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "$isResend Z",
+          "first": {
+            "line": 9,
+            "text": "$isResend Z public final synthetic"
+          },
+          "count": 4
+        },
+        {
+          "match": "xor-int/lit8 v10, v0, 1",
+          "first": {
+            "line": 97,
+            "text": "0000006a  xor-int/lit8 v10, v0, 1"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/AuthSilentAuthCapabilityJson.txt",
+      "sha256": "942e92e9e5924aae7ad521dc8f0c981a1fcfb2b87c2497452de77ad872fd9953",
+      "manifest_match": true,
+      "dex": "classes2.dex",
+      "anchors": [
+        {
+          "match": "->MUSE_DRY_RUN",
+          "first": {
+            "line": 40,
+            "text": "0000000e  sget-object v0, Lcom/facebook/aura/auth/login/nativeflow/HatchSilentAuthUseCase;->MUSE_DRY_RUN Lcom/facebook/aura/auth/login/nativeflow/HatchSilentAuthUseCase;"
+          },
+          "count": 3
+        },
+        {
+          "match": "use_cases",
+          "first": {
+            "line": 9,
+            "text": "use_cases Ljava/util/List; public final"
+          },
+          "count": 12
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/AuthConfirmOtpRequestJson.txt",
+      "sha256": "40d303c7b56a71bd0246a9fffaf815b514fa2d29b0645a92e5a290ada4c00fc2",
+      "manifest_match": true,
+      "dex": "classes2.dex",
+      "anchors": [
+        {
+          "match": "const/4 v1, 1",
+          "first": {
+            "line": 62,
+            "text": "00000030  const/4 v1, 1"
+          },
+          "count": 1
+        },
+        {
+          "match": "->supports_account_selection Z",
+          "first": {
+            "line": 64,
+            "text": "00000036  iput-boolean v1, v3, Lcom/facebook/aura/auth/login/nativeflow/AuthConfirmOtpRequestJson;->supports_account_selection Z"
+          },
+          "count": 11
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/HatchLandingPresentation.txt",
+      "sha256": "f3c7746ccbc36bbda4a7e2d066c4d908894c3be6a013586a07f433b61ea4cd8c",
+      "manifest_match": true,
+      "dex": "classes2.dex",
+      "anchors": [
+        {
+          "match": "\"neutral\"",
+          "first": {
+            "line": 25,
+            "text": "0000001a  const-string v2, \"neutral\""
+          },
+          "count": 1
+        },
+        {
+          "match": "->DRAWN",
+          "first": {
+            "line": 41,
+            "text": "0000005e  sput-object v0, Lcom/facebook/aura/auth/login/nativeflow/HatchLandingPresentation;->DRAWN Ljava/util/Set;"
+          },
+          "count": 2
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/tos/HatchDisclosurePresentation.txt",
+      "sha256": "b494556d6d9a24d410bcd8657750836d075cc384a28847031e00c4051fd8a052",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "\"dedicated_prose_screen\"",
+          "first": {
+            "line": 27,
+            "text": "00000018  const-string v2, \"dedicated_prose_screen\""
+          },
+          "count": 1
+        },
+        {
+          "match": "\"itemized_consent_screen\"",
+          "first": {
+            "line": 33,
+            "text": "00000030  const-string v2, \"itemized_consent_screen\""
+          },
+          "count": 1
+        },
+        {
+          "match": "->DRAWN",
+          "first": {
+            "line": 58,
+            "text": "00000098  sput-object v0, Lcom/facebook/aura/auth/login/tos/HatchDisclosurePresentation;->DRAWN Ljava/util/Set;"
+          },
+          "count": 3
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/AuthOsAgeCollectionJson.txt",
+      "sha256": "1c5d3c60ba1fcea8cc1ce81d1afd0fcda33ff3cdf09e59bdc8de5d3c7fd69d79",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "METHOD <init>()V",
+          "first": {
+            "line": 18,
+            "text": "METHOD <init>()V"
+          },
+          "count": 1
+        },
+        {
+          "match": "METHOD write$Self",
+          "first": {
+            "line": 32,
+            "text": "METHOD write$Self$fbandroid_express_aura_java_com_facebook_aura_auth_login_nativeflow_api_api(Lcom/facebook/aura/auth/login/nativeflow/AuthOsAgeCollectionJson; LX/Da8; LX/Da5;)V"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/AuthRegisterCompletionRequestJson.txt",
+      "sha256": "f9f174307b58e7eadb949d0de9b506f7e66a8eb711c50bc03184883e2c126fb5",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "os_age_range Ljava/lang/String;",
+          "first": {
+            "line": 15,
+            "text": "os_age_range Ljava/lang/String; public final"
+          },
+          "count": 12
+        },
+        {
+          "match": "attestation Lcom/facebook/aura/auth/login/nativeflow/AuthRegistrationAttestationJson;",
+          "first": {
+            "line": 8,
+            "text": "attestation Lcom/facebook/aura/auth/login/nativeflow/AuthRegistrationAttestationJson; public final"
+          },
+          "count": 12
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/NativeLoginViewModel.txt",
+      "sha256": "0ecc11624a49b9fdcb5f30e730b0dee89afb54c30eec458a808b63a88983919f",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "METHOD awaitOsAgeRange",
+          "first": {
+            "line": 2649,
+            "text": "METHOD awaitOsAgeRange(LX/EQR; LX/2M4;)Ljava/lang/Object;"
+          },
+          "count": 1
+        },
+        {
+          "match": "->rangeJson",
+          "first": {
+            "line": 2688,
+            "text": "00000088  iget-object v2, v0, Lcom/facebook/aura/activation/ageverification/osage/intf/OsAgeAnswer;->rangeJson Ljava/lang/String;"
+          },
+          "count": 1
+        },
+        {
+          "match": "METHOD osAgeRange",
+          "first": {
+            "line": 11481,
+            "text": "METHOD osAgeRange(Ljava/lang/String; Landroid/app/Activity;)LX/EQR;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/NativeLoginViewModel$completeRegistration$1.txt",
+      "sha256": "b74853ac8c28928b72967c3a43fff30859fadeef72a64133a263754f3cd09d1c",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "->access$awaitOsAgeRange",
+          "first": {
+            "line": 153,
+            "text": "00000118  invoke-static v2, v5, v0, Lcom/facebook/aura/auth/login/nativeflow/NativeLoginViewModel;->access$awaitOsAgeRange(Lcom/facebook/aura/auth/login/nativeflow/NativeLoginViewModel; LX/EQR; LX/2M4;)Ljava/lang/Object;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/HatchAuthApi$registerCompletion$2.txt",
+      "sha256": "067f21913f450738f4c1a0ddfbf244fa1848a6724715ba1bc634710ce33a8510",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "->$osAgeRange",
+          "first": {
+            "line": 34,
+            "text": "00000024  iput-object v11, v1, Lcom/facebook/aura/auth/login/nativeflow/HatchAuthApi$registerCompletion$2;->$osAgeRange Ljava/lang/String;"
+          },
+          "count": 4
+        },
+        {
+          "match": "->access$postWithFamilyDeviceId",
+          "first": {
+            "line": 165,
+            "text": "00000136  invoke-static/range v27 ... v32, Lcom/facebook/aura/auth/login/nativeflow/HatchAuthApi;->access$postWithFamilyDeviceId(Lcom/facebook/aura/auth/login/nativeflow/HatchAuthApi; Lcom/facebook/aura/network/api/StefiHatchPath; [B Ljava/lang/String; Z LX/2M4;)Ljava/lang/Object;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/HatchAuthApi.txt",
+      "sha256": "3a1301b88013b7ff02cee6f57952f56abeb667164529c4151b9c2cb1ea98f4e1",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "->awaitFamilyDeviceId",
+          "first": {
+            "line": 229,
+            "text": "0000008a  invoke-virtual v0, v9, Lcom/facebook/aura/auth/deviceid/fdid/AuraFamilyDeviceId;->awaitFamilyDeviceId(LX/2M4;)Ljava/lang/Object;"
+          },
+          "count": 1
+        },
+        {
+          "match": "HatchAuthClient;->post",
+          "first": {
+            "line": 248,
+            "text": "000000d4  invoke-virtual/range v4 ... v9, Lcom/facebook/aura/auth/login/hatchauth/HatchAuthClient;->post(Lcom/facebook/aura/network/api/StefiHatchPath; [B Ljava/lang/String; Z LX/2M4;)Ljava/lang/Object;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/deviceid/HatchAttestationDeviceId.txt",
+      "sha256": "778b5853afe9efe998b6803b35cb14bf420dec85f8a43f081d24d55c8c3d7ee9",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "AuraDeviceId;->get",
+          "first": {
+            "line": 29,
+            "text": "00000004  invoke-virtual v0, Lcom/facebook/aura/auth/deviceid/AuraDeviceId;->get()Ljava/lang/String;"
+          },
+          "count": 1
+        },
+        {
+          "match": "->toUpperCase",
+          "first": {
+            "line": 32,
+            "text": "00000010  invoke-virtual v1, v0, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/network/tigon/transport/TigonTransportFactory.txt",
+      "sha256": "e3c894a6ecd1d86005156d24c35cc6a050755562827731bb398f8e358e55a142",
+      "manifest_match": true,
+      "dex": "classes4.dex",
+      "anchors": [
+        {
+          "match": "METHOD willUseTigon",
+          "first": {
+            "line": 208,
+            "text": "METHOD willUseTigon(Lcom/facebook/aura/network/transport/HatchAuthScheme;)Z"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/network/tigon/transport/TigonHatchHttpClient.txt",
+      "sha256": "3899ad75b2ece3404714cbe3d97edc84dbe3afbedd09d14ff0b21f4cb444eeb8",
+      "manifest_match": true,
+      "dex": "classes6.dex",
+      "anchors": [
+        {
+          "match": "METHOD executeInternal",
+          "first": {
+            "line": 382,
+            "text": "METHOD executeInternal(Lcom/facebook/aura/network/transport/HatchHttpRequest; Ljava/lang/String; LX/2M4;)Ljava/lang/Object;"
+          },
+          "count": 1
+        },
+        {
+          "match": "METHOD resolvedHeaders",
+          "first": {
+            "line": 784,
+            "text": "METHOD resolvedHeaders(Lcom/facebook/aura/network/transport/HatchHttpRequest; Ljava/lang/String; Ljava/lang/Integer; Ljava/lang/String;)Ljava/util/Map;"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/auth/login/nativeflow/AuthCredentialsJson.txt",
+      "sha256": "65e297e43625a7b8f4b1db2e512b46d986b6608520f4faf61ddccf68f5733f73",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "requires_birthday",
+          "first": {
+            "line": 40,
+            "text": "requires_birthday Z public final"
+          },
+          "count": 12
+        },
+        {
+          "match": "show_muse_transparency",
+          "first": {
+            "line": 45,
+            "text": "show_muse_transparency Z public final"
+          },
+          "count": 12
+        },
+        {
+          "match": "two_factor_state",
+          "first": {
+            "line": 59,
+            "text": "two_factor_state Ljava/lang/String; public final"
+          },
+          "count": 12
+        }
+      ]
+    },
+    {
+      "path": "outputs/muse-apk-registration-review-2026-12-02/bytecode/app/com/facebook/aura/json/HatchJsonKt$HatchJson$1.txt",
+      "sha256": "85a059dd7621fb77a421a386a25990caffb25bb560744fedef09936a65cee65a",
+      "manifest_match": true,
+      "dex": "classes5.dex",
+      "anchors": [
+        {
+          "match": "LX/DcH;->A0C Z",
+          "first": {
+            "line": 41,
+            "text": "0000000a  iput-boolean v0, v2, LX/DcH;->A0C Z"
+          },
+          "count": 1
+        },
+        {
+          "match": "LX/DcH;->A0B Z",
+          "first": {
+            "line": 43,
+            "text": "00000012  iput-boolean v1, v2, LX/DcH;->A0B Z"
+          },
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "findings": [
+    "separate_os_age_collection_from_post_registration_age_verification",
+    "distinguish_send_otp_model_defaults_from_caller_values",
+    "first_send_vs_resend_silent_auth",
+    "use_exact_presentation_wire_values",
+    "do_not_assume_in_memory_interaction_survives_restart",
+    "preserve_branch_specific_handles_and_priority",
+    "trace_family_id_initialization_without_assuming_header_injection",
+    "separate_raw_age_states_from_normalized_enums",
+    "validate_serialization_and_region_per_branch"
+  ]
+}

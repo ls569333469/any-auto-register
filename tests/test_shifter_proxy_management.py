@@ -232,7 +232,7 @@ def test_redact_text_hides_token_in_query_and_does_not_rewrite_plain_errors():
 
 
 def test_usage_not_configured_does_not_call_network():
-    with mock.patch("core.shifter.requests.get") as get:
+    with mock.patch("core.shifter._usage_request") as get:
         result = shifter.fetch_usage()
     get.assert_not_called()
     assert result["status"] == shifter.STATUS_NOT_CONFIGURED
@@ -252,12 +252,12 @@ def test_usage_http_errors_are_mapped(http_status, expected):
     config_store.set(shifter.KEY_API_TOKEN, "secret-token-aaaa")
     response = mock.Mock()
     response.status_code = http_status
-    with mock.patch("core.shifter.requests.get", return_value=response) as get:
+    with mock.patch("core.shifter._usage_request", return_value=response) as get:
         result = shifter.fetch_usage()
     get.assert_called_once()
     args, kwargs = get.call_args
-    assert args[0] == shifter.USAGE_URL
-    assert kwargs["params"] == {"api_token": "secret-token-aaaa"}
+    assert args == ("secret-token-aaaa",)
+    assert kwargs == {}
     assert result["status"] == expected
     assert result["message"] == shifter.STATUS_MESSAGES[expected]
     assert "secret-token-aaaa" not in str(result)
@@ -267,7 +267,7 @@ def test_usage_network_error_is_redacted(caplog):
     config_store.set(shifter.KEY_API_TOKEN, "secret-token-bbbb")
     with caplog.at_level(logging.WARNING, logger="core.shifter"):
         with mock.patch(
-            "core.shifter.requests.get",
+            "core.shifter._usage_request",
             side_effect=Exception("GET https://shifter.io/api/v1/user/usage?api_token=secret-token-bbbb failed"),
         ):
             result = shifter.fetch_usage()
@@ -278,12 +278,35 @@ def test_usage_network_error_is_redacted(caplog):
     assert "api_token=***" in result["reason"]
 
 
+def test_usage_ignores_capture_and_environment_proxies_without_disabling_tls(monkeypatch):
+    import requests
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9000")
+    session = requests.Session()
+    seen = []
+    def send(request, **kwargs):
+        seen.append((request, kwargs))
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b'{}'
+        response.request = request
+        return response
+    monkeypatch.setattr(session, "send", send)
+    monkeypatch.setattr(shifter.requests, "Session", lambda: session)
+    with mock.patch("requests.utils.getproxies", return_value={"https": "http://127.0.0.1:9000"}):
+        assert shifter._usage_request("test-token").status_code == 200
+    request, options = seen[0]
+    assert not session.trust_env
+    assert options["proxies"] == {} and options["verify"] is True
+    assert options["allow_redirects"] is False
+    assert options["timeout"] == shifter.USAGE_TIMEOUT_SECONDS
+
+
 def test_usage_success_and_no_valid_plan_status():
     config_store.set(shifter.KEY_API_TOKEN, "secret-token-cccc")
     ok_response = mock.Mock()
     ok_response.status_code = 200
     ok_response.json.return_value = {"error": None, "code": 200, "data": OFFICIAL_USAGE_DATA}
-    with mock.patch("core.shifter.requests.get", return_value=ok_response):
+    with mock.patch("core.shifter._usage_request", return_value=ok_response):
         ok = shifter.fetch_usage()
     assert ok["status"] == shifter.STATUS_OK
     assert ok["totals"]["remaining_display"] == "12.7 GB"
@@ -291,7 +314,7 @@ def test_usage_success_and_no_valid_plan_status():
     empty_response = mock.Mock()
     empty_response.status_code = 200
     empty_response.json.return_value = {"error": None, "code": 200, "data": {"totals": {}, "memberships": []}}
-    with mock.patch("core.shifter.requests.get", return_value=empty_response):
+    with mock.patch("core.shifter._usage_request", return_value=empty_response):
         empty = shifter.fetch_usage()
     assert empty["status"] == shifter.STATUS_NO_VALID_PLAN
     assert empty["message"] == "无有效套餐"
@@ -635,3 +658,26 @@ def test_json_probe_uses_official_json_endpoint(monkeypatch):
     assert seen["proxies"]["https"] == "http://proxy.example:443"
     assert shifter._parse_ipinfo(response.json())["country"] == "DE"
     assert shifter._parse_ipinfo(response.json())["ip"] == "198.51.100.20"
+
+
+def test_exit_observation_uses_snapshot_without_direct_probe_or_persistence(monkeypatch):
+    reply = mock.Mock(status_code=200)
+    reply.json.return_value = {"ip": "192.0.2.123", "country": "JP"}
+    with mock.patch.object(shifter, "_ipinfo_request", return_value=reply) as request, \
+         mock.patch.object(shifter, "_direct_comparison") as direct, \
+         mock.patch.object(shifter, "_save_json") as save:
+        result = shifter.check_connectivity(persist=False, proxy_url="http://snapshot.test:8080", compare_direct=False)
+    request.assert_called_once_with(proxies={"http": "http://snapshot.test:8080", "https": "http://snapshot.test:8080"})
+    direct.assert_not_called()
+    save.assert_not_called()
+    assert result["ok"] is True and result["ip"] == "192.0.2.123"
+    assert result["exit_confirmed"] is False and result["direct_comparison"] is None
+
+
+def test_exit_observation_error_does_not_fall_back_to_direct():
+    with mock.patch.object(shifter, "_ipinfo_request", side_effect=RuntimeError("offline")) as request, \
+         mock.patch.object(shifter, "_direct_comparison") as direct:
+        result = shifter.check_connectivity(persist=False, proxy_url="http://snapshot.test:8080", compare_direct=False)
+    assert result["ok"] is False
+    request.assert_called_once()
+    direct.assert_not_called()

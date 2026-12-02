@@ -1,0 +1,1020 @@
+{
+  "preserved_at": "2026-12-01 11:43:49 Asia/Shanghai",
+  "capture_dir": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4",
+  "window_gap": "2026-12-01 约 11:40 Asia/Shanghai 现场核对：可见窗口中没有 Muse / 等候名单 / DevTools / Playwright Chromium；当前可见 Chrome 窗口不是候补页，也没有 9222 等远程调试端口。因此无法从现有候补无痕窗口再导出第四份现场 HAR，也无法核对该窗口的 URL、候补文案或 Network 起点。按方案 A：不重开该窗口，不启动旧 Playwright 配置目录恢复会话。窗口缺失及第四份 HAR 未能导出，记为证据缺口。",
+  "coverage_conclusion": "已保全 Downloads 中三份用户原件（复制后哈希一致），以及 muse-shifter-capture 中的 chrome-netlog-2/3/4/5 及其 snap。这三份 HAR 合计可用于对照既有前置、发码、验码和资料提交 403 记录，但不能称为一次完整新注册全链，也不能构成候补成功的完整契约。session-5 仅有 netlog，对应 HAR 此前未导出。现有候补窗口已不在桌面，第四份窗口现场 HAR 未能导出。本轮保全失败点不得写成已有完整成功契约。",
+  "hars": [
+    {
+      "file": "muse.ai.har",
+      "size": 5367566,
+      "source": "C:\\Users\\<user>\\Downloads\\muse.ai.har",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\hars\\muse.ai.har",
+      "source_mtime": "2026-11-29 23:46:11 Asia/Shanghai",
+      "sha256": "a96db0b7682d52994f4743027a0cc7e43950c29926241627f62925a580fbc653",
+      "copy_verified": true,
+      "summary": {
+        "file": "muse.ai.har",
+        "parse_ok": true,
+        "error": "",
+        "entry_count": 96,
+        "time_start": "2026-11-29 23:42:12 Asia/Shanghai",
+        "time_end": "2026-11-29 23:45:31 Asia/Shanghai",
+        "time_span": "199s",
+        "muse_native": {},
+        "key_requests": [
+          {
+            "url": "https://muse.ai/api/falco",
+            "status": 200,
+            "count": 8
+          },
+          {
+            "url": "https://muse.ai/",
+            "status": 307,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/access/verification",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/auth/check",
+            "status": 403,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/consent/status",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/hatch/age-verification/status",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/marketing/x-marketing/pixel/context",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/b285ce8087e921d8/script.js",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/b285ce8087e921d8/view",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/i18n/zh_CN.85c0315a.json",
+            "status": 200,
+            "count": 1
+          }
+        ],
+        "other_hosts": {
+          "auth.meta.com": 2
+        },
+        "coverage_note": "覆盖 bootstrap、OIDC 回调、年龄验证与鉴权检查一类前置请求，不是一次完整新注册全链，也不含候补成功终点的完整现场导出。",
+        "static_or_asset_count": 77
+      },
+      "coverage": "覆盖 bootstrap、OIDC 回调、年龄验证与鉴权检查一类前置请求，不是一次完整新注册全链，也不含候补成功终点的完整现场导出。"
+    },
+    {
+      "file": "muse3.ai.har",
+      "size": 18519504,
+      "source": "C:\\Users\\<user>\\Downloads\\muse3.ai.har",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\hars\\muse3.ai.har",
+      "source_mtime": "2026-11-30 00:15:43 Asia/Shanghai",
+      "sha256": "cdc550b80117c36e8388144e2aa1db5538d1b5bedacc17dca355592182e2a837",
+      "copy_verified": true,
+      "summary": {
+        "file": "muse3.ai.har",
+        "parse_ok": true,
+        "error": "",
+        "entry_count": 246,
+        "time_start": "2026-11-30 00:06:36 Asia/Shanghai",
+        "time_end": "2026-11-30 00:15:33 Asia/Shanghai",
+        "time_span": "536s",
+        "muse_native": {
+          "restart": {
+            "201": 2
+          },
+          "send-otp": {
+            "201": 1
+          },
+          "confirm-otp": {
+            "200": 1
+          },
+          "register-completion": {
+            "403": 1
+          }
+        },
+        "key_requests": [
+          {
+            "url": "https://muse.ai/api/falco",
+            "status": 200,
+            "count": 16
+          },
+          {
+            "url": "https://muse.ai/api/auth/caa-events",
+            "status": 202,
+            "count": 12
+          },
+          {
+            "url": "https://api.muse.ai/patrique/videos/4x5",
+            "status": 200,
+            "count": 4
+          },
+          {
+            "url": "https://api.muse.ai/patrique/videos/4x5",
+            "status": 204,
+            "count": 4
+          },
+          {
+            "url": "https://api.muse.ai/patrique/images",
+            "status": 200,
+            "count": 2
+          },
+          {
+            "url": "https://api.muse.ai/patrique/images",
+            "status": 204,
+            "count": 2
+          },
+          {
+            "url": "https://auth.muse.ai/aymh/",
+            "status": 302,
+            "count": 2
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/restart",
+            "status": 201,
+            "count": 2
+          },
+          {
+            "url": "https://muse.ai/",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/animations/muse-brand-loader-middle-out.json",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/confirm-otp",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/register-completion",
+            "status": 403,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/send-otp",
+            "status": 201,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/consent/status",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/marketing/x-marketing/pixel/context",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/b285ce8087e921d8/script.js",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/b285ce8087e921d8/view",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/i18n/zh_CN.85c0315a.json",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/videos/avatars/hatch_connecting.mp4",
+            "status": 206,
+            "count": 1
+          }
+        ],
+        "other_hosts": {
+          "x-marketing.fbthirdpartypixel.com": 21,
+          "www.google.com": 13,
+          "analytics.tiktok.com": 11,
+          "scontent.xx.fbcdn.net": 7,
+          "www.googletagmanager.com": 5,
+          "tr.snapchat.com": 5,
+          "bat.bing.com": 4,
+          "ad.doubleclick.net": 3,
+          "analytics.twitter.com": 3,
+          "googleads.g.doubleclick.net": 3,
+          "www.google.co.jp": 3,
+          "adservice.google.com": 3,
+          "sc-static.net": 2,
+          "11600452.fls.doubleclick.net": 2,
+          "px.ads.linkedin.com": 2,
+          "t.co": 2,
+          "12919106.fls.doubleclick.net": 2,
+          "17856703.fls.doubleclick.net": 2,
+          "www.googleadservices.com": 2,
+          "pixel.tapad.com": 2,
+          "www.facebook.com": 1,
+          "www.instagram.com": 1,
+          "auth.meta.com": 1,
+          "www.redditstatic.com": 1,
+          "snap.licdn.com": 1,
+          "static.ads-twitter.com": 1,
+          "pixel-config.reddit.com": 1,
+          "alb.reddit.com": 1,
+          "analytics-ipv6.tiktokw.us": 1
+        },
+        "coverage_note": "覆盖发码、验码与资料提交，可见 register-completion HTTP 403；不能称为候补成功全链，也不能代替第四份窗口 HAR。",
+        "static_or_asset_count": 85
+      },
+      "coverage": "覆盖发码、验码与资料提交，可见 register-completion HTTP 403；不能称为候补成功全链，也不能代替第四份窗口 HAR。"
+    },
+    {
+      "file": "muse4.ai.har",
+      "size": 20113810,
+      "source": "C:\\Users\\<user>\\Downloads\\muse4.ai.har",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\hars\\muse4.ai.har",
+      "source_mtime": "2026-11-30 00:26:56 Asia/Shanghai",
+      "sha256": "0f7dce8b41e9afbea3d522c6a5736df5c3f9b1e568ca30a7316c431d49a076f2",
+      "copy_verified": true,
+      "summary": {
+        "file": "muse4.ai.har",
+        "parse_ok": true,
+        "error": "",
+        "entry_count": 275,
+        "time_start": "2026-11-30 00:24:04 Asia/Shanghai",
+        "time_end": "2026-11-30 00:26:48 Asia/Shanghai",
+        "time_span": "164s",
+        "muse_native": {
+          "restart": {
+            "201": 2
+          },
+          "send-otp": {
+            "201": 2
+          },
+          "confirm-otp": {
+            "200": 1
+          },
+          "register-completion": {
+            "403": 1
+          }
+        },
+        "key_requests": [
+          {
+            "url": "https://muse.ai/api/auth/caa-events",
+            "status": 202,
+            "count": 16
+          },
+          {
+            "url": "https://muse.ai/api/falco",
+            "status": 200,
+            "count": 13
+          },
+          {
+            "url": "https://api.muse.ai/patrique/videos/4x5",
+            "status": 200,
+            "count": 9
+          },
+          {
+            "url": "https://api.muse.ai/patrique/videos/4x5",
+            "status": 204,
+            "count": 9
+          },
+          {
+            "url": "https://api.muse.ai/patrique/images",
+            "status": 200,
+            "count": 3
+          },
+          {
+            "url": "https://api.muse.ai/patrique/images",
+            "status": 204,
+            "count": 3
+          },
+          {
+            "url": "https://auth.muse.ai/aymh/",
+            "status": 302,
+            "count": 2
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/restart",
+            "status": 201,
+            "count": 2
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/send-otp",
+            "status": 201,
+            "count": 2
+          },
+          {
+            "url": "https://muse.ai/videos/avatars/hatch_connecting.mp4",
+            "status": 206,
+            "count": 2
+          },
+          {
+            "url": "https://muse.ai/",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/animations/muse-brand-loader-middle-out.json",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/confirm-otp",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/auth/native/register-completion",
+            "status": 403,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/consent/status",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/api/marketing/x-marketing/pixel/context",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/b285ce8087e921d8/script.js",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/b285ce8087e921d8/view",
+            "status": 200,
+            "count": 1
+          },
+          {
+            "url": "https://muse.ai/i18n/ja_JP.f5e9d5d6.json",
+            "status": 200,
+            "count": 1
+          }
+        ],
+        "other_hosts": {
+          "x-marketing.fbthirdpartypixel.com": 21,
+          "www.google.com": 13,
+          "scontent.xx.fbcdn.net": 13,
+          "analytics.tiktok.com": 11,
+          "www.googletagmanager.com": 5,
+          "tr.snapchat.com": 5,
+          "bat.bing.com": 4,
+          "ad.doubleclick.net": 3,
+          "googleads.g.doubleclick.net": 3,
+          "adservice.google.com": 3,
+          "www.google.co.jp": 3,
+          "sc-static.net": 2,
+          "t.co": 2,
+          "analytics.twitter.com": 2,
+          "px.ads.linkedin.com": 2,
+          "11600452.fls.doubleclick.net": 2,
+          "17856703.fls.doubleclick.net": 2,
+          "12919106.fls.doubleclick.net": 2,
+          "www.googleadservices.com": 2,
+          "pixel.tapad.com": 2,
+          "www.facebook.com": 1,
+          "www.instagram.com": 1,
+          "auth.meta.com": 1,
+          "static.ads-twitter.com": 1,
+          "www.redditstatic.com": 1,
+          "snap.licdn.com": 1,
+          "pixel-config.reddit.com": 1,
+          "alb.reddit.com": 1,
+          "analytics-ipv6.tiktokw.us": 1
+        },
+        "coverage_note": "覆盖发码、再次发码、验码与资料提交，可见 register-completion HTTP 403；不能称为候补成功全链，也不能代替第四份窗口 HAR。",
+        "static_or_asset_count": 94
+      },
+      "coverage": "覆盖发码、再次发码、验码与资料提交，可见 register-completion HTTP 403；不能称为候补成功全链，也不能代替第四份窗口 HAR。"
+    }
+  ],
+  "netlogs": [
+    {
+      "file": "chrome-netlog-2.json",
+      "size": 31299808,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-2.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-2.json",
+      "source_mtime": "2026-11-30 00:06:01 Asia/Shanghai",
+      "sha256": "97542bcc6c61c43571a4ced506e0fd65146d79b7f50c07fea7b40df9d96d1146",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-2.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 5172,
+        "muse_native_path_mentions": {
+          "restart": 4,
+          "send-otp": 4,
+          "confirm-otp": 4,
+          "register-completion": 4
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    },
+    {
+      "file": "chrome-netlog-3.json",
+      "size": 32283830,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-3.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-3.json",
+      "source_mtime": "2026-11-30 00:17:07 Asia/Shanghai",
+      "sha256": "6f5bc0843d7befe7912ec3b562fb9c69c1b7b0d3724962102440bba2293a2371",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-3.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 7646,
+        "muse_native_path_mentions": {
+          "restart": 16,
+          "send-otp": 8,
+          "confirm-otp": 8,
+          "register-completion": 8
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    },
+    {
+      "file": "chrome-netlog-3-snap.json",
+      "size": 21832439,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-3-snap.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-3-snap.json",
+      "source_mtime": "2026-11-30 00:08:35 Asia/Shanghai",
+      "sha256": "9b18d5cfe4a4f2ba610f16535722ba026766c2b5ef4c25695b133407b4f8777b",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-3-snap.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 4276,
+        "muse_native_path_mentions": {
+          "restart": 8,
+          "send-otp": 4,
+          "confirm-otp": 4,
+          "register-completion": 4
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    },
+    {
+      "file": "chrome-netlog-4.json",
+      "size": 31262041,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-4.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-4.json",
+      "source_mtime": "2026-11-30 00:57:29 Asia/Shanghai",
+      "sha256": "9bc3948b50b6e41e62763937f9181f5bd5e32e29b2d247f8eeff8ea33e8b1e2d",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-4.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 5982,
+        "muse_native_path_mentions": {
+          "restart": 8,
+          "send-otp": 8,
+          "confirm-otp": 4,
+          "register-completion": 4
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    },
+    {
+      "file": "chrome-netlog-4-snap.json",
+      "size": 23354213,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-4-snap.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-4-snap.json",
+      "source_mtime": "2026-11-30 00:27:11 Asia/Shanghai",
+      "sha256": "0d930654be4792741eab6add68df8a8aad5feb84fcb7d34bd94481a352f0b608",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-4-snap.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 5479,
+        "muse_native_path_mentions": {
+          "restart": 8,
+          "send-otp": 8,
+          "confirm-otp": 4,
+          "register-completion": 4
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    },
+    {
+      "file": "chrome-netlog-5.json",
+      "size": 31450400,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-5.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-5.json",
+      "source_mtime": "2026-11-30 23:06:16 Asia/Shanghai",
+      "sha256": "a19540261b58a5d3dfe8c6f3829df606463fd0427dee8324bd08e4d15bc8041a",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-5.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 4330,
+        "muse_native_path_mentions": {
+          "restart": 8,
+          "send-otp": 4,
+          "confirm-otp": 4,
+          "register-completion": 4
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    },
+    {
+      "file": "chrome-netlog-5-snap.json",
+      "size": 26726008,
+      "source": "D:\\Axiangmu\\LP Atlas\\muse-shifter-capture\\chrome-netlog-5-snap.json",
+      "copied_to": "D:\\systemCache\\muse-capture-20261201-1143-6a753ae4\\netlogs\\chrome-netlog-5-snap.json",
+      "source_mtime": "2026-11-30 21:58:44 Asia/Shanghai",
+      "sha256": "4dc68f9841f2ee410376063da7ec874671ead9b369af464c8502677f3e376d73",
+      "copy_verified": true,
+      "summary": {
+        "file": "chrome-netlog-5-snap.json",
+        "parse_ok": true,
+        "error": "",
+        "approx_muse_ai_url_mentions": 3569,
+        "muse_native_path_mentions": {
+          "restart": 8,
+          "send-otp": 4,
+          "confirm-otp": 4,
+          "register-completion": 4
+        },
+        "note": "netlog 按流式扫描提取已脱敏的 muse.ai 路径出现次数，不展开事件正文、Cookie 或查询参数。"
+      }
+    }
+  ],
+  "source_inventory": [
+    {
+      "name": "age-verification-2026-11-29",
+      "type": "dir",
+      "size": null,
+      "mtime": "2026-11-29 23:47:19 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "源目录仅做清单，不复制会话配置或资料目录，本轮未启动。"
+    },
+    {
+      "name": "baseline-ip-23-39.json",
+      "type": "file",
+      "size": 532,
+      "mtime": "2026-11-29 23:39:40 Asia/Shanghai",
+      "sha256": "289938898f6dd6a9acec8983b215979acb0084c52515a56f0386ea7f94423fed",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "baseline-ip.json",
+      "type": "file",
+      "size": 541,
+      "mtime": "2026-11-30 00:23:47 Asia/Shanghai",
+      "sha256": "07b7fb2312f15aaf81db6783dc7834567626f71f9bb01f0f91ec01f48f4b61a0",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "check_netlog4_lang.py",
+      "type": "file",
+      "size": 673,
+      "mtime": "2026-11-30 00:24:37 Asia/Shanghai",
+      "sha256": "d61a88c6e8a4e3a11f3289a1a23e72716ac029e4eb7d2c79c794e2c4e61c6f2c",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "chrome-netlog-2.json",
+      "type": "file",
+      "size": 31299808,
+      "mtime": "2026-11-30 00:06:01 Asia/Shanghai",
+      "sha256": "97542bcc6c61c43571a4ced506e0fd65146d79b7f50c07fea7b40df9d96d1146",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-netlog-3-snap.json",
+      "type": "file",
+      "size": 21832439,
+      "mtime": "2026-11-30 00:08:35 Asia/Shanghai",
+      "sha256": "9b18d5cfe4a4f2ba610f16535722ba026766c2b5ef4c25695b133407b4f8777b",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-netlog-3.json",
+      "type": "file",
+      "size": 32283830,
+      "mtime": "2026-11-30 00:17:07 Asia/Shanghai",
+      "sha256": "6f5bc0843d7befe7912ec3b562fb9c69c1b7b0d3724962102440bba2293a2371",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-netlog-4-snap.json",
+      "type": "file",
+      "size": 23354213,
+      "mtime": "2026-11-30 00:27:11 Asia/Shanghai",
+      "sha256": "0d930654be4792741eab6add68df8a8aad5feb84fcb7d34bd94481a352f0b608",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-netlog-4.json",
+      "type": "file",
+      "size": 31262041,
+      "mtime": "2026-11-30 00:57:29 Asia/Shanghai",
+      "sha256": "9bc3948b50b6e41e62763937f9181f5bd5e32e29b2d247f8eeff8ea33e8b1e2d",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-netlog-5-snap.json",
+      "type": "file",
+      "size": 26726008,
+      "mtime": "2026-11-30 21:58:44 Asia/Shanghai",
+      "sha256": "4dc68f9841f2ee410376063da7ec874671ead9b369af464c8502677f3e376d73",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-netlog-5.json",
+      "type": "file",
+      "size": 31450400,
+      "mtime": "2026-11-30 23:06:16 Asia/Shanghai",
+      "sha256": "a19540261b58a5d3dfe8c6f3829df606463fd0427dee8324bd08e4d15bc8041a",
+      "copied": true,
+      "note": "已复制到采集目录 netlogs/。"
+    },
+    {
+      "name": "chrome-profile",
+      "type": "dir",
+      "size": null,
+      "mtime": "2026-11-29 23:39:50 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "源目录仅做清单，不复制会话配置或资料目录，本轮未启动。"
+    },
+    {
+      "name": "chrome-profile-2",
+      "type": "dir",
+      "size": null,
+      "mtime": "2026-11-30 00:06:01 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "源目录仅做清单，不复制会话配置或资料目录，本轮未启动。"
+    },
+    {
+      "name": "chrome-profile-3",
+      "type": "dir",
+      "size": null,
+      "mtime": "2026-11-30 00:17:07 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "源目录仅做清单，不复制会话配置或资料目录，本轮未启动。"
+    },
+    {
+      "name": "chrome-profile-4",
+      "type": "dir",
+      "size": null,
+      "mtime": "2026-11-30 00:57:29 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "源目录仅做清单，不复制会话配置或资料目录，本轮未启动。"
+    },
+    {
+      "name": "chrome-profile-5",
+      "type": "dir",
+      "size": null,
+      "mtime": "2026-11-30 23:06:16 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "源目录仅做清单，不复制会话配置或资料目录，本轮未启动。"
+    },
+    {
+      "name": "extract_403.py",
+      "type": "file",
+      "size": 1285,
+      "mtime": "2026-11-30 00:13:36 Asia/Shanghai",
+      "sha256": "87840bf580e04e1927ba2e45a0fd56b840bb50e04b7e55b47e58fd04a2f77ca8",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_403_event.py",
+      "type": "file",
+      "size": 1018,
+      "mtime": "2026-11-30 00:14:15 Asia/Shanghai",
+      "sha256": "0ad805fb2aedd7df9ec0b6d930d11a5ff49a0404ffc5c8a1261ae2b1db5116a4",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_403_event2.py",
+      "type": "file",
+      "size": 855,
+      "mtime": "2026-11-30 00:14:34 Asia/Shanghai",
+      "sha256": "9f78fa5e97af88fc3ee63bbdff39f152a638c61d2425354773301d45bedeef53",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_403_stream.py",
+      "type": "file",
+      "size": 1107,
+      "mtime": "2026-11-30 00:13:56 Asia/Shanghai",
+      "sha256": "3e3a9f735db579cd8ff0beea2983397815ccc08109d914b4e2856dbeeece1188",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog3_redacted.py",
+      "type": "file",
+      "size": 9157,
+      "mtime": "2026-11-30 00:09:16 Asia/Shanghai",
+      "sha256": "96d80ae56e79b5d4a221b34e8d8c34c30e1f145ea8e8c7f0dbcce2cfbea6b1ef",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog3_targeted.py",
+      "type": "file",
+      "size": 2497,
+      "mtime": "2026-11-30 00:11:15 Asia/Shanghai",
+      "sha256": "4f445332e282d353cb6fc19b0c9b5f443568caf0f8234cc976817db87e126368",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog4_auth.py",
+      "type": "file",
+      "size": 4053,
+      "mtime": "2026-11-30 00:27:12 Asia/Shanghai",
+      "sha256": "b86401fd97a3e92bdd38168fcec13fe06f76b84d681f03ce188663ab57eddbaf",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog5_api.py",
+      "type": "file",
+      "size": 3854,
+      "mtime": "2026-11-30 21:58:52 Asia/Shanghai",
+      "sha256": "d02b4234850759ae162cc160afb0a01e49bf9fe8820f101c29deb9631204f1cb",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog5_auth.py",
+      "type": "file",
+      "size": 4210,
+      "mtime": "2026-11-30 21:57:45 Asia/Shanghai",
+      "sha256": "33ee9b71f197c2b2ee307919011099a4807e63f28b90a119c653ec2f07ab22e9",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog5_src.py",
+      "type": "file",
+      "size": 2116,
+      "mtime": "2026-11-30 21:59:43 Asia/Shanghai",
+      "sha256": "afd466cf37b8bdf3c952855df1bfb4db3537dbdbd73520a7db48acd4a8332b06",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_netlog5_win.py",
+      "type": "file",
+      "size": 2650,
+      "mtime": "2026-11-30 21:59:18 Asia/Shanghai",
+      "sha256": "151aedb62b8dcaf478b7e1ce31ec4d0942ed79d1ba915cf3618e65d5eb28ceae",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_otp_register.py",
+      "type": "file",
+      "size": 2819,
+      "mtime": "2026-11-30 00:11:53 Asia/Shanghai",
+      "sha256": "7788f5918f228ffa1303d920a208dadb1f3f99b4833e0fc5d09add3450a2f615",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_secret.py",
+      "type": "file",
+      "size": 788,
+      "mtime": "2026-11-29 23:37:02 Asia/Shanghai",
+      "sha256": "cb43ccca56285b4aa63120947ab1a01a4443afbc72d6ceaedd1bc94d63f6ab8b",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_sid2101.py",
+      "type": "file",
+      "size": 1191,
+      "mtime": "2026-11-30 00:13:18 Asia/Shanghai",
+      "sha256": "ec473e63a11ca0b136a164af25760181a54c17b2f1d4e9a5c2a20d28cb33a321",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "extract_source_status.py",
+      "type": "file",
+      "size": 2422,
+      "mtime": "2026-11-30 00:12:43 Asia/Shanghai",
+      "sha256": "10bc73a11a1c40d6cfa37336af4c18f021d51868c2628270cfde93d111b67af9",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "forwarder-2026-11-29.log",
+      "type": "file",
+      "size": 13532,
+      "mtime": "2026-11-29 23:56:34 Asia/Shanghai",
+      "sha256": "d67be7c2ab16813a225af48820d8cf951cfe463b9a9ca3fad84e4432c048d09e",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "forwarder-2026-11-30.log",
+      "type": "file",
+      "size": 72867,
+      "mtime": "2026-11-30 23:06:17 Asia/Shanghai",
+      "sha256": "efaa1ed285d3cb4aea65fc810f000d6876ab9685ad6279112315a57db41b869d",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "forwarder-launch-2026-11-30-2149.err.log",
+      "type": "file",
+      "size": 0,
+      "mtime": "2026-11-30 21:51:10 Asia/Shanghai",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "forwarder-launch-2026-11-30-2149.out.log",
+      "type": "file",
+      "size": 0,
+      "mtime": "2026-11-30 21:51:10 Asia/Shanghai",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "local_forward_proxy.py",
+      "type": "file",
+      "size": 13139,
+      "mtime": "2026-11-29 23:37:17 Asia/Shanghai",
+      "sha256": "ddf10783d17df8b58b4f810a1e74b5da6f211811994413d4b125e6ce0116dd60",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-403-event.md",
+      "type": "file",
+      "size": 4014,
+      "mtime": "2026-11-30 00:14:34 Asia/Shanghai",
+      "sha256": "cf76e751f6751a7acec52e8f53c35190bad9104886e898e6b613f5bff13cab28",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-403-stream.md",
+      "type": "file",
+      "size": 2108,
+      "mtime": "2026-11-30 00:13:56 Asia/Shanghai",
+      "sha256": "be3512feb19edc178a0e93a56a66c6de78ca9623d451008a00606bcb8c88a4dc",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-403-streamid.md",
+      "type": "file",
+      "size": 635,
+      "mtime": "2026-11-30 00:14:15 Asia/Shanghai",
+      "sha256": "2ce5ea2bb52cc2b7b75a4456057687f3fffa7daefbd3618cc8b66812c5554de8",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-403.md",
+      "type": "file",
+      "size": 869,
+      "mtime": "2026-11-30 00:13:36 Asia/Shanghai",
+      "sha256": "0c69f029a017d392ca95b964e6bf69699e231e7eac584c44e080fdb6a1557094",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-otp-register.md",
+      "type": "file",
+      "size": 21776,
+      "mtime": "2026-11-30 00:11:54 Asia/Shanghai",
+      "sha256": "76a3f1be650a5bae2a9f642118d8aa20761b7e60072297bc040aac25b3c49233",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-redacted-summary.md",
+      "type": "file",
+      "size": 18930,
+      "mtime": "2026-11-30 00:09:22 Asia/Shanghai",
+      "sha256": "4b1dad47e24d3713587af39a7f4fce20ddcfdc537f8c32054b37b9b1bda8c6bd",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-sid2101.md",
+      "type": "file",
+      "size": 247,
+      "mtime": "2026-11-30 00:13:18 Asia/Shanghai",
+      "sha256": "c39208fb443904701cdad8aa4c5f43417a2022375bf4489b68b84eebf839457e",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-source-status.md",
+      "type": "file",
+      "size": 689,
+      "mtime": "2026-11-30 00:12:44 Asia/Shanghai",
+      "sha256": "a994d4c6c21ab8b54c2c186d4a5e88295de6271ac61cfff7f4f06ea60f2b0913",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-3-targeted.md",
+      "type": "file",
+      "size": 2777,
+      "mtime": "2026-11-30 00:11:17 Asia/Shanghai",
+      "sha256": "653df150f453ff9404cc038ac38ea69e23f321e482ec7e4d673b5a64d32d52c9",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-4-auth-redacted.md",
+      "type": "file",
+      "size": 7437,
+      "mtime": "2026-11-30 00:27:12 Asia/Shanghai",
+      "sha256": "191ade015613384e567b84b911442d7f8cf4000a0dbc8127d16f6183fb79f5c4",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-5-api-redacted.md",
+      "type": "file",
+      "size": 1282,
+      "mtime": "2026-11-30 21:58:52 Asia/Shanghai",
+      "sha256": "1496a8822bab59d8c63bc7a3aae28b14844f5e9ea16c2b099843d6a51eea38bf",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "netlog-5-auth-redacted.md",
+      "type": "file",
+      "size": 8754,
+      "mtime": "2026-11-30 21:57:46 Asia/Shanghai",
+      "sha256": "b36588133223e986dd8b810b63520eca961e506f3bd7818e99bb00849c033fa8",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "probe_forwarder_ip.py",
+      "type": "file",
+      "size": 1610,
+      "mtime": "2026-11-29 23:37:34 Asia/Shanghai",
+      "sha256": "8b83f1dc80064d5aab912f616df73b5ddecfcd6add4fa05fbb89297b767e9f7b",
+      "copied": false,
+      "note": "仅清单与哈希，不复制（可能含提取脚本或已有摘要）。"
+    },
+    {
+      "name": "shifter_proxy_url",
+      "type": "file",
+      "size": 69,
+      "mtime": "2026-11-29 23:37:07 Asia/Shanghai",
+      "sha256": null,
+      "copied": false,
+      "note": "含连接密钥类内容，不复制、不摘录正文，短密钥文件的哈希亦不写入索引。"
+    }
+  ],
+  "profile_note": "目录仍在磁盘：`D:\\systemCache\\playwright_chromiumdev_profile-8tjNSb`，本轮核对其存在且未启动。目录对象 mtime 观测为 2026-12-01 01:26:20 Asia/Shanghai。父代理此前记录内部文件约在 2026-11-30 22:50–23:06。本轮禁止启动该配置目录，未刷新、未清 Cookie、未用它恢复会话。"
+}

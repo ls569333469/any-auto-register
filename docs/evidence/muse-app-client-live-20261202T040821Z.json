@@ -1,0 +1,91 @@
+{
+  "scope": "Single authorized account, current App client, no retry",
+  "run_id": "20261202T040821Z",
+  "email_masked": "x***31@nqmo.com",
+  "events": [
+    {
+      "stage": "start",
+      "time_utc": "2026-12-02T04:08:23.068262+00:00",
+      "request_field_names": [
+        "device_id",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "access_token",
+        "id_for_aymh",
+        "password_encryption",
+        "tos"
+      ]
+    },
+    {
+      "stage": "send_otp",
+      "time_utc": "2026-12-02T04:08:25.908109+00:00",
+      "request_field_names": [
+        "contact_point",
+        "device_id",
+        "region",
+        "supported_landing_presentations",
+        "supports_meta_two_factor",
+        "supports_ntp_upsell_account_choice",
+        "supports_xapp_two_factor_ntp_upsell",
+        "waterfall_id"
+      ],
+      "request_header_names": [
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-API-Version"
+      ],
+      "http_status": 201,
+      "connection": {
+        "available": true,
+        "connection_host": "p.shifter.io",
+        "tunnel_host": "hatch-api.meta.ai",
+        "proxy_host": "p.shifter.io",
+        "socket_peer": [
+          "168.144.246.248",
+          443
+        ]
+      },
+      "response_field_names": [
+        "auth_state",
+        "flow",
+        "has_muse_account",
+        "password_login_available",
+        "registration_state"
+      ]
+    }
+  ],
+  "state": "proxy_expired",
+  "proxy_probe": {
+    "ip": "125.50.171.252",
+    "country": "JP",
+    "org": "AS2516 KDDI CORPORATION",
+    "time_utc": "2026-12-02T04:08:23.067865+00:00"
+  },
+  "proxy_ttl_seconds": 180,
+  "elapsed_seconds": 5.19,
+  "error": {
+    "class": "ProxySessionExpiredError",
+    "stage": "",
+    "result_code": "local_or_transport_error",
+    "http_status": null
+  },
+  "updated_utc": "2026-12-02T04:17:01.626742+00:00"
+}
