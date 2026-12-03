@@ -1,6 +1,7 @@
 """二代单账号 App 协议入口。每次尝试只提交一次，不回退浏览器。"""
 from copy import deepcopy
 import ipaddress
+import json
 import re
 import time
 from datetime import datetime, timezone
@@ -161,13 +162,75 @@ class MuseAppRegistrationEngine:
                 lambda: client.read_activation_status(with_device_context=True))
         return deepcopy(client.registration_result.get("access_observations", []))
 
-    def _tigon_device_id(self):
-        """Ask the in-app module for the device id the App itself uses.
+    FIRST_NAMES = ("Aiden", "Caleb", "Dylan", "Ethan", "Grace", "Hazel", "Iris", "Jonah",
+                   "Kira", "Leo", "Maya", "Nora", "Owen", "Piper", "Quinn", "Rhea",
+                   "Silas", "Tara", "Uma", "Vera", "Wyatt", "Xenia", "Yara", "Zane")
+    LAST_NAMES = ("Adams", "Bennett", "Carter", "Dalton", "Ellis", "Foster", "Garcia",
+                  "Hayes", "Ingram", "Jensen", "Keller", "Lawson", "Mercer", "Nolan",
+                  "Osborne", "Parker", "Quinlan", "Reeves", "Sutton", "Turner", "Vance",
+                  "Whitaker", "Yates", "Zimmer")
+
+    def _auto_profile(self) -> bool:
+        """是否每账号自动生成姓名与生日（默认开启）。
+
+        显式设置 muse_auto_profile=0 时改用任务里填写的固定资料。
+        """
+        value = self.extra.get("muse_auto_profile", True)
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
+
+    def _generate_profile(self):
+        """生成一套满足「满 18 岁、年份 2000 以前」的随机资料。
+
+        规则来自实测约束：生日必须有效、必须成年、年份早于 2000。
+        """
+        import secrets
+        from datetime import date as _date
+        first = secrets.choice(self.FIRST_NAMES)
+        last = secrets.choice(self.LAST_NAMES)
+        year = secrets.randbelow(12) + 1988       # 1988–1999
+        month = secrets.randbelow(12) + 1
+        day = secrets.randbelow(28) + 1           # 1–28，避开大小月边界
+        birthday = _date(year, month, day)
+        return first, last, birthday
+
+    def _auto_terms(self) -> bool:
+        """是否自动确认条款。
+
+        默认开启（自动注册）；显式设置 muse_auto_terms=0 可回到人工确认。
+        """
+        value = self.extra.get("muse_auto_terms", True)
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
+
+    def _auto_terms_value(self, terms: dict, confirmation_id):
+        """构造与人工确认等价的接受值。
+
+        普通条款只要版本字符串；逐项同意屏需要版本、动作、摘要与全部必选项都一致，
+        否则 validate_confirmation 会拒绝——自动确认不降低任何校验强度。
+        """
+        version = terms.get("content_version")
+        if terms.get("presentation") != "itemized_consent_screen":
+            return version
+        items = terms.get("consent_items") or []
+        return json.dumps({
+            "version": version,
+            "action": "accept",
+            "confirmation_id": confirmation_id,
+            "digest": terms.get("confirmation_digest"),
+            "accepted_items": [True] * len(items),
+        })
+
+    def _tigon_identity(self):
+        """Ask the in-app module for the identity the App itself uses.
 
         The registration body carries device_id and the app also sends
         X-FB-Device-ID. When they disagree the server refuses account creation
         outright, so tigon transport must reuse the app's value rather than a
-        locally generated one.
+        locally generated one. The app's User-Agent comes back with it and is
+        reported in client_context instead of the synthetic Python one.
         """
         from .app_transport import TigonTransport
         url = self.extra.get("muse_attest_provider_url") or "http://127.0.0.1:18081"
@@ -184,15 +247,21 @@ class MuseAppRegistrationEngine:
             raise NonRetryableRegisterError(
                 "Muse Tigon 模块未就绪，无法取得 App 设备标识") from exc
         self.public.update(muse_device_source="app")
-        return device_id
+        return device_id, probe.app_user_agent
 
     def run(self, email=None):
         if not protocol_enabled():
             raise NonRetryableRegisterError("Muse App 协议开关未开启")
         if not self.task_id:
             raise NonRetryableRegisterError("App 协议需要二代任务上下文")
-        first, last, birthday = validate_profile(self.extra)
-        transport = validate_transport(self.extra.get("muse_transport", "requests"), self.platform.config.proxy)
+        if self._auto_profile():
+            # 每个账号一套独立姓名与生日：同名同生日连跑是最明显的自动化特征。
+            first, last, birthday = self._generate_profile()
+            self.public["profile_source"] = "auto"
+        else:
+            first, last, birthday = validate_profile(self.extra)
+            self.public["profile_source"] = "task"
+        transport = validate_transport(self.extra.get("muse_transport", "tigon"), self.platform.config.proxy)
         if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)
@@ -231,16 +300,27 @@ class MuseAppRegistrationEngine:
         self.public["profile_validation"] = {"source": "task_snapshot", "birthdate_format": "iso_date",
             "age_years": today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day)),
             "submitted_matches_snapshot": None}
-        self.public["client_context"] = {"runtime": "python", "transport": transport,
-            "user_agent": USER_AGENT, "installation_scope": "local_client", "native_tigon": False,
-            "android_device_signals": False, "supported_interactions": ["otp", "terms"]}
-        self.public["client_context"]["proxy_policy"] = "pinned_for_flow"
-        self.public.update(send_otp_region=region, registration_exit=deepcopy(exit_evidence))
         # tigon 传输由设备内的 App 发请求，device_id 必须用 App 自己的值，
         # 否则与 X-FB-Device-ID 不一致，服务端会直接 registrationBlocked。
         device_id = self.journal.device_id
+        app_user_agent = None
         if transport == "tigon":
-            device_id = self._tigon_device_id()
+            device_id, app_user_agent = self._tigon_identity()
+        # 回报必须如实：走 tigon 时请求由 App 进程发出，UA 也是 App 的真实 UA，
+        # 不能继续填 Python 的合成 UA 与 native_tigon=False。
+        native = transport == "tigon"
+        self.public["client_context"] = {
+            "runtime": "python_in_app_forwarder" if native else "python",
+            "transport": transport,
+            "user_agent": (app_user_agent if native and app_user_agent else USER_AGENT),
+            "installation_scope": "device_app" if native else "local_client",
+            "native_tigon": native,
+            "android_device_signals": native,
+            "supported_interactions": (["otp", "terms", "attestation_request"]
+                                       if native else ["otp", "terms"]),
+        }
+        self.public["client_context"]["proxy_policy"] = "pinned_for_flow"
+        self.public.update(send_otp_region=region, registration_exit=deepcopy(exit_evidence))
         client = MuseAppClient(proxy_url=self.platform.config.proxy,
                                context=AppContext(device_id, self.journal.waterfall_id),
                                checkpoint=self.checkpoint, before_request=self.journal.before_request,
@@ -275,11 +355,19 @@ class MuseAppRegistrationEngine:
             version = terms.get("content_version")
             if not isinstance(version, str) or not version:
                 raise NonRetryableRegisterError("服务端未返回可确认的条款版本")
-            self.publish("awaiting_terms", execution="waiting_input")
             confirmation_id = str(uuid4()) if terms.get("presentation") == "itemized_consent_screen" else None
-            accepted = app_interaction.wait(self.task_id, self.journal.id,
-                {"kind": "terms", "version": version, "terms": terms,
-                 **({"confirmation_id": confirmation_id} if confirmation_id else {})}, self.checkpoint, 300)
+            if self._auto_terms():
+                # 自动注册：按服务端下发的当前版本与必选项构造接受值，代替人工点击。
+                # 仍然走同一套 validate_confirmation 与证据落盘，不是绕过校验。
+                self.publish("awaiting_terms", execution="running")
+                accepted = self._auto_terms_value(terms, confirmation_id)
+                self.public["terms_source"] = "auto"
+            else:
+                self.publish("awaiting_terms", execution="waiting_input")
+                accepted = app_interaction.wait(self.task_id, self.journal.id,
+                    {"kind": "terms", "version": version, "terms": terms,
+                     **({"confirmation_id": confirmation_id} if confirmation_id else {})}, self.checkpoint, 300)
+                self.public["terms_source"] = "manual"
             receipt = validate_confirmation(terms, accepted, confirmation_id)
             # Fail closed: durable consent evidence must exist before the one-shot completion request.
             try:
@@ -321,7 +409,10 @@ class MuseAppRegistrationEngine:
             self.public["evidence_storage"] = "incomplete" if client.capture_failed else "saved"
             access = aggregate_access(observations)
             self.public["access"] = access
-            if access["waitlist"] == "joined":
+            # 三种服务端判定必须分开：年龄核验 / 候补 / 正常可用。
+            if access["age_verification"] == "required":
+                account.status = AccountStatus.AGE_VERIFICATION_REQUIRED
+            elif access["waitlist"] == "joined":
                 account.status = AccountStatus.WAITLISTED
             self.observe_final_exit()
             self.publish("finished", execution="completed", result_code=(
