@@ -299,7 +299,9 @@ def test_null_waitlist_gets_one_bounded_recheck_and_keeps_observations(isolated,
     result = account.extra["muse_result"]
     assert activation_calls == [None, {"device_id": result["device_id"]}, {"device_id": result["device_id"]}]
     assert waits == [1] and len(wire.posts) == 4
-    assert result["registration"] == "created" and result["access"]["waitlist"] == "joined"
+    # 账号维度只认 session 作用域：设备级 waitlisted 不再把账号标成候补。
+    assert result["registration"] == "created" and result["access"]["waitlist"] == "unknown"
+    assert result["access"]["waitlist_device"] == "joined"
     assert len(result["access_observations"]) == 6
     assert result["access_observations"][0]["snapshot"]["waitlist"] == "unknown"
     assert result["access_observations"][-1]["snapshot"]["waitlist"] == "joined"
