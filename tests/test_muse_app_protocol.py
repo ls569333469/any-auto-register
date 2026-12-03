@@ -212,18 +212,20 @@ def test_request_fields_match_archived_apk_contract():
     assert send["supports_xapp_two_factor_ntp_upsell"] is False
 
 
-def test_tigon_needs_no_proxy_but_rejects_removed_transports():
-    """tigon 由设备内 App 发请求，出口由设备 VPN 决定，因此不再强制代理。
+def test_native_requires_proxy_while_tigon_does_not():
+    """native 在本机出网，必须有出口代理；tigon 由设备内 App 发请求，不需要。
 
     旧的 requests / httpx_h2 传输已物理删除，传入必须在构造阶段被拒绝。
     """
-    client = MuseAppClient(proxy_url=None, context=AppContext("own", "flow"))
+    client = MuseAppClient(proxy_url=None, context=AppContext("own", "flow"), transport="tigon")
     assert client.transport.name == "tigon"
     client.close()
+    with pytest.raises(ValueError):
+        MuseAppClient(proxy_url=None, context=AppContext("own", "flow"), transport="native")
     for removed in ("requests", "httpx_h2"):
         with pytest.raises(ValueError):
-            MuseAppClient(proxy_url=None, context=AppContext("own", "flow"),
-                          transport=removed)
+            MuseAppClient(proxy_url="http://proxy.example:443",
+                          context=AppContext("own", "flow"), transport=removed)
 
 
 def test_current_terms_required_and_returned_copy_cannot_change_version():
@@ -264,7 +266,7 @@ def test_unknown_completion_never_resubmits(reply):
     assert len(session.calls) == 4
 
 
-@pytest.mark.parametrize("challenge", ["attestation_request", "os_age_collection", "checkpoint_required", "requires_consent", "account_selection_required", "ntp_upsell", "tos_consent_items", "tos_consent_screen", "selection_state"])
+@pytest.mark.parametrize("challenge", ["os_age_collection", "checkpoint_required", "requires_consent", "account_selection_required", "ntp_upsell", "tos_consent_items", "tos_consent_screen", "selection_state"])
 def test_server_challenges_stop_before_completion(challenge):
     client, session = setup_client(confirm={"registration_state": "proceed_to_completion",
                                            "completion_handle": "handle", challenge: {"needed": True}})
@@ -277,6 +279,41 @@ def test_server_challenges_stop_before_completion(challenge):
         client.complete(**PROFILE)
 
 
+def test_server_attestation_request_uses_server_challenge():
+    """服务端下发 attestation_request 时，本地生成器必须用**服务端给的** challenge。
+
+    这条覆盖此前被忽略的字段：忽略它当前也能通过，但是随时可能被收紧的脆弱点。
+    """
+    import re
+
+    from cryptography import x509
+
+    challenge = ("1796311755.e300c991-9a29-4421-8c39-c71fac6ee306."
+                 "Q8LeGAHufK9lQpAGg4gRYrgcpAuo")
+    client, session = setup_client(confirm={
+        "registration_state": "proceed_to_completion",
+        "completion_handle": "secret-handle",
+        "tos": {"content_version": "v1", "clause": [{"text": "terms"}]},
+        "attestation_request": {"challenge": challenge, "request_id": "req-abc",
+                                "key_alias": "w6CmevIyM/PL6Q5uUDw="},
+    })
+    ready(client)
+    assert client.challenge_source == "client" or client.challenge_source is None
+    result = client.complete(**PROFILE)
+    assert result["abra_access_token"] == "secret-abra"
+    payload = session.calls[-1][1]["json"]
+    assert "attestation" in payload
+    assert payload["attestation"]["request_id"] == "req-abc"
+
+    pems = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
+                      payload["attestation"]["evidence"], re.S)
+    assert len(pems) == 3
+    leaf = x509.load_pem_x509_certificate(pems[0].encode())
+    for ext in leaf.extensions:
+        if ext.oid.dotted_string == "1.3.6.1.4.1.11129.2.1.17":
+            assert challenge.encode("utf-8") in ext.value.value
+
+
 def test_existing_account_does_not_become_new_registration():
     client, session = setup_client(send={"flow": "login", "has_muse_account": True})
     client.start()
@@ -285,7 +322,7 @@ def test_existing_account_does_not_become_new_registration():
     assert client.state == "requires_interaction" and len(session.calls) == 2
 
 
-@pytest.mark.parametrize("field", ["os_age_collection", "attestation_request", "ntp_upsell",
+@pytest.mark.parametrize("field", ["os_age_collection", "ntp_upsell",
                                    "ntp_upsell_choice", "ntp_upsell_pending", "tos_consent_screen"])
 def test_empty_apk_interaction_marker_is_not_ignored(field):
     client, session = setup_client(confirm={"registration_state": "proceed_to_completion",
@@ -329,10 +366,16 @@ def test_expired_checkpoint_prevents_submission():
     assert len(session.calls) == 3
 
 
-def test_tigon_transport_has_no_adapter_retry_layer():
-    """tigon 每次调用只发一次，不存在适配器重试层。"""
-    client = MuseAppClient(proxy_url=None, context=AppContext("own", "flow"))
-    assert client.transport.name == "tigon"
+def test_native_transport_has_no_adapter_retry_layer():
+    """native 传输关闭适配器重试（max_retries=0），且注入身份头。"""
+    import requests as _requests
+
+    client = MuseAppClient(proxy_url="http://proxy.example:443",
+                           context=AppContext("own", "flow"))
+    assert client.transport.name == "native"
+    adapter = client.transport.session.get_adapter("https://hatch-api.meta.ai")
+    assert adapter.max_retries.total == 0
+    assert isinstance(client.transport.session, _requests.Session)
     client.close()
 
 

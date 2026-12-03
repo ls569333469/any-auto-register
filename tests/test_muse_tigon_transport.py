@@ -9,29 +9,51 @@ import pytest
 import requests
 
 from platforms.muse.app_transport import (
+    APP_USER_AGENT,
     TIGON_DEFAULT_PORT,
     TRANSPORTS,
     TigonTransport,
+    build_device_identity,
     create_transport,
     validate_transport,
 )
 
 
-def test_only_tigon_is_accepted():
-    assert TRANSPORTS == {"tigon"}
-    assert validate_transport("tigon") == "tigon"
+def test_supported_transports_are_native_and_tigon():
+    assert TRANSPORTS == {"native", "tigon"}
+    for name in ("native", "tigon"):
+        assert validate_transport(name) == name
 
 
-@pytest.mark.parametrize("name", ["requests", "httpx_h2", "", None, 123])
+@pytest.mark.parametrize("name", ["requests", "httpx_h2", "", None, 123, "tigon2"])
 def test_removed_transports_are_rejected(name):
     with pytest.raises(ValueError):
         validate_transport(name)
+
+
+def test_create_transport_builds_native_with_identity():
+    identity = build_device_identity("abc-123")
+    transport = create_transport("native", {}, identity=identity)
+    assert transport.name == "native"
+    assert transport.identity["X-FB-Device-ID"] == "abc-123"
+    assert transport.identity["User-Agent"] == APP_USER_AGENT
 
 
 def test_create_transport_builds_tigon():
     transport = create_transport("tigon", {})
     assert transport.name == "tigon"
     assert transport.port == TIGON_DEFAULT_PORT
+
+
+def test_device_identity_is_self_consistent():
+    identity = build_device_identity("dev-1")
+    assert identity["X-FB-Device-ID"] == "dev-1"
+    assert len(identity["X-ANDROID-ID"]) == 16
+    assert all(c in "0123456789abcdef" for c in identity["X-ANDROID-ID"])
+    assert len(identity["X-FB-Integrity-Machine-Id"]) == 24
+    assert identity["X-Meta-USDID"] == "" and identity["X-Meta-USDID-Missing"] == "1"
+    with pytest.raises(ValueError):
+        build_device_identity("")
 
 
 def test_injected_session_seam_is_test_only():

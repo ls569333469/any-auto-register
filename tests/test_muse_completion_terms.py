@@ -55,7 +55,7 @@ def test_malformed_or_missing_mandatory_confirmation_rejected(updates):
 
 
 @pytest.mark.parametrize("field,value", [
-    ("os_age_collection", {}), ("attestation_request", {}), ("ntp_upsell", {}),
+    ("os_age_collection", {}), ("ntp_upsell", {}),
     ("account_selection_required", True), ("requires_consent", {}),
 ])
 def test_itemized_does_not_bypass_other_challenges(field, value):

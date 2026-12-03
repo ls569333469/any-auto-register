@@ -105,6 +105,8 @@ def test_profile_valid_leap_day_keeps_actual_year():
 
 def test_underage_error_and_profile_match_saved_without_exposing_birthday(isolated, monkeypatch):
     platform, wire = execute(monkeypatch, final=Response({'type': 'underageRegistration'}, 403))
+    # 本条要用任务里固定的生日验证「未成年人拒绝」，必须先关掉自动资料轮换。
+    platform.config.extra["muse_auto_profile"] = False
     original = wire.post
     def with_actual_request(url, **kwargs):
         response = original(url, **kwargs)
@@ -141,10 +143,12 @@ def test_new_diagnostics_exported_without_challenge_tokens(isolated, monkeypatch
     output = json.loads(_render_muse_results([SimpleNamespace(platform='muse', email='system-age@example.test',
         extra_json=json.dumps({'muse_result': result}))]))[0]['muse_result']
     assert output['interaction_requirements'][0]['phase'] == 'before_completion'
-    # 传输只剩 tigon：运行时标识为 python_in_app_forwarder，且 native_tigon 为真。
-    assert output['client_context']['runtime'] == 'python_in_app_forwarder'
-    assert output['client_context']['native_tigon'] is True
-    assert output['client_context']['installation_scope'] == 'device_app'
+    # 默认传输已是 native（本机发请求 + 注入身份），attestation 由本地生成。
+    assert output['client_context']['runtime'] == 'python'
+    assert output['client_context']['native_tigon'] is False
+    assert output['client_context']['transport'] == 'native'
+    assert output['client_context']['attestation_mode'] == 'local'
+    assert output['client_context']['identity_injected'] is True
     assert 'private-handle' not in json.dumps(output)
 
 
