@@ -4,6 +4,7 @@ import ipaddress
 import re
 import time
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from core.base_mailbox import resolve_mailbox_account
 from core.base_platform import Account, AccountStatus
@@ -13,12 +14,13 @@ from core.task_runtime import (LocalPostSuccessError, NonRetryableRegisterError,
                                TaskInterruption, StopTaskRequested, SkipCurrentAttemptRequested,
                                ProxySessionExpiredError)
 from . import app_interaction
-from .app_protocol import AppContext, MuseAppClient
+from .app_protocol import AppContext, MuseAppClient, MuseAppError
 from .app_storage import AppJournal, storage_preflight
 from .app_result import normalize_result, aggregate_access
 from .registration_engine import validate_profile
 from .app_contract import public_error_message
 from .app_transport import USER_AGENT, validate_transport
+from .app_terms import validate_confirmation
 
 
 def protocol_enabled():
@@ -159,6 +161,31 @@ class MuseAppRegistrationEngine:
                 lambda: client.read_activation_status(with_device_context=True))
         return deepcopy(client.registration_result.get("access_observations", []))
 
+    def _tigon_device_id(self):
+        """Ask the in-app module for the device id the App itself uses.
+
+        The registration body carries device_id and the app also sends
+        X-FB-Device-ID. When they disagree the server refuses account creation
+        outright, so tigon transport must reuse the app's value rather than a
+        locally generated one.
+        """
+        from .app_transport import TigonTransport
+        url = self.extra.get("muse_attest_provider_url") or "http://127.0.0.1:18081"
+        host, _, port_text = url.rpartition(":")
+        host = host.replace("http://", "").replace("https://", "") or "127.0.0.1"
+        try:
+            port = int(port_text)
+        except ValueError:
+            port = 18081
+        probe = TigonTransport({}, port=port, host=host)
+        try:
+            device_id = probe.device_identity()
+        except Exception as exc:  # noqa: BLE001
+            raise NonRetryableRegisterError(
+                "Muse Tigon 模块未就绪，无法取得 App 设备标识") from exc
+        self.public.update(muse_device_source="app")
+        return device_id
+
     def run(self, email=None):
         if not protocol_enabled():
             raise NonRetryableRegisterError("Muse App 协议开关未开启")
@@ -166,7 +193,7 @@ class MuseAppRegistrationEngine:
             raise NonRetryableRegisterError("App 协议需要二代任务上下文")
         first, last, birthday = validate_profile(self.extra)
         transport = validate_transport(self.extra.get("muse_transport", "requests"), self.platform.config.proxy)
-        if not self.platform.config.proxy:
+        if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)
         region = registration_region(exit_evidence)
@@ -209,10 +236,21 @@ class MuseAppRegistrationEngine:
             "android_device_signals": False, "supported_interactions": ["otp", "terms"]}
         self.public["client_context"]["proxy_policy"] = "pinned_for_flow"
         self.public.update(send_otp_region=region, registration_exit=deepcopy(exit_evidence))
+        # tigon 传输由设备内的 App 发请求，device_id 必须用 App 自己的值，
+        # 否则与 X-FB-Device-ID 不一致，服务端会直接 registrationBlocked。
+        device_id = self.journal.device_id
+        if transport == "tigon":
+            device_id = self._tigon_device_id()
         client = MuseAppClient(proxy_url=self.platform.config.proxy,
-                               context=AppContext(self.journal.device_id, self.journal.waterfall_id),
+                               context=AppContext(device_id, self.journal.waterfall_id),
                                checkpoint=self.checkpoint, before_request=self.journal.before_request,
-                               capture=self.journal.capture, transport=transport)
+                               capture=self.journal.capture, transport=transport,
+                               attestation_url=self.extra.get("muse_attest_provider_url"))
+        attest_url = self.extra.get("muse_attest_provider_url")
+        self.log(f"Muse attestation provider: {attest_url or 'NOT CONFIGURED'}"
+                 f" (client={'ready' if client.attestation_client else 'absent'})")
+        if transport == "tigon":
+            self.log(f"Muse Tigon 传输：device_id 使用 App 实际值 {device_id}")
         self.client = client
         account = None
         try:
@@ -238,8 +276,25 @@ class MuseAppRegistrationEngine:
             if not isinstance(version, str) or not version:
                 raise NonRetryableRegisterError("服务端未返回可确认的条款版本")
             self.publish("awaiting_terms", execution="waiting_input")
+            confirmation_id = str(uuid4()) if terms.get("presentation") == "itemized_consent_screen" else None
             accepted = app_interaction.wait(self.task_id, self.journal.id,
-                {"kind": "terms", "version": version, "terms": terms}, self.checkpoint, 300)
+                {"kind": "terms", "version": version, "terms": terms,
+                 **({"confirmation_id": confirmation_id} if confirmation_id else {})}, self.checkpoint, 300)
+            receipt = validate_confirmation(terms, accepted, confirmation_id)
+            # Fail closed: durable consent evidence must exist before the one-shot completion request.
+            try:
+                self.journal.capture({"stage": "terms_confirmation", "terms": terms, "confirmation": receipt,
+                                      "time_utc": datetime.now(timezone.utc).isoformat()})
+            except Exception:
+                client.capture_failed = True
+                raise MuseAppError("awaiting_terms", "terms_evidence_unavailable") from None
+            self.public["terms_confirmation"] = {"status": "accepted" if receipt["action"] == "accept" else "declined",
+                "presentation": terms.get("presentation", "standard"),
+                "item_count": len(receipt["accepted_items"]),
+                "accepted_count": sum(receipt["accepted_items"])}
+            if receipt["action"] == "decline":
+                raise MuseAppError("awaiting_terms", "terms_declined")
+            self.checkpoint()
             self.publish("register_completion", execution="running")
             credentials = client.complete(first_name=first, last_name=last, birthday=birthday,
                                           accepted_terms_version=accepted)
@@ -317,7 +372,8 @@ class MuseAppRegistrationEngine:
                                error={"stage": stage, "http_status": status,
                                       "server_type": getattr(exc, "server_type", None),
                                       "message": public_error_message(getattr(exc, "server_type", None),
-                                          unknown=unknown, requirements=getattr(exc, "required_interactions", ()))},
+                                          unknown=unknown, requirements=getattr(exc, "required_interactions", ()),
+                                          result_code=getattr(exc, "result_code", None))},
                                evidence_storage="incomplete" if client.capture_failed else "saved")
             if getattr(exc, "required_interactions", None):
                 self.public["required_interactions"] = list(exc.required_interactions)

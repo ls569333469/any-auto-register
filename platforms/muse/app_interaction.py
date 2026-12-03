@@ -2,6 +2,9 @@
 import re
 import threading
 import time
+from copy import deepcopy
+
+from .app_terms import validate_confirmation
 
 from core.task_runtime import NonRetryableRegisterError
 
@@ -11,7 +14,7 @@ _pending: dict[tuple[str, str], dict] = {}
 
 def pending(task_id: str) -> list[dict]:
     with _lock:
-        return [{"attempt_id": attempt, **slot["public"]}
+        return [{"attempt_id": attempt, **deepcopy(slot["public"])}
                 for (task, attempt), slot in _pending.items()
                 if task == task_id and slot["deadline"] > time.monotonic() and slot["value"] is None]
 
@@ -23,10 +26,14 @@ def submit(task_id: str, attempt_id: str, kind: str, value: str):
             raise ValueError("当前输入已失效或已提交")
         if kind != slot["public"]["kind"]:
             raise ValueError("输入步骤不匹配")
-        if kind == "otp" and not re.fullmatch(r"\d{6}", value):
+        if kind not in {"otp", "terms"}:
+            raise ValueError("不支持的输入步骤")
+        if kind == "otp" and (not isinstance(value, str) or not re.fullmatch(r"\d{6}", value)):
             raise ValueError("请输入六位验证码")
-        if kind == "terms" and value != slot["public"]["version"]:
-            raise ValueError("条款版本不匹配")
+        if kind == "terms":
+            public = slot["public"]
+            validate_confirmation(public.get("terms", {"content_version": public["version"]}), value,
+                                  public.get("confirmation_id"))
         slot["value"] = value
 
 

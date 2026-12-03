@@ -23,6 +23,9 @@ from .account_status import (CREDENTIAL_FIELDS, classify_completion_response,
                              classify_native_terms_status)
 from .app_contract import ERROR_MESSAGES, interaction_requirements
 from .app_transport import USER_AGENT, create_transport
+from .app_terms import completion_itemized_terms, validate_confirmation
+from .attestation_client import (AttestationClient, AttestationError,
+                                 build_attestation, new_challenge)
 
 
 class MuseAppError(NonRetryableRegisterError):
@@ -146,17 +149,22 @@ class MuseAppClient:
     def __init__(self, *, proxy_url: str, context: AppContext,
                  capabilities: InteractionCapabilities | None = None,
                  session=None, checkpoint: Callable[[], None] | None = None,
-                 before_request=None, capture=None, transport="requests"):
-        try:
-            proxies = build_requests_proxy_config(proxy_url)
-            target = urlsplit(proxies["https"]) if proxies else None
-            valid = (target is not None and target.scheme in {"http", "https", "socks4", "socks5h"}
-                     and bool(target.hostname) and target.port is not None
-                     and not target.path.strip("/") and not target.query and not target.fragment)
-        except (ValueError, TypeError):
-            valid = False
-        if not valid:
-            raise ValueError("App 协议诊断要求显式代理，未配置时不回退直连")
+                 before_request=None, capture=None, transport="requests",
+                 attestation_url: str | None = None):
+        if transport == "tigon":
+            # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
+            proxies = {}
+        else:
+            try:
+                proxies = build_requests_proxy_config(proxy_url)
+                target = urlsplit(proxies["https"]) if proxies else None
+                valid = (target is not None and target.scheme in {"http", "https", "socks4", "socks5h"}
+                         and bool(target.hostname) and target.port is not None
+                         and not target.path.strip("/") and not target.query and not target.fragment)
+            except (ValueError, TypeError):
+                valid = False
+            if not valid:
+                raise ValueError("App 协议诊断要求显式代理，未配置时不回退直连")
         self.transport = create_transport(transport, proxies, session)
         self.session = self.transport.session
         self._proxies = dict(proxies)
@@ -166,6 +174,9 @@ class MuseAppClient:
         self.before_request = before_request or (lambda stage: None)
         self.capture = capture
         self.capture_failed = False
+        # None 表示未配置 attestation 服务：completion 仍按旧 payload 发送，
+        # 由服务端返回 registrationBlocked，便于对照实验。
+        self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
         self.state = "new"
         self.events: list[dict] = []
         self._token = ""
@@ -357,6 +368,11 @@ class MuseAppClient:
         data = self._post("confirm_otp", {**self.context.fields(), **self.capabilities.fields(),
                                           "auth_state": self._auth_state, "otp_code": otp.strip()})
         details = interaction_requirements(data)
+        if details and self.attestation_client is not None:
+            # 设备身份对齐后，服务端会在确认阶段下发 attestation_request，表示创建时
+            # 要求硬件证明。既然本客户端真的能生成，它就是「已实现的能力」而非未知挑战。
+            # 没有配置生成端时不放行，保留「未知挑战一律停下」的原有不变量。
+            details = [item for item in details if item["kind"] != "attestation_request"]
         if details:
             self.state = "requires_interaction"
             raise MuseAppError("confirm_otp", "unsupported_challenge",
@@ -368,18 +384,47 @@ class MuseAppClient:
         self._confirmed = data
         self.state = "ready_to_complete"
 
+    def _build_attestation(self) -> dict | None:
+        """Assemble the KeyStore attestation for register_completion.
+
+        Returns None when the provider is disabled, so callers can fall back to the
+        historical payload shape. Every provider failure raises AttestationError,
+        which the engine surfaces as a non-retryable step failure because
+        register_completion is submitted at most once.
+        """
+        if self.attestation_client is None:
+            return None
+        try:
+            challenge = new_challenge()
+            return build_attestation(self.attestation_client, challenge,
+                                    self._confirmed["completion_handle"])
+        except AttestationError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise AttestationError("attestation_unexpected",
+                                  detail=type(exc).__name__) from None
+
     def terms_for_confirmation(self) -> dict:
         self._require("ready_to_complete")
+        itemized = completion_itemized_terms(self._confirmed)
+        if itemized is not None:
+            return itemized
         terms = self._confirmed.get("tos")
         return deepcopy(terms) if isinstance(terms, dict) else {}
 
     def complete(self, *, first_name: str, last_name: str, birthday: date,
-                 accepted_terms_version: str):
+                 accepted_terms_version: str | dict):
         self._require("ready_to_complete")
         terms = self._confirmed.get("tos")
         version = terms.get("content_version") if isinstance(terms, dict) else None
-        if not isinstance(version, str) or not version or accepted_terms_version != version:
+        if not isinstance(version, str) or not version:
             raise MuseAppError("register_completion", "current_terms_confirmation_required")
+        try:
+            receipt = validate_confirmation(self.terms_for_confirmation(), accepted_terms_version)
+        except ValueError:
+            raise MuseAppError("register_completion", "current_terms_confirmation_required") from None
+        if receipt["action"] != "accept":
+            raise MuseAppError("register_completion", "terms_declined")
         if (not isinstance(first_name, str) or not first_name.strip() or
                 not isinstance(last_name, str) or not last_name.strip() or
                 type(birthday) is not date or birthday >= date.today()):
@@ -387,6 +432,10 @@ class MuseAppClient:
         payload = {**self.context.fields(), "completion_handle": self._confirmed["completion_handle"],
                    "contact_point": self._email, "first_name": first_name.strip(), "last_name": last_name.strip(),
                    "date_of_birth": birthday.isoformat(), "tos_content_version": version}
+        # 开户必须带 KeyStore 硬件证明；前四步不需要，只有 completion 这一步校验。
+        attestation = self._build_attestation()
+        if attestation is not None:
+            payload["attestation"] = attestation
         # 该 APK 新用户分支 region=null + explicitNulls=false，故省略 region。
         data = self._post("register_completion", payload, completion=True)
         if not all(isinstance(data.get(key), str) and data[key].strip()
