@@ -1,36 +1,67 @@
-"""Muse 传输层：只保留 Tigon（App 原生栈）。
+﻿"""Muse 传输层：原生 HTTPS（默认）与 Tigon（设备内转发，排障/回退用）。
 
 历史说明
 --------
-`requests` 与 `httpx_h2` 两条纯 Python 传输已被删除。它们在
-`register_completion` 上稳定返回 403 `registrationBlocked`，根因是外部 HTTP
-客户端无法复刻 App 的设备身份（device_id / UA / 六个设备头）与原生传输栈。
-保留它们只会让失败路径继续存在于代码里，因此物理删除，仅保留 Tigon。
-
-Tigon 的工作方式：请求交给 MuMu 里 Muse 进程内的 LSPatch 模块，由 App 自己的
-`TigonHatchHttpClient` 发出，模块负责补齐设备身份。
+旧的 `requests` / `httpx_h2` 两条「裸传输」已被删除：它们不带身份，稳定返回
+403 `registrationBlocked`。现在 `native` 传输会在每个请求上注入 App 的设备身份
+（device_id / UA / 六个设备头），因此服务端看到的就是一个合法客户端；
+`tigon` 则把请求交给 MuMu 内 App 由 Tigon 发出，作为回退通道保留。
 """
-from types import SimpleNamespace
 import json as _json
+import secrets
 import socket as _socket
+import string
+from types import SimpleNamespace
 
 import requests
 
 # 仅在 Tigon 不可用时作为“会话默认 UA”占位；Tigon 实际发送的 UA 由模块强制
 # 替换为 App 自己的 UA，此常量不会出现在线上请求里。
 USER_AGENT = "SnowAutoRegister-Muse/2.0 (Python protocol client)"
+
+# Muse App 真实 User-Agent（取自实机抓包），native 传输必须使用它。
+APP_USER_AGENT = (
+    "Dalvik/2.1.0 (Linux; U; Android 12; NTH-AN00 Build/6c68859.1) "
+    "[FBAN/AuraForAndroid;FBAV/18.0.0.8.161;FBPN/com.facebook.aura;"
+    "FBLC/zh_CN_%23Hans;FBBV/1125345678;FBCR/;FBMF/HONOR;FBBD/HONOR;"
+    "FBDV/NTH-AN00;FBSV/12;FBCA/x86:armeabi-v7a;"
+    "FBDM/{density=3.0,width=1080,height=1920};]"
+)
+
 TIGON_DEFAULT_PORT = 18081
-TRANSPORTS = {"tigon"}
+TRANSPORTS = {"native", "tigon"}
+
+
+def build_device_identity(device_id: str) -> dict:
+    """按 device_id 生成一套自洽的设备身份头。
+
+    实测结论：device_id 可以每账号随机，只要请求头 `X-FB-Device-ID` 与请求体
+    `device_id` 完全一致即可通过；因此这里同时随机化 android id 与 machine id，
+    让三项身份整体自洽，而不是「部分随机」。
+    """
+    if not isinstance(device_id, str) or not device_id.strip():
+        raise ValueError("device_id 不能为空")
+    android_id = f"{secrets.randbits(64):016x}"
+    machine_id = "".join(secrets.choice(string.ascii_letters + string.digits)
+                         for _ in range(24))
+    return {
+        "User-Agent": APP_USER_AGENT,
+        "X-ANDROID-ID": android_id,
+        "X-FB-Device-ID": device_id.strip(),
+        "X-FB-Integrity-Machine-Id": machine_id,
+        "X-Meta-USDID": "",
+        "X-Meta-USDID-Missing": "1",
+    }
 
 
 def validate_transport(name, proxy_url=None):
     """校验传输名。
 
-    Tigon 由设备内 App 发请求，出口由设备 VPN 决定，代理不参与本次发送，
+    native 走本机网络（需要显式代理）；tigon 由设备内 App 发请求，出口由设备决定，
     proxy_url 仅为兼容既有调用签名而保留。
     """
     if not isinstance(name, str) or name not in TRANSPORTS:
-        raise ValueError("未知Muse传输方式：仅支持 tigon（设备原生传输）")
+        raise ValueError("未知Muse传输方式：仅支持 native 与 tigon")
     return name
 
 
@@ -170,6 +201,49 @@ class TigonTransport:
         pass
 
 
+class NativeTransport:
+    """本机原生 HTTPS，并在每个请求上注入设备身份。
+
+    这是服务器部署的主路径：不依赖任何安卓设备，只要求显式代理（出口 IP）。
+    身份头在发送前统一覆盖，调用方无法意外漏掉或改动它们。
+    """
+
+    name = "native"
+
+    def __init__(self, proxies, identity=None, session=None):
+        self.session = session if session is not None else requests.Session()
+        self.session.trust_env = False
+        self.session.proxies = dict(proxies or {})
+        if isinstance(self.session, requests.Session):
+            self.session.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+        self.identity = dict(identity or {})
+        self.last_request_headers = None
+        self.last_user_agent_evidence = None
+
+    def _send(self, method, url, **kwargs):
+        headers = dict(kwargs.pop("headers", None) or {})
+        # 身份头优先：调用方的同名头会被覆盖，避免漏发或发错。
+        headers.update(self.identity)
+        self.last_request_headers = dict(headers)
+        self.last_user_agent_evidence = {
+            "source": "identity_injection", "adapter": self.name,
+            "actual_user_agent": self.identity.get("User-Agent"),
+            "matches_configured": bool(self.identity.get("User-Agent")),
+        }
+        return self.session.request(method, url, headers=headers, **kwargs)
+
+    def post(self, url, **kwargs):
+        return self._send("POST", url, **kwargs)
+
+    def get(self, url, **kwargs):
+        return self._send("GET", url, **kwargs)
+
+    def close(self):
+        close = getattr(self.session, "close", None)
+        if callable(close):
+            close()
+
+
 class _InjectedSessionTransport:
     """单测专用：把 requests 形状的假会话接成传输接口。
 
@@ -196,17 +270,18 @@ class _InjectedSessionTransport:
             close()
 
 
-def create_transport(name, proxies, session=None, endpoint=None):
+def create_transport(name, proxies, session=None, endpoint=None, identity=None):
     """返回传输实例。
 
-    endpoint 允许指向不同设备的模块（host:port）。多开 MuMu 时每个实例有自己的
-    adb forward 端口与独立 device_id，这是把并发做成「多设备」而不是「单设备多线程」
-    的关键。
-    session 为单测注入点：传了就把假会话接成传输，绝不访问设备；生产调用不传。
+    identity：native 传输要注入的设备身份头（见 build_device_identity）。
+    endpoint：tigon 模式下设备模块的 host:port；多开设备时每台不同端口。
+    session：单测注入点，传了就把假会话接成传输，绝不访问设备/网络。
     """
     if session is not None:
         return _InjectedSessionTransport(session)
     validate_transport(name)
+    if name == "native":
+        return NativeTransport(proxies, identity=identity)
     host, port = _parse_endpoint(endpoint)
     return TigonTransport(proxies, port=port, host=host)
 

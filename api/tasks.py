@@ -590,8 +590,8 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
                 raise HTTPException(400, "人工接码需要指定邮箱")
             from platforms.muse.app_transport import validate_transport
             try:
-                # 默认值与引擎保持一致：旧的 requests/httpx_h2 已删除，只剩 tigon。
-                validate_transport(prepared.extra.get("muse_transport", "tigon"))
+                # 默认与引擎一致：native（本机发请求 + 注入身份），tigon 为回退通道。
+                validate_transport(prepared.extra.get("muse_transport", "native"))
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from None
         try:

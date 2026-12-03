@@ -20,7 +20,7 @@ from .app_storage import AppJournal, storage_preflight
 from .app_result import normalize_result, aggregate_access
 from .registration_engine import validate_profile
 from .app_contract import public_error_message
-from .app_transport import USER_AGENT, validate_transport
+from .app_transport import USER_AGENT, build_device_identity, validate_transport
 from .app_terms import validate_confirmation
 
 
@@ -223,6 +223,24 @@ class MuseAppRegistrationEngine:
             "accepted_items": [True] * len(items),
         })
 
+    def _attest_mode(self, transport) -> str:
+        """决定 attestation 来源。
+
+        local  = 本机纯 Python 生成（默认，零安卓依赖，服务器部署主路径）
+        module = 交给设备内模块生成（需 attestation_url，tigon 排障时用）
+        """
+        mode = str(self.extra.get("muse_attest_mode") or "").strip().lower()
+        if mode in ("local", "module"):
+            chosen = mode
+        else:
+            chosen = "module" if transport == "tigon" else "local"
+        if chosen == "module" and not self.extra.get("muse_attest_provider_url"):
+            if transport == "tigon":
+                raise NonRetryableRegisterError("tigon 传输需要 muse_attest_provider_url")
+            # 非 tigon 却没给地址：退回本地生成，保持可用而不是直接失败。
+            return "local"
+        return chosen
+
     def _tigon_identity(self):
         """Ask the in-app module for the identity the App itself uses.
 
@@ -243,7 +261,7 @@ class MuseAppRegistrationEngine:
         probe = TigonTransport({}, port=port, host=host)
         try:
             device_id = probe.device_identity()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise NonRetryableRegisterError(
                 "Muse Tigon 模块未就绪，无法取得 App 设备标识") from exc
         self.public.update(muse_device_source="app")
@@ -261,7 +279,7 @@ class MuseAppRegistrationEngine:
         else:
             first, last, birthday = validate_profile(self.extra)
             self.public["profile_source"] = "task"
-        transport = validate_transport(self.extra.get("muse_transport", "tigon"), self.platform.config.proxy)
+        transport = validate_transport(self.extra.get("muse_transport", "native"), self.platform.config.proxy)
         if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)
@@ -300,24 +318,28 @@ class MuseAppRegistrationEngine:
         self.public["profile_validation"] = {"source": "task_snapshot", "birthdate_format": "iso_date",
             "age_years": today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day)),
             "submitted_matches_snapshot": None}
-        # tigon 传输由设备内的 App 发请求，device_id 必须用 App 自己的值，
-        # 否则与 X-FB-Device-ID 不一致，服务端会直接 registrationBlocked。
+        # tigon 传输由设备内的 App 发请求，device_id 必须用 App 自己的值；
+        # native 传输由本机发请求，device_id 由本账号自己持有（请求头与请求体必须一致）。
         device_id = self.journal.device_id
         app_user_agent = None
         if transport == "tigon":
             device_id, app_user_agent = self._tigon_identity()
-        # 回报必须如实：走 tigon 时请求由 App 进程发出，UA 也是 App 的真实 UA，
-        # 不能继续填 Python 的合成 UA 与 native_tigon=False。
+        attest_mode = self._attest_mode(transport)
+        identity = build_device_identity(device_id) if transport == "native" else None
+        # 回报必须如实：native 用注入的 App UA；tigon 用模块回报的真实 UA。
         native = transport == "tigon"
+        effective_user_agent = (identity or {}).get("User-Agent") if identity else (
+            app_user_agent if native and app_user_agent else USER_AGENT)
         self.public["client_context"] = {
             "runtime": "python_in_app_forwarder" if native else "python",
             "transport": transport,
-            "user_agent": (app_user_agent if native and app_user_agent else USER_AGENT),
+            "attestation_mode": attest_mode,
+            "user_agent": effective_user_agent,
             "installation_scope": "device_app" if native else "local_client",
             "native_tigon": native,
-            "android_device_signals": native,
-            "supported_interactions": (["otp", "terms", "attestation_request"]
-                                       if native else ["otp", "terms"]),
+            "android_device_signals": True,
+            "identity_injected": identity is not None,
+            "supported_interactions": ["otp", "terms", "attestation_request"],
         }
         self.public["client_context"]["proxy_policy"] = "pinned_for_flow"
         self.public.update(send_otp_region=region, registration_exit=deepcopy(exit_evidence))
@@ -325,10 +347,10 @@ class MuseAppRegistrationEngine:
                                context=AppContext(device_id, self.journal.waterfall_id),
                                checkpoint=self.checkpoint, before_request=self.journal.before_request,
                                capture=self.journal.capture, transport=transport,
-                               attestation_url=self.extra.get("muse_attest_provider_url"))
-        attest_url = self.extra.get("muse_attest_provider_url")
-        self.log(f"Muse attestation provider: {attest_url or 'NOT CONFIGURED'}"
-                 f" (client={'ready' if client.attestation_client else 'absent'})")
+                               identity=identity, attestation_mode=attest_mode,
+                               attestation_url=(self.extra.get("muse_attest_provider_url")
+                                                if attest_mode == "module" else None))
+        self.log(f"Muse 传输={transport} attestation={attest_mode} device_id={device_id}")
         if transport == "tigon":
             self.log(f"Muse Tigon 传输：device_id 使用 App 实际值 {device_id}")
         self.client = client
@@ -387,6 +409,8 @@ class MuseAppRegistrationEngine:
             credentials = client.complete(first_name=first, last_name=last, birthday=birthday,
                                           accepted_terms_version=accepted)
             self.public["profile_validation"].update(client.profile_validation)
+            # 如实记录证明的 challenge 由谁产生：server 表示用了下发值，client 表示自造。
+            self.public["attestation_challenge_source"] = getattr(client, "challenge_source", None)
             self.public.update(client.registration_result)
             self.public.update(stage="credentials_received", result_code="created",
                                persistence="pending", http_status=next((event.get("http_status") for event in

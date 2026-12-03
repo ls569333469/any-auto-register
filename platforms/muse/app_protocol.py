@@ -24,8 +24,7 @@ from .account_status import (CREDENTIAL_FIELDS, classify_completion_response,
 from .app_contract import ERROR_MESSAGES, interaction_requirements
 from .app_transport import USER_AGENT, create_transport
 from .app_terms import completion_itemized_terms, validate_confirmation
-from .attestation_client import (AttestationClient, AttestationError,
-                                 build_attestation, new_challenge)
+from .attestation_client import AttestationClient, AttestationError, new_challenge
 
 
 class MuseAppError(NonRetryableRegisterError):
@@ -149,8 +148,11 @@ class MuseAppClient:
     def __init__(self, *, proxy_url: str, context: AppContext,
                  capabilities: InteractionCapabilities | None = None,
                  session=None, checkpoint: Callable[[], None] | None = None,
-                 before_request=None, capture=None, transport="tigon",
-                 attestation_url: str | None = None):
+                 before_request=None, capture=None, transport="native",
+                 identity: dict | None = None,
+                 attestation_url: str | None = None,
+                 attestation_mode: str = "local",
+                 attestation_force: bool = False):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
             proxies = {}
@@ -165,9 +167,10 @@ class MuseAppClient:
                 valid = False
             if not valid:
                 raise ValueError("App 协议诊断要求显式代理，未配置时不回退直连")
-        # 指向本设备的模块端口；多开 MuMu 时每台用自己的端口与独立 device_id。
+        # 指向本设备的模块端口；多开设备时每台用自己的端口与独立 device_id。
+        # native 传输同时注入身份头；tigon 由模块自己注入。
         self.transport = create_transport(transport, proxies, session,
-                                          endpoint=attestation_url)
+                                          endpoint=attestation_url, identity=identity)
         self.session = self.transport.session
         self._proxies = dict(proxies)
         self.context = context
@@ -176,9 +179,14 @@ class MuseAppClient:
         self.before_request = before_request or (lambda stage: None)
         self.capture = capture
         self.capture_failed = False
-        # None 表示未配置 attestation 服务：completion 仍按旧 payload 发送，
-        # 由服务端返回 registrationBlocked，便于对照实验。
+        # local：本机纯 Python 生成（默认，零安卓依赖）；module：交给设备内模块。
+        self.attestation_mode = attestation_mode if attestation_mode in ("local", "module") else "local"
+        # 服务端未请求时也强行附带证明，仅供探针对照实验使用。
+        self.attestation_force = bool(attestation_force)
         self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
+        # 服务端在 confirm_otp 下发的证明参数（challenge / request_id / key_alias）。
+        self._attestation_request: dict = {}
+        self.challenge_source = "client"
         self.state = "new"
         self.events: list[dict] = []
         self._token = ""
@@ -370,10 +378,10 @@ class MuseAppClient:
         data = self._post("confirm_otp", {**self.context.fields(), **self.capabilities.fields(),
                                           "auth_state": self._auth_state, "otp_code": otp.strip()})
         details = interaction_requirements(data)
-        if details and self.attestation_client is not None:
-            # 设备身份对齐后，服务端会在确认阶段下发 attestation_request，表示创建时
-            # 要求硬件证明。既然本客户端真的能生成，它就是「已实现的能力」而非未知挑战。
-            # 没有配置生成端时不放行，保留「未知挑战一律停下」的原有不变量。
+        # local 模式始终具备生成能力，module 模式需要客户端就绪；
+        # 两者任一成立时，attestation_request 属于「已实现的能力」而不是未知挑战。
+        can_attest = self.attestation_mode == "local" or self.attestation_client is not None
+        if details and can_attest:
             details = [item for item in details if item["kind"] != "attestation_request"]
         if details:
             self.state = "requires_interaction"
@@ -384,22 +392,53 @@ class MuseAppClient:
             self.state = "requires_interaction"
             raise MuseAppError("confirm_otp", "unexpected_auth_branch")
         self._confirmed = data
+        # 服务端在这里给出证明参数；创建阶段优先采用它下发的 challenge。
+        request = data.get("attestation_request")
+        self._attestation_request = request if isinstance(request, dict) else {}
         self.state = "ready_to_complete"
 
     def _build_attestation(self) -> dict | None:
-        """Assemble the KeyStore attestation for register_completion.
+        """Assemble the attestation for register_completion.
 
-        Returns None when the provider is disabled, so callers can fall back to the
-        historical payload shape. Every provider failure raises AttestationError,
-        which the engine surfaces as a non-retryable step failure because
-        register_completion is submitted at most once.
+        **优先采用服务端在 attestation_request 里下发的 challenge / request_id**，
+        自造 challenge 只作为「服务端未下发」时的兼容分支。忽略服务端 challenge
+        虽然当前也能通过，但那是随时可能被收紧的脆弱点。
+
+        模式：
+        - local（默认）：本机纯 Python 生成，不依赖任何安卓设备。
+        - module：交给设备内模块生成（排障与回退通道）。
+        任一步失败都抛 AttestationError，引擎按「不可重试」处理，
+        因为 register_completion 只提交一次。
         """
-        if self.attestation_client is None:
+        if self.attestation_mode == "module" and self.attestation_client is None:
+            raise AttestationError("attestation_module_unconfigured")
+        request = self._attestation_request if isinstance(self._attestation_request, dict) else {}
+        challenge = str(request.get("challenge") or "").strip()
+        request_id = str(request.get("request_id") or "").strip()
+        key_alias = str(request.get("key_alias") or "").strip()
+        # 与真实 App 一致：只有服务端下发 attestation_request 时才附带证明。
+        # 未请求却强行附带会偏离归档请求形状，也让服务端无从判断这是否必要。
+        if not challenge and not self.attestation_force:
             return None
+        if not challenge:
+            generated = new_challenge()
+            challenge, request_id, key_alias = generated.value, generated.request_id, generated.key_alias
+            self.public_challenge_source = "client"
+        else:
+            self.public_challenge_source = "server"
+        self.challenge_source = getattr(self, "public_challenge_source", "client")
+
+        handle = self._confirmed["completion_handle"]
         try:
-            challenge = new_challenge()
-            return build_attestation(self.attestation_client, challenge,
-                                    self._confirmed["completion_handle"])
+            if self.attestation_mode == "module":
+                evidence, proof, provider_id = self.attestation_client.generate(
+                    challenge=challenge, key_alias=key_alias or "muse-attest", message=handle)
+                return {"evidence": evidence, "proof": proof,
+                        "request_id": request_id or provider_id}
+            from .attestation_local import build as build_local
+            built = build_local(challenge, handle)
+            return {"evidence": built["evidence"], "proof": built["proof"],
+                    "request_id": request_id}
         except AttestationError:
             raise
         except Exception as exc:  # noqa: BLE001
