@@ -11,11 +11,11 @@ export function MuseBirthdatePreview() {
 }
 
 export function MuseTransportField() {
-  // 旧的 requests / httpx_h2 传输已删除（它们在开户接口上稳定 403），
-  // 现在只有 Tigon，因此不再提供下拉，只保留必要的运行前提提示。
-  return <Alert showIcon type="warning" style={{ marginBottom: 16 }}
-    message="连接模式：Tigon 设备原生"
-    description="请求由设备内 App 发出。需保证 adb forward tcp:18081 已建立、App 已冷启动，且 /health 返回 ok。该模式出口由设备 VPN 决定，不使用本任务代理。" />
+  // 旧的 requests / httpx_h2 传输已删除。默认 native：本机发请求并注入设备身份，
+  // attestation 由服务端代码本地生成，无需任何安卓设备。tigon 仅作排障回退。
+  return <Alert showIcon type="info" style={{ marginBottom: 16 }}
+    message="连接模式：原生 HTTPS（默认，零安卓依赖）"
+    description="请求由本机发出并注入 Muse App 的设备身份；attestation 在本地用公开的 Software Attestation 密钥链生成。该模式必须配置出口代理。设备内转发（tigon）仅作排障回退，需要 MuMu 模块在线。" />
 }
 
 export function MuseProtocolFields() {

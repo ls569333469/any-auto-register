@@ -30,7 +30,7 @@ export interface MuseResult {
   interaction_requirements?: { kind: string; phase: string; status: string; reason: string }[]
   profile_validation?: { source?: string; age_years?: number; submitted_matches_snapshot?: boolean | null }
   terms_confirmation?: { status: 'accepted' | 'declined'; presentation: string; item_count: number; accepted_count: number }
-  client_context?: { runtime?: string; transport?: string; user_agent?: string; installation_scope?: string; native_tigon?: boolean; android_device_signals?: boolean; supported_interactions?: string[]; proxy_policy?: string }
+  client_context?: { runtime?: string; transport?: string; attestation_mode?: string; identity_injected?: boolean; user_agent?: string; installation_scope?: string; native_tigon?: boolean; android_device_signals?: boolean; supported_interactions?: string[]; proxy_policy?: string }
   created_at?: string
   updated_at?: string
 }
@@ -47,9 +47,10 @@ export interface MuseProfile {
   muse_last_name: string
   muse_birthdate: string | { format: (format: string) => string }
   muse_accept_terms: boolean
-  // 传输只剩 Tigon：旧的 requests / httpx_h2 已删除，它们稳定返回 403。
-  muse_transport?: 'tigon'
-  // attestation 生成端地址；默认 127.0.0.1:18081（MuMu 内模块）。
+  // native：本机发请求并注入设备身份（默认，零安卓依赖）；tigon：设备内转发（回退）。
+  muse_transport?: 'native' | 'tigon'
+  // module 模式才需要 attestation 生成端地址；默认 local 由服务端侧代码本地生成。
+  muse_attest_mode?: 'local' | 'module'
   muse_attest_provider_url?: string
   mailbox_mode: 'auto' | 'fixed' | 'manual'
   email?: string
@@ -70,8 +71,9 @@ export function museRegisterRequest(values: MuseProfile) {
       muse_birthdate: typeof values.muse_birthdate === 'string' ? values.muse_birthdate : values.muse_birthdate.format('YYYY-MM-DD'),
       muse_accept_terms: values.muse_accept_terms === true,
       muse_otp_mode: values.mailbox_mode === 'manual' ? 'manual' : 'auto',
-      muse_transport: 'tigon',
-      muse_attest_provider_url: museAttestUrl(values.muse_attest_provider_url),
+      muse_transport: 'native',
+      muse_attest_mode: 'local',
+      muse_attest_provider_url: undefined,
     },
   }
 }
