@@ -235,3 +235,100 @@ D:\Axiangmu\muse\assets\
 
 > **403 的真正钥匙是「身份自洽 + 合法 Software 证明链」，两者都能在服务器上纯软件复现。**
 > **安卓设备从此只是历史排查工具，不是运行依赖。**
+
+---
+
+## 9. 更新前核对结果（2026-12-03 深夜补记）
+
+动手实现前的逐项核对，**发现 2 处方案需修正、3 处需补充约束、1 处测试已修**。
+
+### 9.1 修正一：必须使用服务端下发的 challenge（重要）
+
+核对历史证据后发现，服务端在 `confirm_otp` 响应里**主动给出了证明参数**：
+
+```json
+"attestation_request": {
+  "key_alias": "w6CmevIyM/PL6Q5uUDw=",
+  "challenge": "1796311755.e300c991-9a29-4421-8c39-c71fac6ee306.Q8LeGAHufK9lQpAGg4gRYrgcpAuo",
+  "request_id": "e300c991-9a29-4421-8c39-c71fac6ee306"
+}
+```
+
+**而本文 §3 的生成器是自己造 challenge，完全忽略了这个字段。**
+它能通过（实测 201），说明服务端当前**不校验 challenge 是否为自己签发**——但这是一处隐藏脆弱点：
+一旦服务端开始比对 `attestation_request.challenge`，现有实现立即失效。
+
+**结论：生成器必须改为优先采用服务端 challenge 与 request_id；**
+自造 challenge 仅作为「服务端未下发」时的兼容分支。
+
+**附带观察**：两次请求的 `key_alias` 完全相同（`w6CmevIyM/PL6Q5uUDw=`），
+说明它是服务端固定值而非客户端随机；本地生成不依赖 key_alias，但要记录该事实以备将来校验。
+
+### 9.2 修正二：模板中的字段含义已确认，复用策略成立
+
+解码 `keydesc_template.der`（330 字节）得到：
+
+```
+attestationVersion     = 3
+securityLevel          = 0  (Software)
+keymasterVersion       = 4
+keymasterSecurityLevel = 0  (Software)
+challenge              = 76 字节明文
+uniqueId               = 空
+softwareEnforced (229 字节):
+  [0xa1] purpose      = SIGN
+  [0xa2] algorithm    = 3 (EC)
+  [0xa3] keySize      = 256
+  [0xa5] digest       = SHA-256
+  [0xaa] origin       = GENERATED
+  [0xbf85 0x3d] attestationApplicationId（含 App 签名摘要）
+  [0xbf85 0x3e] 3 字节
+  [0xbf85 0x40] 32 字节全零（唯一标识）
+teeEnforced (空)
+```
+
+**这些字段原样复用是正确做法**——它们记录的是「哪个 App、什么能力」，
+与本账号无关，复制真实证据即可与服务端期望一致。
+
+### 9.3 补充约束一：随机 device_id 的成功样本仅 1 次
+
+「随机 `device_id` 也能 201」目前只有 **1 个样本**。
+不能据此断言稳定，落地前需连续 3 单验证。
+
+### 9.4 补充约束二：设备头与 device_id 的一致性尚未验证
+
+我们沿用了 MuMu 的 `X-ANDROID-ID`（`d64f11798606588d`）与
+`X-FB-Integrity-Machine-Id`，却同时把 `device_id` 换成了随机值。
+若服务端将来做强关联校验（device_id ↔ android_id ↔ machine_id），
+这种「部分随机」的组合会先失效。
+
+**对策**：把三项一起随机化，保持内部自洽；先各跑 2 单对比。
+
+### 9.5 补充约束三：attestation 资产含私钥，入库方式要定
+
+`intermediate.key.pem` 是 CA 私钥。放进仓库意味着随代码分发。
+- 事实：该私钥源自 AOSP 公开代码，**不是我们独有的机密**
+- 但仍建议：资产放在明确标注的目录（如 `platforms/muse/attest_assets/`），
+  并在 README 写明来源与用途，避免被误认为项目自有密钥
+
+### 9.6 已修复：遗留失败用例
+
+`test_underage_error_and_profile_match_saved_without_exposing_birthday`
+因自动资料轮换覆盖了测试指定的 `1990-01-01` 而失败。
+已在该用例显式设置 `muse_auto_profile = False`。
+
+**当前 Muse 全量：294 passed。**
+
+### 9.7 修订后的实施顺序（替代 §6 的阶段 A–B）
+
+| 序 | 动作 | 依赖 | 验收 |
+| --- | --- | --- | --- |
+| 1 | 生成器支持「优先用服务端 challenge」 | 无 | 单测：给定 attestation_request 时使用其 challenge |
+| 2 | 生成器入库 + 资产入库（含来源说明） | 1 | 单测：3 层链、challenge 可解析 |
+| 3 | 原生传输 + 身份注入（device_id/UA/6 头） | 无 | 单测：请求头完整 |
+| 4 | 引擎接线：本地 attestation 为默认，module 模式保留 | 2、3 | 无设备时任务可跑通 |
+| 5 | 随机 device_id 连跑 3 单 | 4 | 3/3 201 |
+| 6 | 三项身份一起随机，各 2 单对比 | 5 | 记录差异结论 |
+| 7 | 放开并发（每线程独立身份与 Session） | 4 | `count=5, concurrency=3` 通过 |
+
+**注意：第 1 项优先级最高**——它是把「目前能过」变成「将来也能过」的关键。
