@@ -188,6 +188,7 @@ class MuseAppClient:
         self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
         # 服务端在 confirm_otp 下发的证明参数（challenge / request_id / key_alias）。
         self._attestation_request: dict = {}
+        self.id_for_aymh = ""
         self.challenge_source = "client"
         self.state = "new"
         self.events: list[dict] = []
@@ -355,6 +356,8 @@ class MuseAppClient:
                 payload["id_for_aymh"] = machine
         data = self._post("start", payload)
         token = data.get("access_token")
+        # start 响应带回 id_for_aymh；开户后的 save_account / dbl_provision 要用它。
+        self.id_for_aymh = data.get("id_for_aymh") or ""
         if not isinstance(token, str) or not token.strip():
             self.state = "failed"
             raise MuseAppError("start", "missing_access_token")
@@ -460,6 +463,27 @@ class MuseAppClient:
         except Exception as exc:  # noqa: BLE001
             raise AttestationError("attestation_unexpected",
                                   detail=type(exc).__name__) from None
+
+    def raw_post(self, path: str, payload: dict) -> tuple[int, dict]:
+        """开户后激活阶段用：直接对 hatch 路径发请求，带上当前 token。"""
+        request = self.transport.post(self.base_url + path, json=payload,
+                                      headers=self._token_headers(), timeout=(10, 30),
+                                      stream=True, allow_redirects=False)
+        try:
+            body = request.json()
+        except ValueError:
+            body = {"_raw": (getattr(request, "text", "") or "")[:300]}
+        finally:
+            close = getattr(request, "close", None)
+            if callable(close):
+                close()
+        return getattr(request, "status_code", -1), body
+
+    def _token_headers(self) -> dict:
+        return {"Accept": "application/json", "X-API-Version": "1.0.0",
+                "Content-Type": "application/json; charset=utf-8",
+                "User-Agent": USER_AGENT,
+                **({"Authorization": "Bearer " + self._token} if self._token else {})}
 
     def terms_for_confirmation(self) -> dict:
         self._require("ready_to_complete")

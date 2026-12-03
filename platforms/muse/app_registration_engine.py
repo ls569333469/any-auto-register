@@ -195,6 +195,92 @@ class MuseAppRegistrationEngine:
         birthday = _date(year, month, day)
         return first, last, birthday
 
+    def _activate(self, client, first: str, credentials: dict | None = None) -> dict:
+        """开户后激活：只做「影响账号状态」的必要步骤。
+
+        真实 App 在 register_completion 之后还会调用 /hatch/accept_tos、
+        /hatch/waitlist/join、/hatch/viewer/name 等；其中
+        - accept_tos 决定 is_tos_accepted / 激活能否完成（必要）
+        - viewer/name 只是助手命名引导（可选，默认不做）
+        - waitlist/join 与放量排队有关（可选，默认不做）
+        每一步的原始结果都记录下来，便于以后按证据调整顺序。
+        """
+        record: dict = {"steps": []}
+        try:
+            terms = (client.read_terms_status() or {}).get("snapshot") or {}
+        except Exception:  # noqa: BLE001
+            terms = {}
+        version = (terms.get("disclosure_version")
+                   or (client.registration_result.get("tos") or {}).get("content_version") or "")
+        if not version:
+            record["skipped"] = "no_disclosure_version"
+            return record
+
+        # AcceptTosRequestJson 是 (String, String)；参数名未公开，按候选逐个探测。
+        accepted = False
+        for payload in (
+            {"disclosure_version": version, "disclosure_entity": ""},
+            {"disclosure_version": version},
+            {"version": version},
+        ):
+            status, body = client.raw_post("/hatch/accept_tos", payload)
+            record["steps"].append({"step": "accept_tos", "payload_fields": sorted(payload),
+                                    "payload_values": {k: str(v)[:40] for k, v in payload.items()},
+                                    "status": status,
+                                    "body": json.dumps(body, ensure_ascii=False)[:300]})
+            if 200 <= status < 300:
+                accepted = True
+                break
+        record["accepted"] = accepted
+
+        # 接受条款后，App 还会加入候补队列（设备级），否则激活不会推进。
+        if accepted:
+            status, body = client.raw_post("/hatch/waitlist/join", {})
+            record["steps"].append({"step": "waitlist_join", "status": status,
+                                    "body": json.dumps(body, ensure_ascii=False)[:200]})
+
+        # 真实 App 在开户后立即执行的两步，参数形如
+        # {"frl_access_token": ..., "aymh_device_id": <start 响应的 id_for_aymh>}。
+        frl = (credentials or {}).get("frl_access_token") or ""
+        aymh = getattr(client, "id_for_aymh", "") or ""
+        if frl and aymh:
+            for step in ("save_account", "dbl_provision"):
+                status, body = client.raw_post("/hatch/auth/" + step,
+                                               {"frl_access_token": frl,
+                                                "aymh_device_id": aymh})
+                record["steps"].append({"step": step, "status": status,
+                                        "body": json.dumps(body, ensure_ascii=False)[:200]})
+
+        if self._want_name():
+            for payload in ({"name": first}, {"assistant_name": first}):
+                status, body = client.raw_post("/hatch/viewer/name", payload)
+                record["steps"].append({"step": "viewer_name", "payload_fields": sorted(payload),
+                                        "status": status,
+                                        "server": (body.get("type") or body.get("detail") or "")[:80]})
+                if 200 <= status < 300:
+                    break
+
+        try:
+            activation = (client.read_activation_status() or {}).get("snapshot") or {}
+            record["after"] = {k: activation.get(k) for k in (
+                "terms", "activation", "vm", "hatch_access")}
+        except Exception:  # noqa: BLE001
+            record["after"] = {}
+        return record
+
+    def _want_activation(self) -> bool:
+        """是否在开户后执行激活步骤（默认关闭）。"""
+        value = self.extra.get("muse_activate", False)
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
+
+    def _want_name(self) -> bool:
+        value = self.extra.get("muse_set_assistant_name", False)
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
+
     def _auto_terms(self) -> bool:
         """是否自动确认条款。
 
@@ -235,6 +321,25 @@ class MuseAppRegistrationEngine:
         if mode in ("local", "module"):
             return mode
         return "local"
+
+    def _tigon_headers(self, device_id, user_agent):
+        """取回 App 自己的设备头，使 start 的 id_for_aymh 与 App 一致。
+
+        模块的 /device 会返回 App 真实注入的六个头；取不到时退化为空字典，
+        请求照常发出（转发层仍会再注入一次）。
+        """
+        from .app_transport import TigonTransport
+        url = self.extra.get("muse_attest_provider_url") or "http://127.0.0.1:18081"
+        host, _, port_text = url.rpartition(":")
+        host = host.replace("http://", "").replace("https://", "") or "127.0.0.1"
+        try:
+            port = int(port_text)
+        except ValueError:
+            port = 18081
+        headers = dict(TigonTransport({}, port=port, host=host).device_headers() or {})
+        headers["User-Agent"] = user_agent or headers.get("User-Agent") or USER_AGENT
+        headers["X-FB-Device-ID"] = headers.get("X-FB-Device-ID") or device_id
+        return headers
 
     def _tigon_identity(self):
         """Ask the in-app module for the identity the App itself uses.
@@ -317,10 +422,16 @@ class MuseAppRegistrationEngine:
         # native 传输由本机发请求，device_id 由本账号自己持有（请求头与请求体必须一致）。
         device_id = self.journal.device_id
         app_user_agent = None
+        identity = None
         if transport == "tigon":
             device_id, app_user_agent = self._tigon_identity()
+            # 上报必须与真实请求一致：解析出 App 的 device_id 后立即回填。
+            self.public["device_id"] = device_id
+            # 同时取回 App 的设备头，让 start 的 id_for_aymh 与 App 完全相同。
+            identity = self._tigon_headers(device_id, app_user_agent)
         attest_mode = self._attest_mode(transport)
-        identity = build_device_identity(device_id) if transport == "native" else None
+        if transport == "native":
+            identity = build_device_identity(device_id)
         # 回报必须如实：native 用注入的 App UA；tigon 用模块回报的真实 UA。
         native = transport == "tigon"
         effective_user_agent = (identity or {}).get("User-Agent") if identity else (
@@ -406,6 +517,11 @@ class MuseAppRegistrationEngine:
             self.public["profile_validation"].update(client.profile_validation)
             # 如实记录证明的 challenge 由谁产生：server 表示用了下发值，client 表示自造。
             self.public["attestation_challenge_source"] = getattr(client, "challenge_source", None)
+            # 开户后激活默认关闭：既有「开户后停止控制」语义必须保持不变，
+            # 需要激活时用 muse_activate=1 显式开启。
+            if self._want_activation():
+                self.public["activation"] = self._activate(client, first, credentials)
+                self.publish("activated")
             self.public.update(client.registration_result)
             self.public.update(stage="credentials_received", result_code="created",
                                persistence="pending", http_status=next((event.get("http_status") for event in

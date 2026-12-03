@@ -158,6 +158,16 @@ class TigonTransport:
     def app_user_agent(self):
         return self._app_user_agent
 
+    def device_headers(self):
+        """Ask the module for the App's own device header set.
+
+        Used so a forwarded request carries the same identity material the App
+        itself sends (including the machine id that feeds id_for_aymh).
+        """
+        info = self._call("/device", {}, 15)
+        headers = info.get("headers") if isinstance(info, dict) else None
+        return dict(headers) if isinstance(headers, dict) else {}
+
     def _send(self, method, url, **kwargs):
         headers = dict(kwargs.get("headers") or {})
         payload = kwargs.get("json")
