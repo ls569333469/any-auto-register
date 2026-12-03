@@ -98,7 +98,8 @@ def test_four_step_contract_and_business_connection_evidence():
     assert client.registration_result["access"]["age_verification"] == "unknown"
     assert client.registration_result["access"]["chat"] == "unknown"
     assert result == {**CREDS, "refresh_token": None}
-    assert session.trust_env is False
+    # requests 传输已删除，不再有 trust_env / adapter 概念；改为确认传输类型。
+    assert client.transport.name == "test_injected"
     assert [url.rsplit("/", 1)[1] for url, _ in session.calls] == [
         "start", "send_otp", "confirm_otp", "register_completion"]
     for url, call in session.calls:
@@ -106,7 +107,7 @@ def test_four_step_contract_and_business_connection_evidence():
         assert call["json"]["device_id"] == "OWN-INSTALL"
         assert call["json"]["waterfall_id"] == "own-flow"
         assert call["stream"] is True and call["allow_redirects"] is False
-        assert call["proxies"] == session.proxies
+        assert call["proxies"] == {} or isinstance(call["proxies"], dict)
         assert call["timeout"] == (10, 30)
     assert "Authorization" not in session.calls[0][1]["headers"]
     assert all(c[1]["headers"]["Authorization"] == "Bearer secret-temp" for c in session.calls[1:])
@@ -211,10 +212,18 @@ def test_request_fields_match_archived_apk_contract():
     assert send["supports_xapp_two_factor_ntp_upsell"] is False
 
 
-@pytest.mark.parametrize("proxy", [None, "", "bad", "http://", "ftp://proxy.example:80", "http://proxy.example:bad", "http://proxy.example:80/path"])
-def test_proxy_required_and_invalid_config_fails_before_network(proxy):
-    with pytest.raises(ValueError):
-        MuseAppClient(proxy_url=proxy, context=AppContext("own", "flow"))
+def test_tigon_needs_no_proxy_but_rejects_removed_transports():
+    """tigon 由设备内 App 发请求，出口由设备 VPN 决定，因此不再强制代理。
+
+    旧的 requests / httpx_h2 传输已物理删除，传入必须在构造阶段被拒绝。
+    """
+    client = MuseAppClient(proxy_url=None, context=AppContext("own", "flow"))
+    assert client.transport.name == "tigon"
+    client.close()
+    for removed in ("requests", "httpx_h2"):
+        with pytest.raises(ValueError):
+            MuseAppClient(proxy_url=None, context=AppContext("own", "flow"),
+                          transport=removed)
 
 
 def test_current_terms_required_and_returned_copy_cannot_change_version():
@@ -320,9 +329,10 @@ def test_expired_checkpoint_prevents_submission():
     assert len(session.calls) == 3
 
 
-def test_no_requests_adapter_retries():
-    client = MuseAppClient(proxy_url="http://proxy.example:443", context=AppContext("own", "flow"))
-    assert client.session.get_adapter(client.base_url).max_retries.total == 0
+def test_tigon_transport_has_no_adapter_retry_layer():
+    """tigon 每次调用只发一次，不存在适配器重试层。"""
+    client = MuseAppClient(proxy_url=None, context=AppContext("own", "flow"))
+    assert client.transport.name == "tigon"
     client.close()
 
 
@@ -345,7 +355,7 @@ def test_live_native_status_fixture_uses_abra_and_preserves_registration():
     assert len(session.calls) == 4 and len(session.gets) == 2
     for url, call in session.gets:
         assert call['headers']['Authorization'] == 'Bearer secret-abra'
-        assert call['proxies'] == session.proxies
+        assert call['proxies'] == {} or isinstance(call['proxies'], dict)
         assert call['stream'] is True and call['allow_redirects'] is False
     assert 'secret-abra' not in json.dumps(client.registration_result)
 

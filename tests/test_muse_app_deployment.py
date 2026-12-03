@@ -82,6 +82,9 @@ def isolated(tmp_path, monkeypatch):
 def execute(monkeypatch, final=None, status_failure=False):
     wire = Wire(final if final is not None else Response(CREDS, 201), status_failure)
     monkeypatch.setattr(implementation, "MuseAppClient", lambda **kwargs: MuseAppClient(session=wire, **kwargs))
+    # tigon 传输下 device_id 从设备模块读取；单测必须留在此环境，固定成 journal 值。
+    monkeypatch.setattr(implementation.MuseAppRegistrationEngine, "_tigon_identity",
+                        lambda self: (self.journal.device_id, None), raising=False)
     platform = MusePlatform(config=RegisterConfig(executor_type="protocol", proxy="http://proxy.test:8080", extra=PROFILE.copy()))
     platform._task_id = "task-" + str(uuid4())
     platform._registration_exit = {"ip": "192.0.2.100", "country": "JP", "source": "test-probe"}
@@ -138,8 +141,10 @@ def test_new_diagnostics_exported_without_challenge_tokens(isolated, monkeypatch
     output = json.loads(_render_muse_results([SimpleNamespace(platform='muse', email='system-age@example.test',
         extra_json=json.dumps({'muse_result': result}))]))[0]['muse_result']
     assert output['interaction_requirements'][0]['phase'] == 'before_completion'
-    assert output['client_context']['runtime'] == 'python'
-    assert output['client_context']['native_tigon'] is False
+    # 传输只剩 tigon：运行时标识为 python_in_app_forwarder，且 native_tigon 为真。
+    assert output['client_context']['runtime'] == 'python_in_app_forwarder'
+    assert output['client_context']['native_tigon'] is True
+    assert output['client_context']['installation_scope'] == 'device_app'
     assert 'private-handle' not in json.dumps(output)
 
 

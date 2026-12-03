@@ -97,6 +97,8 @@ def test_nonce_binding_duplicate_input_and_public_slot_copy(monkeypatch):
 @pytest.mark.parametrize("action", ["accept", "decline", "capture_failed"])
 def test_engine_seals_receipt_before_completion_and_stops_on_decline_or_storage_failure(isolated, monkeypatch, action):
     platform, wire = execute(monkeypatch)
+    # 本条专测人工确认路径：关掉自动确认，才轮到 app_interaction.wait。
+    platform.config.extra["muse_auto_terms"] = False
     wire.replies[2] = Response(disclosure())
     def confirm(task, attempt, public, checkpoint, timeout):
         if public["kind"] == "otp": return "123456"
