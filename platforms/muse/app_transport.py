@@ -1,216 +1,41 @@
-"""Muse标准HTTP传输；真实客户端标识、显式代理与零自动重试。"""
+"""Muse 传输层：只保留 Tigon（App 原生栈）。
+
+历史说明
+--------
+`requests` 与 `httpx_h2` 两条纯 Python 传输已被删除。它们在
+`register_completion` 上稳定返回 403 `registrationBlocked`，根因是外部 HTTP
+客户端无法复刻 App 的设备身份（device_id / UA / 六个设备头）与原生传输栈。
+保留它们只会让失败路径继续存在于代码里，因此物理删除，仅保留 Tigon。
+
+Tigon 的工作方式：请求交给 MuMu 里 Muse 进程内的 LSPatch 模块，由 App 自己的
+`TigonHatchHttpClient` 发出，模块负责补齐设备身份。
+"""
 from types import SimpleNamespace
 import json as _json
 import socket as _socket
-import ssl
 
 import requests
 
+# 仅在 Tigon 不可用时作为“会话默认 UA”占位；Tigon 实际发送的 UA 由模块强制
+# 替换为 App 自己的 UA，此常量不会出现在线上请求里。
 USER_AGENT = "SnowAutoRegister-Muse/2.0 (Python protocol client)"
-# tigon：把请求交给 MuMu 里 Muse 进程内的模块，由 App 自己的 Tigon 栈发出。
-# 这是唯一能让设备身份（device_id / UA / 设备头）与真实 App 一致的传输方式。
-TRANSPORTS = {"requests", "httpx_h2", "tigon"}
 TIGON_DEFAULT_PORT = 18081
+TRANSPORTS = {"tigon"}
 
 
 def validate_transport(name, proxy_url=None):
+    """校验传输名。
+
+    Tigon 由设备内 App 发请求，出口由设备 VPN 决定，代理不参与本次发送，
+    proxy_url 仅为兼容既有调用签名而保留。
+    """
     if not isinstance(name, str) or name not in TRANSPORTS:
-        raise ValueError("未知Muse传输方式")
-    if name == "tigon":
-        # 请求由设备内的 App 发出，出口由设备自己的 VPN 决定，代理不参与。
-        return name
-    if name == "httpx_h2":
-        if proxy_url is not None:
-            from urllib.parse import urlsplit
-            if urlsplit(proxy_url).scheme not in {"http", "https"}:
-                raise ValueError("Muse HTTP/2模式目前支持HTTP/HTTPS代理；未回落直连")
-        try:
-            import httpx  # noqa: F401
-            import h2  # noqa: F401
-        except ImportError:
-            raise ValueError("HTTP/2依赖缺失，请安装httpx[http2]；未回落其他传输") from None
+        raise ValueError("未知Muse传输方式：仅支持 tigon（设备原生传输）")
     return name
 
 
-def _header(headers, name):
-    return next((v for k, v in (headers or {}).items() if k.lower() == name.lower()), None)
-
-
-def user_agent_evidence(request, supplied_headers, session_headers, adapter):
-    """Values stay in encrypted evidence; callers publish only the safe projection."""
-    explicit = _header(supplied_headers, "user-agent")
-    default = _header(session_headers, "user-agent")
-    available = request is not None and getattr(request, "headers", None) is not None
-    actual = _header(request.headers, "user-agent") if available else None
-    if explicit is not None:
-        source, expected = "explicit", explicit
-    elif default is not None:
-        if adapter == "requests":
-            library_default = requests.utils.default_user_agent()
-        else:
-            import httpx
-            library_default = "python-httpx/" + httpx.__version__
-        source = "library_default" if default == library_default else "session_default"
-        expected = default
-    else:
-        source, expected = "absent", None
-    return {"source": source, "adapter": adapter, "available": available,
-            "actual_user_agent": actual,
-            "matches_configured": actual == expected if available else None}
-
-
-class RequestsTransport:
-    name = "requests"
-
-    def __init__(self, proxies, session=None):
-        self.last_user_agent_evidence = None
-        self.last_request_headers = None
-        self.session = session if session is not None else requests.Session()
-        self.session.trust_env = False
-        self.session.proxies = dict(proxies)
-        if isinstance(self.session, requests.Session):
-            self.session.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
-
-    def _send(self, method, url, **kwargs):
-        self.last_request_headers = None
-        self.last_user_agent_evidence = user_agent_evidence(
-            None, kwargs.get("headers"), getattr(self.session, "headers", {}), self.name)
-        try:
-            response = getattr(self.session, method.lower())(url, **kwargs)
-        except requests.RequestException as exc:
-            self.last_request_headers = (dict(exc.request.headers) if getattr(exc, "request", None) is not None else None)
-            self.last_user_agent_evidence = user_agent_evidence(
-                getattr(exc, "request", None), kwargs.get("headers"),
-                getattr(self.session, "headers", {}), self.name)
-            raise
-        self.last_user_agent_evidence = user_agent_evidence(
-            getattr(response, "request", None), kwargs.get("headers"),
-            getattr(self.session, "headers", {}), self.name)
-        self.last_request_headers = dict(getattr(getattr(response, "request", None), "headers", {}) or {})
-        return response
-
-    def post(self, url, **kwargs):
-        return self._send("POST", url, **kwargs)
-
-    def get(self, url, **kwargs):
-        return self._send("GET", url, **kwargs)
-
-    def close(self):
-        self.session.close()
-
-
-class _HttpxResponse:
-    def __init__(self, response):
-        self._response = response
-        self.status_code = response.status_code
-        self.headers = response.headers
-        request = response.request
-        self.request = SimpleNamespace(method=request.method, url=str(request.url),
-                                       headers=dict(request.headers), body=request.content)
-        self.raw = SimpleNamespace(version={"HTTP/1.0": 10, "HTTP/1.1": 11, "HTTP/2": 20}.get(response.http_version))
-
-    def connection_evidence(self):
-        result = {"available": False, "http_version": self._response.http_version}
-        stream = self._response.extensions.get("network_stream")
-        if stream is None:
-            return result
-        try:
-            sock = stream.get_extra_info("ssl_object")
-            peer = stream.get_extra_info("server_addr")
-            if peer:
-                result["socket_peer"] = list(peer)
-            result["available"] = True
-            if sock:
-                result.update(tls_version=sock.version(), alpn=sock.selected_alpn_protocol(),
-                              tls_cipher=sock.cipher()[0] if sock.cipher() else None)
-        except Exception:
-            result["diagnostic_failed"] = True
-        return result
-
-    @property
-    def content(self):
-        import httpx
-        try:
-            return self._response.read()
-        except httpx.HTTPError as exc:
-            raise requests.ConnectionError("Muse响应读取失败") from exc
-
-    def json(self):
-        self.content
-        return self._response.json()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        self._response.close()
-
-
-class HttpxH2Transport:
-    """标准HTTP/2协商，服务端可协商HTTP/1.1；不更换代理或重试。"""
-    name = "httpx_h2"
-
-    def __init__(self, proxies, *, ssl_context=None):
-        self.last_user_agent_evidence = None
-        self.last_request_headers = None
-        validate_transport(self.name)
-        import httpx
-        from urllib.parse import urlsplit
-        proxy = proxies.get("https")
-        if urlsplit(proxy).scheme not in {"http", "https"}:
-            raise ValueError("Muse HTTP/2模式目前支持HTTP/HTTPS代理；未回落直连")
-        if ssl_context is not None and (not isinstance(ssl_context, ssl.SSLContext) or
-                ssl_context.verify_mode != ssl.CERT_REQUIRED or not ssl_context.check_hostname):
-            raise ValueError("传输必须校验证书及主机名")
-        self._proxies = dict(proxies)
-        transport = httpx.HTTPTransport(proxy=proxy, http2=True, retries=0,
-                                        verify=ssl_context or True, trust_env=False)
-        self.session = httpx.Client(transport=transport, trust_env=False, follow_redirects=False,
-                                    timeout=httpx.Timeout(30, connect=10))
-
-    def _send(self, method, url, **kwargs):
-        import httpx
-        self.last_user_agent_evidence = None
-        self.last_request_headers = None
-        if kwargs.pop("proxies", None) != self._proxies:
-            raise ValueError("Muse代理快照发生变化，未发送请求")
-        if kwargs.pop("allow_redirects", False):
-            raise ValueError("Muse禁止自动重定向")
-        kwargs.pop("stream", None)
-        kwargs.pop("timeout", None)  # 统一使用Client的10秒连接/30秒读写期限。
-        try:
-            request = self.session.build_request(method, url, **kwargs)
-            self.last_user_agent_evidence = user_agent_evidence(
-                request, kwargs.get("headers"), self.session.headers, self.name)
-            self.last_request_headers = dict(request.headers)
-            response = self.session.send(request, stream=True, follow_redirects=False)
-            self.last_user_agent_evidence = user_agent_evidence(
-                response.request, kwargs.get("headers"), self.session.headers, self.name)
-            self.last_request_headers = dict(response.request.headers)
-            return _HttpxResponse(response)
-        except httpx.HTTPError as exc:
-            try:
-                failed_request = exc.request
-            except RuntimeError:
-                failed_request = None
-            if failed_request is not None:
-                self.last_user_agent_evidence = user_agent_evidence(
-                    failed_request, kwargs.get("headers"), self.session.headers, self.name)
-                self.last_request_headers = dict(failed_request.headers)
-            raise requests.ConnectionError("Muse标准HTTP传输失败") from exc
-
-    def post(self, url, **kwargs):
-        return self._send("POST", url, **kwargs)
-
-    def get(self, url, **kwargs):
-        return self._send("GET", url, **kwargs)
-
-    def close(self):
-        self.session.close()
-
-
 class _TigonResponse:
-    """Response-shaped wrapper over the in-app forwarder's reply."""
+    """把 in-app 转发结果包装成 response 形状。"""
 
     def __init__(self, status, headers, body, request):
         self.status_code = status
@@ -238,12 +63,11 @@ class _TigonResponse:
 
 
 class TigonTransport:
-    """Send the request from inside the Muse process instead of from Python.
+    """在 Muse 进程内发出请求，而不是从 Python 发。
 
-    Python's own stack cannot reproduce the app's identity (device_id that matches
-    X-FB-Device-ID, the app's User-Agent, the six device headers) nor its native
-    transport. The module at /forward supplies all of that, so the wire request is
-    indistinguishable from one the app sent itself.
+    Python 自身的网络栈无法复刻 App 的身份（与 X-FB-Device-ID 一致的 device_id、
+    App 的 User-Agent、六个设备头）与原生传输。模块的 /forward 补齐这些之后，
+    线上请求与 App 自己发出的无法区分。
     """
 
     name = "tigon"
@@ -283,7 +107,7 @@ class TigonTransport:
             raise requests.ConnectionError("Muse attestation 模块响应非法") from None
 
     def device_identity(self):
-        """Device id and User-Agent the app itself uses; fetched once."""
+        """取 App 自己使用的 device_id 与 User-Agent（只取一次）。"""
         if self._device_id is None:
             info = self._call("/device", {}, 15)
             device_id = info.get("device_id")
@@ -293,15 +117,21 @@ class TigonTransport:
             self._app_user_agent = info.get("user_agent")
         return self._device_id
 
+    @property
+    def app_user_agent(self):
+        return self._app_user_agent
+
     def _send(self, method, url, **kwargs):
         headers = dict(kwargs.get("headers") or {})
         payload = kwargs.get("json")
+        # 状态查询类调用用 params 传参；丢弃它会直接导致访问核验失败。
+        params = kwargs.get("params")
+        if params:
+            from urllib.parse import urlencode
+            sep = "&" if "?" in url else "?"
+            url = url + sep + urlencode(params)
         timeout = kwargs.get("timeout") or (10, 30)
-        if isinstance(timeout, (int, float)):
-            connect_timeout, read_timeout = float(timeout), float(timeout)
-        else:
-            connect_timeout, read_timeout = float(timeout[0]), float(timeout[1])
-        del connect_timeout
+        read_timeout = float(timeout) if isinstance(timeout, (int, float)) else float(timeout[1])
         self.last_request_headers = dict(headers)
         self.last_user_agent_evidence = {
             "source": "app_transport", "adapter": self.name,
@@ -340,12 +170,58 @@ class TigonTransport:
         pass
 
 
-def create_transport(name, proxies, session=None):
-    validate_transport(name)
-    if name == "tigon":
-        return TigonTransport(proxies)
-    if name == "requests":
-        return RequestsTransport(proxies, session)
+class _InjectedSessionTransport:
+    """单测专用：把 requests 形状的假会话接成传输接口。
+
+    只有 `create_transport(..., session=...)` 传入对象时才会构造，生产调用永远
+    不传 session。它的唯一目的是让既有单测不必访问设备。
+    """
+
+    name = "test_injected"
+
+    def __init__(self, session):
+        self.session = session
+        self.last_request_headers = None
+        self.last_user_agent_evidence = None
+
+    def post(self, url, **kwargs):
+        return self.session.post(url, **kwargs)
+
+    def get(self, url, **kwargs):
+        return self.session.get(url, **kwargs)
+
+    def close(self):
+        close = getattr(self.session, "close", None)
+        if callable(close):
+            close()
+
+
+def create_transport(name, proxies, session=None, endpoint=None):
+    """返回传输实例。
+
+    endpoint 允许指向不同设备的模块（host:port）。多开 MuMu 时每个实例有自己的
+    adb forward 端口与独立 device_id，这是把并发做成「多设备」而不是「单设备多线程」
+    的关键。
+    session 为单测注入点：传了就把假会话接成传输，绝不访问设备；生产调用不传。
+    """
     if session is not None:
-        raise ValueError("HTTP/2传输不接受requests会话")
-    return HttpxH2Transport(proxies)
+        return _InjectedSessionTransport(session)
+    validate_transport(name)
+    host, port = _parse_endpoint(endpoint)
+    return TigonTransport(proxies, port=port, host=host)
+
+
+def _parse_endpoint(endpoint):
+    """把 http://host:port 解析成 (host, port)；无效或缺省时回落到默认。"""
+    default = ("127.0.0.1", TIGON_DEFAULT_PORT)
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        return default
+    text = endpoint.strip().split("://", 1)[-1].split("/", 1)[0]
+    if ":" not in text:
+        return (text or default[0], default[1])
+    host, _, port_text = text.rpartition(":")
+    try:
+        port = int(port_text)
+    except ValueError:
+        return default
+    return (host or default[0], port)

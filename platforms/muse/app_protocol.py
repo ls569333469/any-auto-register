@@ -149,7 +149,7 @@ class MuseAppClient:
     def __init__(self, *, proxy_url: str, context: AppContext,
                  capabilities: InteractionCapabilities | None = None,
                  session=None, checkpoint: Callable[[], None] | None = None,
-                 before_request=None, capture=None, transport="requests",
+                 before_request=None, capture=None, transport="tigon",
                  attestation_url: str | None = None):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
@@ -165,7 +165,9 @@ class MuseAppClient:
                 valid = False
             if not valid:
                 raise ValueError("App 协议诊断要求显式代理，未配置时不回退直连")
-        self.transport = create_transport(transport, proxies, session)
+        # 指向本设备的模块端口；多开 MuMu 时每台用自己的端口与独立 device_id。
+        self.transport = create_transport(transport, proxies, session,
+                                          endpoint=attestation_url)
         self.session = self.transport.session
         self._proxies = dict(proxies)
         self.context = context
