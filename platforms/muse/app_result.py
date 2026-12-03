@@ -22,7 +22,11 @@ def normalize_result(value: dict, **updates) -> dict:
     result.setdefault("error", None)
     result.setdefault("evidence_storage", "unknown")
     result.setdefault("access_observations", [])
-    result["access"] = {key: (result.get("access") or {}).get(key, "unknown") for key in DIMENSIONS}
+    source_access = result.get("access") or {}
+    result["access"] = {key: source_access.get(key, "unknown") for key in DIMENSIONS}
+    # 设备作用域的候补单独保留：它不是账号维度，但丢弃它就看不到设备真实状态。
+    if isinstance(source_access.get("waitlist_device"), str):
+        result["access"]["waitlist_device"] = source_access["waitlist_device"]
     result["retryable"] = False
     result["recoverable"] = (registration == "created" and result.get("credentials") == "stored"
                              and result.get("persistence") != "saved")
@@ -33,6 +37,24 @@ def aggregate_access(observations: list[dict]) -> dict:
     snapshots = [o["snapshot"] for o in observations if "snapshot" in o]
     result = {}
     for key in DIMENSIONS:
+        if key == "waitlist":
+            continue  # 单独按作用域计算，避免设备级判定影响账号级结论
         values = {s[key] for s in snapshots if s.get(key, "unknown") != "unknown"}
         result[key] = next(iter(values)) if len(values) == 1 else "conflict" if values else "unknown"
+    # waitlist 有两个作用域，混在一起会把「账号未候补」误报成「候补中」：
+    #   session       —— 账号级，登录后实际状态（真实归属）
+    #   installation  —— 设备级，这台设备是否加入候补队列
+    # 账号维度只认 session；设备级单独记录，避免影响 result_code 与页面展示。
+    session_values = {o["snapshot"]["waitlist"] for o in observations
+                      if "snapshot" in o
+                      and o.get("query_context") == "session"
+                      and o["snapshot"].get("waitlist", "unknown") != "unknown"}
+    result["waitlist"] = (next(iter(session_values)) if len(session_values) == 1
+                          else "conflict" if session_values else "unknown")
+    device_values = {o["snapshot"]["waitlist"] for o in observations
+                     if "snapshot" in o
+                     and o.get("query_context") == "installation"
+                     and o["snapshot"].get("waitlist", "unknown") != "unknown"}
+    result["waitlist_device"] = (next(iter(device_values)) if len(device_values) == 1
+                                 else "conflict" if device_values else "unknown")
     return result

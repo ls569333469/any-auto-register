@@ -112,7 +112,11 @@ def public_attempts(task_id: str) -> list[dict]:
         results = []
         for row in rows:
             public = normalize_result(json.loads(row.public_json))
-            public.update(attempt_id=row.id, email=row.email, device_id=row.device_id,
+            # device_id 以「本次请求实际使用的值」为准：tigon 下它是 App 自己的
+            # device_id，native 下是本账号生成值；row.device_id 只是安装级 ID，
+            # 用它展示会让人误判我们发出的身份。
+            public.update(attempt_id=row.id, email=row.email,
+                          device_id=public.get("device_id") or row.device_id,
                           waterfall_id=row.waterfall_id, task_id=row.task_id)
             if row.completion_submitted and public.get("registration") != "created" and row.stage == "completion_submitted":
                 public.update(registration="unknown", stage="completion_submitted",

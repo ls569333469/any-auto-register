@@ -115,6 +115,12 @@ def classify_native_terms_status(data: dict, *, observed_at: str | None = None,
                                 context: dict | None = None) -> dict:
     result = _base("app_terms_status", observed_at, context)
     result["terms"] = _boolean(data.get("has_accepted_tos"), "accepted", "not_accepted")
+    # 保留服务端下发的条款版本与实体信息：accept_tos 必须用它们，丢掉就无法激活。
+    version = data.get("disclosure_version")
+    if isinstance(version, str) and version.strip():
+        result["disclosure_version"] = version.strip()
+    result["meta_ai_tos_accepted"] = _boolean(data.get("has_accepted_meta_ai_tos"),
+                                              "accepted", "not_accepted")
     return result
 
 
