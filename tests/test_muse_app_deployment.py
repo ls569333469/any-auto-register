@@ -245,7 +245,8 @@ def test_created_sealed_and_displayed(isolated, monkeypatch):
         assert row.completion_submitted
         assert secret_box.decrypt_json(row.credentials_cipher)["expires_in"] == 3600
         records = secret_box.decrypt_json(row.evidence_cipher)
-        assert len(records) == 9
+        assert len([r for r in records if r["stage"] != "terms_confirmation"]) == 9
+        assert next(r for r in records if r["stage"] == "terms_confirmation")["confirmation"]["action"] == "accept"
         assert [record["stage"] for record in records[-3:]] == [
             "/hatch/activation_statuses", "/hatch/tos_status", "/hatch/viewer/profile"]
         assert "secret-abra" not in row.evidence_cipher
