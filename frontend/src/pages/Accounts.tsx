@@ -58,6 +58,7 @@ const { Text } = Typography
 
 const STATUS_COLORS: Record<string, string> = {
   waitlisted: 'processing',
+  age_verification_required: 'warning',
   registered: 'default',
   trial: 'success',
   subscribed: 'success',
@@ -1237,6 +1238,13 @@ export default function Accounts() {
   }
 
   const columns: any[] = [
+    // 序号贯穿分页：跨页后仍然连续，便于对照总数与定位记录。
+    {
+      title: '序号',
+      width: 64,
+      align: 'center' as const,
+      render: (_: unknown, __: unknown, index: number) => (page - 1) * pageSize + index + 1,
+    },
     ...(currentPlatform === 'muse' ? (['device_id', 'waterfall_id'] as const).map((key) => ({
       title: key === 'device_id' ? '安装 device_id' : '注册 waterfall_id', key, width: 340,
       render: (_: unknown, record: any) => {
@@ -1302,7 +1310,7 @@ export default function Accounts() {
       dataIndex: 'status',
       key: 'status',
       width: 110,
-      render: (status: string) => <Tag color={STATUS_COLORS[status] || 'default'}>{status === 'waitlisted' ? '已加入等候名单' : status}</Tag>,
+      render: (status: string) => <Tag color={STATUS_COLORS[status] || 'default'}>{status === 'waitlisted' ? '已加入等候名单' : status === 'age_verification_required' ? '需年龄核验' : status}</Tag>,
     },
   ]
 
@@ -1509,6 +1517,8 @@ export default function Accounts() {
             onChange={(v) => { setPage(1); setFilterStatus(v) }}
             options={[
               { value: 'registered', label: '已注册' },
+              { value: 'age_verification_required', label: '需年龄核验' },
+              { value: 'waitlisted', label: '候补中' },
               { value: 'trial', label: '试用中' },
               { value: 'subscribed', label: '已订阅' },
               { value: 'expired', label: '已过期' },

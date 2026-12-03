@@ -76,6 +76,12 @@ export default function TaskHistory() {
 
   const columns: TableColumnsType<TaskLogItem> = [
     {
+      title: '序号',
+      width: 64,
+      align: 'center' as const,
+      render: (_: unknown, __: unknown, index: number) => index + 1,
+    },
+    {
       title: '时间',
       dataIndex: 'created_at',
       key: 'created_at',

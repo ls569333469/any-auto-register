@@ -26,6 +26,7 @@ import { ChatGPTRegistrationModeSwitch } from '@/components/ChatGPTRegistrationM
 import SmsCountrySelect from '@/components/SmsCountrySelect'
 import { TaskLogPanel } from '@/components/TaskLogPanel'
 import { MuseBirthdatePreview, MuseProtocolFields } from '@/components/MuseProtocolFields'
+import { museAttestUrl } from '@/lib/muse'
 import { usePersistentChatGPTBind2fa } from '@/hooks/usePersistentChatGPTBind2fa'
 import { usePersistentChatGPTRegisterFlow } from '@/hooks/usePersistentChatGPTRegisterFlow'
 import { usePersistentChatGPTRegistrationMode } from '@/hooks/usePersistentChatGPTRegistrationMode'
@@ -147,7 +148,10 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
       muse_birthdate: values.muse_birthdate,
       muse_accept_terms: values.muse_accept_terms,
       muse_otp_mode: values.muse_otp_mode,
-      muse_transport: values.muse_transport,
+      muse_transport: 'tigon',
+      // tigon 由设备内 App 发请求，必须同时给出 attestation 生成端地址，
+      // 否则后端拿不到证明能力，确认阶段会因 attestation_request 失败。
+      muse_attest_provider_url: museAttestUrl(),
       mail_provider: effectiveMailProvider,
       // 微软号池里 OAuth 号和 MailAPI URL 号混着放，取号要按这里选的类型筛
       mail_import_source: normalizeMailImportSource(values.mail_import_source, effectiveMailProvider),

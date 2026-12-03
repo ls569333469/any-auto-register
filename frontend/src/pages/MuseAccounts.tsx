@@ -12,7 +12,7 @@ interface AccountRow { id: number; email: string; created_at: string; extra_json
 interface TaskRow { id: string; platform: string; status: string; created_at: number; meta?: MuseTaskMetadata }
 interface Stats { total: number; recoverable?: number; muse_dimensions?: Record<string, Record<string, number>> }
 interface ProtocolStatus { app_protocol_enabled: boolean; result_schema_version?: number }
-const initialProfile = { mailbox_mode: 'auto' as const, muse_accept_terms: false, muse_transport: 'httpx_h2' as const }
+  const initialProfile = { mailbox_mode: 'auto' as const, muse_accept_terms: false, muse_transport: 'tigon' as const }
 const textCopy = (value?: string) => value ? <Typography.Text copyable style={{ fontFamily: 'monospace', fontSize: 11, overflowWrap: 'anywhere' }}>{value}</Typography.Text> : <Typography.Text type="secondary">未记录</Typography.Text>
 const resultOf = (row: AccountRow) => parseMuseExtra(row.extra_json).muse_result
 function statusTags(result?: MuseResult) {
@@ -126,7 +126,13 @@ export default function MuseAccounts() {
   }
   const switchView = (key: string) => { setParams(key === 'tasks' ? { view: 'tasks' } : {}); setSelected([]); setQuery(''); setStateFilter(''); setPage(1) }
   const ready = protocol?.app_protocol_enabled && protocol?.result_schema_version === 2
+  // 序号贯穿分页：账号列表一页 20 条，跨页后序号仍连续。
+  const seqColumn = (pageNo: number, pageSize: number) => ({
+    title: '序号', width: 64, align: 'center' as const,
+    render: (_: unknown, __: unknown, index: number) => (pageNo - 1) * pageSize + index + 1,
+  })
   const accountColumns = [
+    seqColumn(page, 20),
     { title: '邮箱', dataIndex: 'email', width: 235, render: (value: string) => textCopy(value) },
     { title: '设备与流程标识', width: 370, render: (_: unknown, row: AccountRow) => <Space direction="vertical" size={0}>
       <span><Typography.Text type="secondary">device_id　</Typography.Text>{textCopy(resultOf(row)?.device_id)}</span>
@@ -167,17 +173,25 @@ export default function MuseAccounts() {
           {!!selected.length && <Typography.Text type="secondary">已选择 {selected.length} 个账号</Typography.Text>}</Space>
         {list === 'saved' ? <Table rowKey="id" loading={loading} dataSource={accounts} columns={accountColumns} scroll={{ x: 1210 }}
           rowSelection={{ selectedRowKeys: selected, onChange: setSelected }} pagination={{ current: page, total, pageSize: 20, showSizeChanger: false, onChange: setPage }} /> :
-          <Table rowKey="attempt_id" loading={loading} dataSource={recovery} scroll={{ x: 900 }} columns={[
+          <Table rowKey="attempt_id" loading={loading} dataSource={recovery} scroll={{ x: 960 }} columns={[
+            { title: '序号', width: 64, align: 'center' as const,
+              render: (_: unknown, __: unknown, index: number) => index + 1 },
             { title: '邮箱', dataIndex: 'email' }, { title: '设备ID', dataIndex: 'device_id', render: textCopy },
             { title: '流程ID', dataIndex: 'waterfall_id', render: textCopy }, { title: '开户结果', render: () => <Tag color="success">已开户 · 待补存</Tag> },
+            { title: '时间', width: 170, render: (_: unknown, r: MuseResult) =>
+              r.created_at ? new Date(r.created_at).toLocaleString() : '未记录' },
             { title: '操作', render: (_: unknown, r: MuseResult) => <Space><Button type="link" onClick={() => setDetail(r)}>详情</Button><Button type="link" onClick={() => void recover(r)}>补存</Button></Space> },
           ]} />}
       </Card>
     </> : <Card><Space wrap style={{ marginBottom: 18 }}>
       <Input.Search aria-label="搜索Muse任务" placeholder="搜索邮箱或任务ID" value={query} onChange={e => setQuery(e.target.value)} allowClear />
       <Select value={taskFilter} onChange={setTaskFilter} style={{ width: 160 }} options={[{ value: '', label: '全部结果' }, { value: 'created', label: '已开户' }, { value: 'rejected', label: '开户被拒绝' }, { value: 'unknown', label: '结果未知' }]} />
-    </Space><Table rowKey="id" loading={loading} dataSource={filteredTasks} scroll={{ x: 1000 }} columns={[
+    </Space><Table rowKey="id" loading={loading} dataSource={filteredTasks} scroll={{ x: 1080 }} columns={[
+      { title: '序号', width: 64, align: 'center' as const,
+        render: (_: unknown, __: unknown, index: number) => index + 1 },
       { title: '任务 / 邮箱', render: (_: unknown, t: TaskRow) => <Space direction="vertical" size={0}>{textCopy(t.meta?.muse_attempts?.[0]?.email)}{textCopy(t.id)}</Space> },
+      { title: '时间', width: 170, render: (_: unknown, t: TaskRow) =>
+        t.created_at ? new Date(t.created_at).toLocaleString() : '未记录' },
       { title: '执行状态', render: (_: unknown, t: TaskRow) => museLabel(t.meta?.muse_attempts?.[0]?.execution || ({ done: 'completed', pending: 'queued' }[t.status] || t.status)) },
       { title: '开户结果', render: (_: unknown, t: TaskRow) => statusTags(t.meta?.muse_attempts?.[0]) },
       { title: '本地保存', render: (_: unknown, t: TaskRow) => museLabel(t.meta?.muse_attempts?.[0]?.persistence) },

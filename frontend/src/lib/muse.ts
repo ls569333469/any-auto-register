@@ -47,9 +47,17 @@ export interface MuseProfile {
   muse_last_name: string
   muse_birthdate: string | { format: (format: string) => string }
   muse_accept_terms: boolean
-  muse_transport?: 'requests' | 'httpx_h2'
+  // 传输只剩 Tigon：旧的 requests / httpx_h2 已删除，它们稳定返回 403。
+  muse_transport?: 'tigon'
+  // attestation 生成端地址；默认 127.0.0.1:18081（MuMu 内模块）。
+  muse_attest_provider_url?: string
   mailbox_mode: 'auto' | 'fixed' | 'manual'
   email?: string
+}
+
+export function museAttestUrl(configured?: string) {
+  const value = configured?.trim()
+  return value || 'http://127.0.0.1:18081'
 }
 
 export function museRegisterRequest(values: MuseProfile) {
@@ -62,7 +70,8 @@ export function museRegisterRequest(values: MuseProfile) {
       muse_birthdate: typeof values.muse_birthdate === 'string' ? values.muse_birthdate : values.muse_birthdate.format('YYYY-MM-DD'),
       muse_accept_terms: values.muse_accept_terms === true,
       muse_otp_mode: values.mailbox_mode === 'manual' ? 'manual' : 'auto',
-      muse_transport: values.muse_transport || 'requests',
+      muse_transport: 'tigon',
+      muse_attest_provider_url: museAttestUrl(values.muse_attest_provider_url),
     },
   }
 }

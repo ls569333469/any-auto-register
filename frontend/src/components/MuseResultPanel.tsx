@@ -41,7 +41,7 @@ export function MuseResultPanel({ result }: { result?: MuseResult }) {
     ['错误阶段', result.error?.stage], ['服务端错误类型', result.error?.server_type], ['错误说明', museErrorMessage(result)],
     ['提交时年龄', result.profile_validation?.age_years === undefined ? undefined : `${result.profile_validation.age_years} 岁`],
     ['实际发送资料核对', result.profile_validation?.submitted_matches_snapshot === true ? '与本轮资料快照一致' : result.profile_validation?.submitted_matches_snapshot === false ? '不一致' : '未确认'],
-    ['连接模式', result.client_context?.transport === 'httpx_h2' ? '标准 HTTP/2 协商' : result.client_context?.transport === 'requests' ? 'HTTP/1.1 兼容模式' : undefined],
+    ['连接模式', result.client_context?.transport === 'httpx_h2' ? '标准 HTTP/2 协商' : result.client_context?.transport === 'requests' ? 'HTTP/1.1 兼容模式' : result.client_context?.transport === 'tigon' ? 'Tigon 设备原生（App 进程内发送）' : undefined],
     ['客户端标识', result.client_context?.user_agent],
     ['开户前处理要求', result.interaction_requirements?.map(item => ({
       android_os_age_integration_unavailable: '缺少 Android 系统年龄集成',

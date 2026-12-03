@@ -11,9 +11,11 @@ export function MuseBirthdatePreview() {
 }
 
 export function MuseTransportField() {
-  return <Form.Item name="muse_transport" label="连接模式" initialValue="httpx_h2">
-    <Select options={[{ value: 'httpx_h2', label: '标准 HTTP/2（按服务器协商）' }, { value: 'requests', label: 'HTTP/1.1（兼容模式）' }]} />
-  </Form.Item>
+  // 旧的 requests / httpx_h2 传输已删除（它们在开户接口上稳定 403），
+  // 现在只有 Tigon，因此不再提供下拉，只保留必要的运行前提提示。
+  return <Alert showIcon type="warning" style={{ marginBottom: 16 }}
+    message="连接模式：Tigon 设备原生"
+    description="请求由设备内 App 发出。需保证 adb forward tcp:18081 已建立、App 已冷启动，且 /health 返回 ok。该模式出口由设备 VPN 决定，不使用本任务代理。" />
 }
 
 export function MuseProtocolFields() {
