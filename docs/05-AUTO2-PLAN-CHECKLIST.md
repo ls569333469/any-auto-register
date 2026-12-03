@@ -326,3 +326,22 @@
 随后用户明确授权部署：通过。发布前276项回归通过；统一8000/PID19484在线返回ua-evidence-20261202-1，Muse页面200。发布前后账号5/任务23/日志22/配置117/尝试9/安装1，逐表内容、密钥、前端资源及候选源码哈希保持一致。没有现场注册或发码；新UA证据待用户后续任务产生。报告outputs/muse-ua-release-regression.xml，核对outputs/muse-ua-deployment-check.json，备份索引outputs/muse-ua-release-backup-path.txt。
 
 随后用户明确授权直接实测：通过（UA取证与开户保存）。task_1796224692009，单账号/并发1/重试0，四步201/201/200/201；9条UA密文记录、公开摘要及安全导出核对一致，安装ID未更换，首尾出口58.65.63.139/JP一致。最终created_age_verification_required、候补joined、激活incomplete；年龄核验仍未解决，不算完整可用。证据outputs/muse-ua-live-result.json和outputs/muse-ua-live-evidence-validation.json；详见12末节。
+
+## 2026-12-02 四项后续首次增量：开户前逐项条款与设备头取证
+
+| 项目 | 状态 | 当前证据与限制 |
+| --- | --- | --- |
+| 普通completion文本逐项条款 | 通过 | mandatory校验、版本/内容/nonce绑定、拒绝停止、加密确认回执；不新增网络字段，其他挑战仍拦截 |
+| 页面与字段闭环 | 通过 | 条款正文及复选框置顶、无默认选择、可选可不选；terms_confirmation落库/详情/导出一致；候选浏览器模拟操作及线上只读刷新通过 |
+| 设备头静态核对 | 通过（证据表） | 14号逐头表、六项DI集合绑定和Interceptor/NativeProvider/Helper静态链；真实发送和native域名规则仍未确认 |
+| 回归与统一部署 | 通过 | 300项隔离测试、前端构建；8000实际返回completion-terms-20261202-1，账号6/任务26/日志25/配置117/尝试12/安装1及内容、密钥保持 |
+| 完整认证交互、token链接、重启继续认证 | 未执行（完整实现） | 本轮只完成文本completion条款；账号选择/NTP/恢复/双因素及重启恢复仍未实现，通用能力声明未开启 |
+| 原生Tigon、Android年龄及设备证明 | 受阻 | 缺少受支持原生接入及真实请求证据，未伪造字段或签名令牌 |
+| 跨任务稳定sid策略、新账号现场验收 | 未执行 | 保持原任务代理策略，没有新发码/注册 |
+| 年龄核验与403根因修复 | 受阻 | 本轮条款增量不能作为服务端根因已修复的证据 |
+
+详细实施、测试、备份与回退索引见[12末节](12-MUSE-UA-EVIDENCE-AND-NATIVE-TRACE.md)；设备证据见[14](14-MUSE-DEVICE-HEADER-EVIDENCE.md)。备份仅作按需恢复源码/资源，不以旧数据库覆盖后续用户数据。
+
+## 2026-12-03 用户连续实测验收
+
+失败（核心业务目标）：task_1796227239686已开户保存但年龄required；随后task_1796227386081在register_completion被403 registrationBlocked拒绝。两轮安装ID相同、流程ID不同、出口各自首尾一致且两轮不同；普通条款均已确认，提交资料与各自快照一致。未复现用户观察到的原生App连续注册表现，未解决年龄核验。只读复核，没有新增注册或设备/出口调整；见[12最新实测](12-MUSE-UA-EVIDENCE-AND-NATIVE-TRACE.md)及[evidence](evidence/muse-consecutive-user-tests-2026-12-03.json)。

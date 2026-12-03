@@ -1,0 +1,110 @@
+{
+  "scope": "static_DI_set_membership_only",
+  "apk_sha256": "076b644e92248b41c77b192422e5c73025642ff3acd2df1008c1f36348e78354",
+  "set_binding": 65536,
+  "set_array": "LX/02y;->A06",
+  "providers": [
+    {
+      "binding_id": 32773,
+      "provider": "AuraAndroidIdProvider",
+      "factory": "8mm",
+      "factory_method": "A00",
+      "byte_offset": "0x66"
+    },
+    {
+      "binding_id": 65583,
+      "provider": "AuraDeviceIdProvider",
+      "factory": "EYz",
+      "factory_method": "A00",
+      "byte_offset": "0x382"
+    },
+    {
+      "binding_id": 49157,
+      "provider": "AuraFamilyDeviceIdProvider",
+      "factory": "BiA",
+      "factory_method": "A00",
+      "byte_offset": "0x64"
+    },
+    {
+      "binding_id": 32771,
+      "provider": "AuraMachineIdProvider",
+      "factory": "8mm",
+      "factory_method": "A00",
+      "byte_offset": "0x4e"
+    },
+    {
+      "binding_id": 65552,
+      "provider": "AuraUsdidHeaderProvider",
+      "factory": "EYz",
+      "factory_method": "A00",
+      "byte_offset": "0x1a2"
+    },
+    {
+      "binding_id": 65551,
+      "provider": "AuraUsdidMissingHeaderProvider",
+      "factory": "EYz",
+      "factory_method": "A00",
+      "byte_offset": "0x196"
+    }
+  ],
+  "runtime_header_values_verified": false,
+  "native_domain_filter_verified": false,
+  "files": [
+    {
+      "file": "com_facebook_tigon_interceptors_deviceidentifiers_DeviceIdentifiersHelper.txt",
+      "sha256": "b470e102f81bb78983487172879e6f40a451059bd52e77e920be791eb0aa3473"
+    },
+    {
+      "file": "com_facebook_tigon_interceptors_deviceidentifiers_DeviceIdentifiersInterceptor.txt",
+      "sha256": "f895412b91fb2e0a0969d9ec779af5c2e14a8850436e8e04e4c21c60e7d4df2a"
+    },
+    {
+      "file": "com_facebook_tigon_interceptors_deviceidentifiers_DeviceIdentifiersNativeProvider.txt",
+      "sha256": "5d26c7b1dbdeecde7ef460d4e026df644b7252e77868f7cf41830ca02862cddd"
+    },
+    {
+      "file": "X_02y.txt",
+      "sha256": "d4be69bd916c42e803c55fe42a37ac8abe98a7d40d28ac90249dfb32e709f041"
+    },
+    {
+      "file": "X_3QS.txt",
+      "sha256": "c7e4912dc0dc0699752574debc140234bd83bd1912b73d3ef607e860740bf7d9"
+    },
+    {
+      "file": "X_8mm.txt",
+      "sha256": "b747969631955c5fd2d9c5c1290cd5ceb2b44c2b515c86c3bfdd5dfcd469df9b"
+    },
+    {
+      "file": "X_BiA.txt",
+      "sha256": "f4beef78a9918fbff7dd436b7c96e1f6ec84fef07112ff267097c7ff827af11d"
+    },
+    {
+      "file": "X_EYz.txt",
+      "sha256": "3ada4ad4b4e9a3cf74d7f6d960af99a75d7ac7837901f871340052871cd18a08"
+    },
+    {
+      "file": "X_FGo.txt",
+      "sha256": "7e341d896b5c7b7e3f305b865d2250c0d4e563ba34ab7e598c1394fa1848d263"
+    },
+    {
+      "file": "X_FGp.txt",
+      "sha256": "da7ffac12a22f48a7ee50263ffef9db69139271be99d8606d6fb3709cc728ae3"
+    },
+    {
+      "file": "X_FGq.txt",
+      "sha256": "4fa3289914a9ef1e55009099ae8cee73254ed867c83718e3ba0ccd35b6812c0c"
+    },
+    {
+      "file": "X_IEc.txt",
+      "sha256": "67f9f73eba7c6a3c6b737b0d173382b266ce868e8e4be1f4b379267e3a714466"
+    },
+    {
+      "file": "X_Ioa.txt",
+      "sha256": "ae7cb4e96dbbe4f34559183720d3f94b2ec4958cf201806c0e60f6f77b09cdd8"
+    },
+    {
+      "file": "X_IXu.txt",
+      "sha256": "3b93f65a1bdf1d9aa92e1b8afa8bf7ec1c7363c3af77d8c550976f50e3e2923f"
+    }
+  ]
+}

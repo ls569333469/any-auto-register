@@ -1,0 +1,27 @@
+{
+  "scope": "age_gate_persistence_check",
+  "date_local": "2026-12-03",
+  "question": "被年龄核验拦住的账号，登出后重新登录是否仍然被拦？",
+  "method": "从主界面登出，回到 Meta 账号选择页，点击第9轮被核验的账号 Riley 重新登录，只观察页面，不做任何核验操作",
+  "account": {"run": 9, "mailbox_masked": "um***@ooxxoo.asia", "profile_name": "Riley Stone", "chooser_label": "Riley"},
+  "observed": {
+    "page_after_login": "age_gate",
+    "page_labels": ["验证你的年龄", "选择一种安全的方式来验证你的年龄。", "使用信用卡", "添加 Facebook 个人主页", "添加 Instagram 主页"],
+    "bypassed": false
+  },
+  "conclusion": "年龄核验是账号级持久状态，不是注册流程中的一次性门槛。被核验的账号在核验通过之前，重新登录依然停在同一个核验页。",
+  "implications": [
+    "第6、8、9轮被核验的三个账号当前不可用，除非完成信用卡或FB/IG主页核验",
+    "这些账号不能计入“可用账号”数量；十轮里实际可用是7个",
+    "核验页的“返回”可以直接登出并回到账号选择页，不影响其他账号",
+    "同一实例上已有可用账号与该账号的核验状态互不影响：本次从 Skyler（可用）登出后选 Riley 才进入核验页"
+  ],
+  "controls": {"account_card_1": "id=lobster-native-auth-meta-account-1, bounds [96,2373][2064,3159]"},
+  "totals": {"clicks": 2, "submits": 0, "otp_requests": 0, "registrations": 0},
+  "limitations": [
+    "只验证了一个被核验账号（Riley），未逐一验证另外两个",
+    "未尝试三种核验方式中的任何一种",
+    "没有核对核验通过后账号是否恢复，因为本轮没有可用凭证"
+  ],
+  "status": "confirmed_persistent"
+}

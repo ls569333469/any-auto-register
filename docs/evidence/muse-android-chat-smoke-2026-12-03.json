@@ -1,0 +1,38 @@
+{
+  "scope": "muse_android_chat_smoke_test",
+  "date_local": "2026-12-03",
+  "purpose": "验证第10轮创建的账号不只是能进首页，而是真的能对话",
+  "account": {
+    "run": 10,
+    "mailbox_masked": "e7***@cal001.cc.cd",
+    "profile_name": "Skyler Frost",
+    "assistant_greeting_name": "Frost"
+  },
+  "steps": [
+    {"step": 1, "action": "focus hatch-message-input", "result": "input focused"},
+    {"step": 2, "action": "type 你好", "result": "typed, 2 chars"},
+    {"step": 3, "action": "locate send control", "result": "id=hatch-send-button, bounds [1776,3125][2064,3413], unique"},
+    {"step": 4, "action": "tap send once", "result": "message posted"},
+    {"step": 5, "action": "observe reply (18 s)", "result": "assistant replied"}
+  ],
+  "observed": {
+    "user_message": "你好",
+    "assistant_reply": "你好，Frost！很高兴见到你。还在想给我起什么名字吗？想好了随时告诉我，或者先让我帮你手头的事也可以。",
+    "reply_latency_seconds": 18,
+    "naming_prompt_still_present": true
+  },
+  "control_map": {
+    "message_input": {"id": "hatch-message-input"},
+    "send_button": {"id": "hatch-send-button", "note": "appears/enabled only after text is typed; located by resource-id, not by coordinates"},
+    "naming_options": ["Marlowe", "Cooper", "Muse"]
+  },
+  "conclusion": "账号在开户后真的可用：消息发送成功，助手在同一会话内返回了针对性回复（引用账号名 Frost）。这比“能看到首页”强，但仍不等于订阅额度、激活状态或全部功能可用。",
+  "totals": {"messages_sent": 1, "submits": 0, "otp_requests": 0, "account_removals": 0, "data_clears": 0},
+  "limitations": [
+    "只发了一条消息，未验证多轮上下文、附件、语音或工具调用",
+    "未核对服务端额度消耗或订阅状态",
+    "未验证候补、年龄核验后的账号行为",
+    "回复延迟 18 秒是本次观察值，不是稳定性能指标"
+  ],
+  "status": "passed_smoke"
+}

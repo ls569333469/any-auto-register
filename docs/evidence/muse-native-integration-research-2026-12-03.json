@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-03",
+  "scope": "static_APK_and_public_supported_integration_research",
+  "apk": {
+    "apk_sha256": "076b644e92248b41c77b192422e5c73025642ff3acd2df1008c1f36348e78354",
+    "package": "com.facebook.aura",
+    "version": "18.0.0.8.161",
+    "min_sdk": "29",
+    "target_sdk": "37",
+    "abis": [
+      "arm64-v8a"
+    ],
+    "native_library_count": 61
+  },
+  "host": {
+    "os": "Windows",
+    "architecture": "AMD64"
+  },
+  "sources": [
+    {
+      "name": "proxygen",
+      "url": "https://raw.githubusercontent.com/facebook/proxygen/main/README.md",
+      "final_url": "https://raw.githubusercontent.com/facebook/proxygen/main/README.md",
+      "status": 200,
+      "bytes": 8277,
+      "sha256": "660aa7b5b6ee8e432d0102bf3b7f3b2b1eef06c17144336c51fdfac91cd46984"
+    },
+    {
+      "name": "fizz",
+      "url": "https://raw.githubusercontent.com/facebookincubator/fizz/main/README.md",
+      "final_url": "https://raw.githubusercontent.com/facebookincubator/fizz/main/README.md",
+      "status": 200,
+      "bytes": 5561,
+      "sha256": "f52c3406e21be73f4640d8ad8e81f3496859d3cd44f0a911250f4db150018b1f"
+    },
+    {
+      "name": "tigon_public_repositories",
+      "url": "https://api.github.com/search/repositories?q=tigon+org%3Afacebook",
+      "final_url": "https://api.github.com/search/repositories?q=tigon+org%3Afacebook",
+      "status": 200,
+      "bytes": 55,
+      "sha256": "4af480b8ee5b87b369a76c49bd22c9a783908272ebffbe97898f8ab0f0772a5f"
+    },
+    {
+      "name": "integrity_overview",
+      "url": "https://developer.android.com/google/play/integrity/overview",
+      "final_url": "https://developer.android.com/google/play/integrity/overview",
+      "status": 200,
+      "bytes": 288412,
+      "sha256": "770087d7d69d6bc61b36a17eb2413e3721e4a8d26d37e2891ec0db9b27c3c853"
+    },
+    {
+      "name": "app_signing",
+      "url": "https://developer.android.com/studio/publish/app-signing",
+      "final_url": "https://developer.android.com/studio/publish/app-signing",
+      "status": 200,
+      "bytes": 347716,
+      "sha256": "26d1aa783cc33226666ca307613a681a0e629e855b08d04bc3df5da03ccae76c"
+    },
+    {
+      "name": "maven_tigon",
+      "url": "https://search.maven.org/solrsearch/select?q=tigon&rows=20&wt=json",
+      "final_url": "https://search.maven.org/solrsearch/select?q=tigon&rows=20&wt=json",
+      "status": 200,
+      "bytes": 5368,
+      "sha256": "06689d49812bd8f8c8400e8f7b0f51fba710ab82f5c01085be964326c91a7b22"
+    }
+  ],
+  "repository_query": {
+    "scope": "GitHub repositories matching tigon in facebook organization",
+    "total_count": 0
+  },
+  "maven_query": {
+    "query": "tigon",
+    "num_found": 16,
+    "groups": [
+      "co.cask.tigon",
+      "me.chyxion.tigon"
+    ]
+  },
+  "conclusions": {
+    "supported_Meta_Tigon_SDK_found": false,
+    "exhaustive_absence_proven": false,
+    "native_runtime_integrated": false,
+    "copied_runtime_identity": false,
+    "new_registration_started": false,
+    "production_changed": false
+  },
+  "android_runtime_read_only": {
+    "adb_device": "127.0.0.1:16384",
+    "api_level": 35,
+    "primary_abi": "x86_64",
+    "abi_list": [
+      "x86_64",
+      "arm64-v8a",
+      "x86"
+    ],
+    "native_bridge": "libnb.so",
+    "installed_package": "com.facebook.aura",
+    "version_name": "18.0.0.8.161",
+    "version_code": 1062301896,
+    "device_identifiers_read": false,
+    "tokens_read": false,
+    "installed_apk_hash_checked": false
+  }
+}

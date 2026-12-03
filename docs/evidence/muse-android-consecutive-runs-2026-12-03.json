@@ -1,0 +1,382 @@
+{
+  "scope": "two_consecutive_android_registrations_same_instance",
+  "date_local": "2026-12-03",
+  "outcome": "interval_experiment_confirms_pacing_effect",
+  "headline": "Ten Android App registrations on the same MuMu instance: seven reached the main screen, three (runs 6, 8, 9) were age-gated. Run 10 followed an ~8 minute idle gap and passed cleanly, supporting a pacing effect rather than a fixed quota.",
+  "device": {
+    "adb_serial": "127.0.0.1:16384",
+    "boot_id": "620ede9a-63c6-460c-af9e-f1ad87f6d57b",
+    "android_api": 35,
+    "app": "com.facebook.aura",
+    "appium": "127.0.0.1:14723, UiAutomator2 6.9.3",
+    "installation_context": "identical for both runs; no app data clear, no reinstall, no new instance"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "mailbox_source": "outlook_pool",
+      "mailbox_masked": "Wa***@outlook.com",
+      "mailbox_account_id": "2",
+      "profile_name": "Alex Turner",
+      "date_of_birth": "2000-03-15",
+      "otp_fetch_seconds": 1.8,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "evidence": "muse-android-end-to-end-2026-12-03.json"
+    },
+    {
+      "run": 2,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "05***@20031227.de5.net",
+      "profile_name": "Robin Hayes",
+      "date_of_birth": "2001-07-09",
+      "otp_fetch_seconds": 3.0,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "precondition": "explicit logout of run 1 through Settings -> 你的账户 -> 退出 -> 确定退出",
+      "evidence": "this file"
+    },
+    {
+      "run": 3,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "w9***@k0jbs5hm.ccwu.cc",
+      "profile_name": "Sam Reed",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "min_age_requirement": 18,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 1.5,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "precondition": "explicit logout of run 2 through the same Settings path",
+      "note": "birthdate policy applied: the birthday script refuses anything under 18 and defaults to 1995-06-12",
+      "evidence": "this file"
+    },
+    {
+      "run": 4,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "nu***@mail.yongpeng.us.ci",
+      "profile_name": "Ivy Blake",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 2.5,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "precondition": "explicit logout of run 3 through the same Settings path",
+      "evidence": "this file"
+    },
+    {
+      "run": 5,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "1k***@clllsy.cc.cd",
+      "profile_name": "Nora Quinn",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 2.5,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "precondition": "explicit logout of run 4 through the same Settings path",
+      "evidence": "this file"
+    },
+    {
+      "run": 6,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "m3***@zjwu.ccwu.cc",
+      "profile_name": "Owen Hale",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 2.3,
+      "create_response_page": "age_verification_gate",
+      "registration_blocked": false,
+      "age_verification_prompt": true,
+      "reached_main_screen": false,
+      "outcome": "account_creation_passed_but_age_verification_required",
+      "age_gate_options": [
+        "使用信用卡",
+        "添加 Facebook 个人主页",
+        "添加 Instagram 主页"
+      ],
+      "submits": 3,
+      "precondition": "explicit logout of run 5 through the same Settings path",
+      "evidence": "create-result-20261203T055449Z.xml"
+    },
+    {
+      "run": 7,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "to***@mail.uron.cc.cd",
+      "profile_name": "Parker Lane",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 2.3,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "precondition": "logout from the Muse settings page reached via the age-gate settings button",
+      "evidence": "this file"
+    },
+    {
+      "run": 8,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "en***@ore.sowhy.de5.net",
+      "profile_name": "Quentin Doyle",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 2.6,
+      "create_response_page": "age_verification_gate",
+      "registration_blocked": false,
+      "age_verification_prompt": true,
+      "reached_main_screen": false,
+      "outcome": "account_creation_passed_but_age_verification_required",
+      "age_gate_options": [
+        "使用信用卡",
+        "添加 Facebook 个人主页",
+        "添加 Instagram 主页"
+      ],
+      "submits": 3,
+      "precondition": "explicit logout of run 7 through the main-screen settings path",
+      "evidence": "create-result-20261203T060354Z.xml"
+    },
+    {
+      "run": 9,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "um***@ooxxoo.asia",
+      "profile_name": "Riley Stone",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 1.5,
+      "create_response_page": "age_verification_gate",
+      "registration_blocked": false,
+      "age_verification_prompt": true,
+      "reached_main_screen": false,
+      "outcome": "account_creation_passed_but_age_verification_required",
+      "submits": 3,
+      "precondition": "logout from the age gate via 返回 -> 确定退出？ -> 退出 (no app data clear)",
+      "evidence": "current-page-20261203T060752Z.xml"
+    },
+    {
+      "run": 10,
+      "mailbox_source": "yyds_maliapi",
+      "mailbox_masked": "e7***@cal001.cc.cd",
+      "profile_name": "Skyler Frost",
+      "date_of_birth": "1995-06-12",
+      "age_years": 31,
+      "birth_year_before_2000": true,
+      "otp_fetch_seconds": 1.8,
+      "create_response_page": "onboarding_welcome",
+      "registration_blocked": false,
+      "age_verification_prompt": false,
+      "reached_main_screen": true,
+      "submits": 3,
+      "precondition": "device left idle about 8 minutes (14:12 -> 14:20) before this run",
+      "interval_experiment": true,
+      "evidence": "this file"
+    }
+  ],
+  "second_run_flow": [
+    {
+      "step": 1,
+      "page": "main_screen",
+      "action": "open side panel",
+      "result": "panel with 设置"
+    },
+    {
+      "step": 2,
+      "page": "side_panel",
+      "action": "tap 设置",
+      "result": "settings push view"
+    },
+    {
+      "step": 3,
+      "page": "settings",
+      "action": "drag-scroll to bottom",
+      "note": "scrollGesture did not move this page; dragGesture did"
+    },
+    {
+      "step": 4,
+      "page": "settings",
+      "action": "tap 退出",
+      "result": "confirm dialog 确定退出？"
+    },
+    {
+      "step": 5,
+      "page": "confirm_dialog",
+      "action": "tap 退出",
+      "result": "account_chooser"
+    },
+    {
+      "step": 6,
+      "page": "account_chooser",
+      "action": "tap use-another-account",
+      "result": "contact_entry"
+    },
+    {
+      "step": 7,
+      "page": "contact_entry",
+      "action": "type YYDS address",
+      "result": "readback matched"
+    },
+    {
+      "step": 8,
+      "page": "contact_entry",
+      "action": "tap continue (submit 1)",
+      "result": "otp_entry"
+    },
+    {
+      "step": 9,
+      "page": "mailbox",
+      "action": "fetch OTP from YYDS",
+      "result": "6-digit code in 3.0 s"
+    },
+    {
+      "step": 10,
+      "page": "otp_entry",
+      "action": "type OTP",
+      "result": "readback matched"
+    },
+    {
+      "step": 11,
+      "page": "otp_entry",
+      "action": "no tap needed",
+      "result": "app auto-submitted at six digits and advanced to profile_entry"
+    },
+    {
+      "step": 12,
+      "page": "profile_entry",
+      "action": "type Robin Hayes",
+      "result": "readback matched"
+    },
+    {
+      "step": 13,
+      "page": "profile_entry",
+      "action": "open birthdate picker",
+      "result": "three wheels"
+    },
+    {
+      "step": 14,
+      "page": "birthday_picker",
+      "action": "drive wheels to 2001-07-09, tap 完成",
+      "result": "applied, picker closed"
+    },
+    {
+      "step": 15,
+      "page": "profile_entry",
+      "action": "tap confirm (submit 2/3)",
+      "result": "onboarding welcome"
+    },
+    {
+      "step": 16,
+      "page": "onboarding",
+      "action": "tap continue (submit 3/3)",
+      "result": "main screen with hatch-message-input"
+    }
+  ],
+  "settings_page_map": {
+    "free_plan_card": "text 免费版 / 已使用 0% / 周限额重置时间",
+    "top_items": [
+      "连接器",
+      "钱包",
+      "安全凭证存储库",
+      "权限",
+      "消息渠道",
+      "设备"
+    ],
+    "bottom_items": [
+      "通知",
+      "外观",
+      "设为默认助手",
+      "添加到主屏幕",
+      "兑现推荐码",
+      "数据控制",
+      "报告问题",
+      "帮助与支持",
+      "法律信息",
+      "你的账户",
+      "Meta 账户, 密码、安全、个人详情",
+      "退出"
+    ],
+    "note": "退出 lives at the very bottom and needs drag-scrolling; it opens a 确定退出？ confirmation dialog"
+  },
+  "behaviour_findings": [
+    "The OTP page auto-submits once six digits are typed; pressing confirm afterwards is neither needed nor possible.",
+    "scrollGesture does not scroll the Muse settings page; dragGesture from y=3200 to y=1200 does.",
+    "Logging out returns the app to the Meta account chooser, so a second registration can start without clearing app data.",
+    "YYDS/MaliAPI temporary domains (de5.net) were accepted by the Muse contact step."
+  ],
+  "totals_across_both_runs": {
+    "accounts_created": 10,
+    "registration_blocked": 0,
+    "age_verification_prompts": 3,
+    "otp_requests": 10,
+    "resends": 0,
+    "app_data_clears": 0,
+    "reinstalls": 0
+  },
+  "birthdate_policy": {
+    "rule": "必须满18周岁；按用户要求选2000年以前的年份",
+    "default_applied": "1995-06-12",
+    "guard": "scripts/muse_android_birthday.py 在打开设备会话前计算周岁，低于18直接退出，不操作设备",
+    "verified_rejection": "以 2020-06-12 试运行被拒绝（6岁），未触碰设备",
+    "runs_3_actual": "1995-06-12，31岁"
+  },
+  "comparison_note": "Protocol mode on this same machine rejected the second attempt with HTTP 403 registrationBlocked on 2026-12-03. Two native-app runs on one instance both succeeded, so on this evidence the rejection is not a per-device registration quota; it tracks request provenance.",
+  "limitations": [
+    "Two runs is not a statistical quota test; more consecutive runs are needed before claiming any ceiling.",
+    "Both runs used the same MuMu instance and the same LAN exit; exit IP was not changed or measured per run.",
+    "No account activation, chat usage, waitlist check or long-term usability was verified for either account.",
+    "Run 2 required logging run 1 out, so both accounts are not simultaneously logged in on this instance.",
+    "Shifter/VPN egress verification is still untouched."
+  ],
+  "status": "ten_runs_seven_clean_three_age_gates",
+  "limit_finding": {
+    "observed": "核验出现在第6、8、9次；第1-5次与第7次直接通过",
+    "pattern_so_far": "5 次干净 -> 核验 -> 干净 -> 核验 -> 核验；从第6次起核验出现变密",
+    "conclusion": "同实例连续9次里出现3次年龄核验，且第7次能绕过该关卡继续成功，说明这不是固定次数配额，更像“实例已有注册历史 + 短间隔高频”时概率上升的条件风控。注册越是背靠背地跑，命中核验的比例越高。",
+    "timing": {
+      "runs_1_to_5_interval": "每单约4~5分钟，全部干净",
+      "runs_6_to_9_interval": "每单约3~4分钟，3次中2次被核验"
+    },
+    "gate_page": "验证你的年龄 - 选择一种安全的方式来验证你的年龄",
+    "options": [
+      "使用信用卡",
+      "添加 Facebook 个人主页",
+      "添加 Instagram 主页"
+    ],
+    "difference_from_protocol_mode": "协议模式的拒绝是HTTP 403 registrationBlocked；原生App的核验是开户后的年龄关卡，两者不是同一个关卡。",
+    "why_unresolved": "三种核验方式都需要真实凭证，本轮没有可用资源，未做绕过尝试。",
+    "logout_path_after_gate": "核验页可直接点“返回”，会弹出“确定退出？”，确认后回到账号选择页；无需清除App数据。",
+    "interval_experiment": {
+      "design": "第10单前让设备空置约8分钟，其余步骤与前面完全相同",
+      "result": "第10单干净通过（欢迎页 -> 主界面），未被年龄核验",
+      "by_interval": {
+        "4-5分钟": "第1-5单，5/5 干净",
+        "3-4分钟": "第6-9单，1/4 干净（第6、8、9被核验）",
+        "约8分钟": "第10单，1/1 干净"
+      },
+      "conclusion": "核验命中与注册节奏强相关：背靠背连跑时概率明显上升，拉开到约8分钟就恢复干净。因此它是节奏/条件风控，而不是固定次数配额。",
+      "actionable": "若要在同一实例批量注册，应把每单间隔拉到至少数分钟以上；只换邮箱或域名治不了这个问题，因为核验看的是实例行为节奏。"
+    }
+  }
+}

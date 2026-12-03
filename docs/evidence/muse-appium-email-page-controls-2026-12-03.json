@@ -1,0 +1,56 @@
+{
+  "date_local": "2026-12-03",
+  "scope": "User-authorized single Use another account navigation and email control inspection",
+  "navigation": {
+    "target_label": "使用其他账户",
+    "strategy": "xpath to nearest clickable ancestor of exact label",
+    "matches": 1,
+    "click_count": 1,
+    "result": "欢迎加入Muse / 手机号或邮箱 entry",
+    "muse_node_count": 34
+  },
+  "page_guard": {
+    "package": "com.facebook.aura",
+    "required_labels": [
+      "欢迎加入Muse",
+      "手机号或邮箱"
+    ],
+    "note": "IDs may be reused on other pages; guard and uniqueness required before any future action"
+  },
+  "locator_checks": {
+    "timestamp_utc": "2026-12-02T17:06:03.034356+00:00",
+    "writes": "No click or input; locator inspection only",
+    "controls": {
+      "contact_input": {
+        "strategy": "id",
+        "selector": "AuraTextInput",
+        "matches": 1,
+        "displayed": true,
+        "enabled": true
+      },
+      "continue_button": {
+        "strategy": "id",
+        "selector": "primary_button",
+        "matches": 1,
+        "displayed": true,
+        "enabled": false
+      }
+    },
+    "disable_id_autocompletion": true,
+    "status": "passed_locators_current_email_page"
+  },
+  "privacy": "No contact values, raw page XML, account names or credentials included",
+  "business_actions": {
+    "email_input": false,
+    "continue_clicked": false,
+    "otp_requested": false,
+    "registration_submitted": false
+  },
+  "remaining": [
+    "Input behavior untested",
+    "OTP and subsequent pages untested",
+    "Node task lock and manual takeover not implemented",
+    "Android Shifter coverage and disconnection not tested",
+    "Second-generation task executor not connected"
+  ]
+}

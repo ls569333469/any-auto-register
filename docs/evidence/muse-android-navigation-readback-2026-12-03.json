@@ -1,0 +1,98 @@
+{
+  "scope": "guarded_navigation_and_input_readback",
+  "date_local": "2026-12-03",
+  "device": {
+    "adb_serial": "127.0.0.1:16384",
+    "alias": "emulator-5554 (same boot ID, one physical instance)",
+    "android_api": 35,
+    "window": "2160x3840",
+    "app": "com.facebook.aura",
+    "activity": ".main.AuraMainActivity"
+  },
+  "appium": {
+    "server": "127.0.0.1:14723",
+    "server_version": "3.9.1",
+    "driver": "UiAutomator2 6.9.3",
+    "python_client": "6.7.0",
+    "session_side_effects": "autoLaunch=false, noReset=true, no clear, no reinstall, no account removal"
+  },
+  "toolchain_scope": "isolated runtime at D:/systemCache/muse-appium-runtime; production Python, database, 8000 service untouched",
+  "actions_performed": {
+    "page_transitions": 2,
+    "clicks": 3,
+    "submit_taps": 0,
+    "otp_requests": 0,
+    "registrations": 0,
+    "account_removals": 0,
+    "data_clears": 0
+  },
+  "pages_observed": ["account_chooser", "contact_entry"],
+  "control_map": {
+    "account_chooser": {
+      "use_other_account": {
+        "strategy": "xpath",
+        "xpath": "//*[@clickable='true'][.//android.widget.TextView[@text='使用其他账户']]",
+        "verified": "unique, displayed, enabled; tap moved the app to contact_entry",
+        "ancestor_note": "the text node itself is not clickable; the nearest clickable view holds bounds [770,3408][1391,3696]"
+      },
+      "account_cards": {
+        "resource_id_prefix": "lobster-native-auth-meta-account-",
+        "observed_indexes": ["0", "1", "2"],
+        "stability": "index-based, count follows the account list; not usable as a stable per-account locator"
+      }
+    },
+    "contact_entry": {
+      "title": {"text": "欢迎加入Muse", "stability": "stable discriminator"},
+      "contact_input": {
+        "resource_id": "AuraTextInput",
+        "class": "android.widget.EditText",
+        "verified": "unique, displayed, enabled, readback matched after input"
+      },
+      "continue_button": {
+        "resource_id": "primary_button",
+        "verified": "unique; disabled with an empty field, enabled after input; never tapped"
+      },
+      "clear_button": {"content_desc": "清除邮箱或手机号", "class": "android.widget.Button", "clickable": "true"},
+      "back_button": {
+        "content_desc": "返回",
+        "note": "content-desc node is clickable=false; the nearest clickable ancestor view holds bounds [96,228][384,516]",
+        "xpath": "//*[@clickable='true'][.//*[@content-desc='返回']]",
+        "verified": "unique; tap returned the app to account_chooser"
+      },
+      "settings_button": {"content_desc": "设置", "note": "content-desc node clickable=false, not used"}
+    }
+  },
+  "field_trace": {
+    "probe_value_kind": "invalid domain placeholder; not a real mailbox",
+    "probe_value_stored_publicly": false,
+    "readback": "matched",
+    "continue_enabled_transition": "false -> true after input, false again after clear",
+    "clear_readback": "empty"
+  },
+  "lease": {
+    "canonical_key_source": "Android boot ID (local alias merge only)",
+    "state_after_session": "needs_review",
+    "rule_enforced": "every UI action requires a freshly reviewed page token; a completed action always returns the node to needs_review"
+  },
+  "findings": [
+    "The contact page placeholder '手机号或邮箱' disappears once the field holds text, so page recognition must use the title plus control ids instead of placeholder labels.",
+    "Compose field readback can lag the send_keys call; the first immediate read after a fresh navigation did not match, so readback needs bounded polling (4 s, 0.4 s interval) instead of a single read.",
+    "Several Muse affordances expose content-desc on a non-clickable node; location must resolve the nearest clickable ancestor and verify uniqueness in the same tree.",
+    "Account card resource-ids are index-based and change with the account list, so they cannot be used to address a specific account."
+  ],
+  "unit_checks": {
+    "result": "20 passed",
+    "files": ["tests/test_muse_android_control.py", "tests/test_muse_android_ui.py"],
+    "regression": "183 passed across muse android, deployment, terms, protocol and transport suites",
+    "report": "outputs/muse-android-navigation-tests.xml"
+  },
+  "limitations": [
+    "Only the Chinese (zh) contact and account chooser pages are verified; OTP, terms, error, waitlist and logged-in pages are unverified on device.",
+    "Input was a non-routable probe value; no real mailbox, no continue tap, no OTP request, no registration.",
+    "The old scripts/inspect_muse_android.py entry still bypasses the new action permit; only scripts/muse_android_walk.py uses it.",
+    "The lease is a local OS file lock; no distributed node scheduler, no frontend takeover channel, no persistent input request.",
+    "Shifter coverage, disconnection blocking and Android egress were not touched this round.",
+    "Nothing is wired into the second-generation task pipeline; the production executor is unchanged."
+  ],
+  "status": "passed"
+}

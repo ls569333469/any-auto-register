@@ -1,0 +1,86 @@
+{
+  "scope": "single_authorized_android_end_to_end_run",
+    "date_local": "2026-12-03",
+  "outcome": "account_created_and_onboarding_entered",
+  "result_summary": "One Android App run completed the full registration path: contact entry -> OTP -> profile -> account creation -> onboarding -> main chat screen. No registrationBlocked, no age-verification gate observed in this run.",
+  "device": {
+    "adb_serial": "127.0.0.1:16384",
+    "alias": "emulator-5554 (same boot ID, one physical instance)",
+    "android_api": 35,
+    "app": "com.facebook.aura",
+    "activity": ".main.AuraMainActivity",
+    "appium": "127.0.0.1:14723, UiAutomator2 6.9.3"
+  },
+  "mailbox": {
+    "source": "second-generation public pool (outlook_accounts, account_type=microsoft_oauth)",
+    "email_masked": "Wa***@outlook.com",
+    "mailbox_account_id": "2",
+    "graph_backend": true,
+    "baseline_message_count": 5,
+    "otp_fetch_seconds": 1.8,
+    "code_length": 6,
+    "pool_state_after": "in_use"
+  },
+  "steps": [
+    {"step": 1, "page": "account_chooser", "action": "tap use-another-account", "result": "contact_entry", "clicks": 1},
+    {"step": 2, "page": "contact_entry", "action": "type public-pool email", "result": "readback matched", "submits": 0},
+    {"step": 3, "page": "contact_entry", "action": "tap continue", "result": "otp_entry", "submits": 1, "otp_triggered": 1},
+    {"step": 4, "page": "mailbox", "action": "fetch OTP from public pool", "result": "6-digit code, 1.8 s"},
+    {"step": 5, "page": "otp_entry", "action": "type OTP", "result": "readback matched", "submits": 0},
+    {"step": 6, "page": "otp_entry", "action": "tap confirm", "result": "profile_entry (the app advanced before the click landed)", "submits": 1},
+    {"step": 7, "page": "profile_entry", "action": "type first/last name", "result": "readback matched", "submits": 0},
+    {"step": 8, "page": "profile_entry", "action": "open birthdate picker", "result": "three date wheels", "clicks": 1},
+    {"step": 9, "page": "birthday_picker", "action": "drive wheels + tap done", "result": "2000-03-15 applied, picker closed", "clicks": 1},
+    {"step": 10, "page": "profile_entry", "action": "tap confirm (create account)", "result": "onboarding welcome screen", "submits": 1},
+    {"step": 11, "page": "onboarding", "action": "tap continue", "result": "loading screen", "submits": 1},
+    {"step": 12, "page": "loading", "action": "observe", "result": "main chat screen with assistant greeting"}
+  ],
+  "totals": {
+    "clicks": 5,
+    "submits": 3,
+    "otp_requests": 1,
+    "resends": 0,
+    "retries": 0,
+    "account_removals": 0,
+    "data_clears": 0
+  },
+  "control_map_verified": {
+    "contact_input": {"locator": "id=AuraTextInput", "note": "placeholder label disappears once filled"},
+    "continue_button": {"locator": "id=primary_button", "note": "disabled while the field is empty"},
+    "otp_input": {"locator": "class=android.widget.EditText without resource-id", "note": "UiAutomator2 reports the missing id as the literal string 'null'"},
+    "otp_marker": {"locator": "text=输入验证码来注册"},
+    "remember_device": {"locator": "id=lobster-native-auth-remember-device", "state": "present, unchecked, not toggled"},
+    "profile_inputs": {"locator": "id=AuraTextInput x2", "note": "both share one id; ordered by x coordinate (left=first name, right=last name)"},
+    "birthday_trigger": {"locator": "content-desc prefix 出生日期", "note": "'出生日期，未设置' before, '出生日期，YYYY年M月D日' after"},
+    "birthday_wheels": {"locator": "class=android.widget.SeekBar with content-desc 年/月/日", "note": "values are 0-based indexes; year index = year - 1900, month/day zero-based"},
+    "birthday_picker_done": {"locator": "xpath //*[@text='完成']/..", "note": "label node is not clickable, the parent is"},
+    "main_screen": {"locators": ["id=hatch-message-input", "id=hatch-fixed-tab-chat", "id=hatch-invite-friends-button"]}
+  },
+  "device_behaviour_findings": [
+    "The date wheels ignore taps entirely and ignore dragGesture shorter than about 150 px; 200 px moves one index, 400-500 px moves two, at speed 400.",
+    "swipeGesture on the year wheel stopped registering once a small change was requested, so every wheel change uses dragGesture.",
+    "On the OTP page the app advanced to the profile page before the confirm tap landed, which surfaced as a 'not usable' button error rather than a failed confirm.",
+    "UiAutomator2 returns the literal string 'null' for an absent resource-id, so id checks must treat 'null' as empty.",
+    "Each wheel value is a float string such as '126.0'; the year wheel maps 126 to 2026, i.e. index = year - 1900."
+  ],
+  "evidence_files": {
+    "contact_submit": "register-step-a.json",
+    "otp": "otp-result.json, otp-code.txt",
+    "profile": "profile-result.json",
+    "birthday": "birthday-result.json, birthday-applied-20261203T052313Z.xml",
+    "create": "create-result.json, create-result-20261203T052406Z.xml",
+    "onboarding": "advance-result.json, advance-20261203T052437Z.xml",
+    "main_screen": "current-page-20261203T052510Z.xml",
+    "all_in_restricted_runtime_dir": true
+  },
+  "comparison_note": "The same environment rejected a second protocol-mode attempt with HTTP 403 registrationBlocked on 2026-12-03. This Android run created an account and reached the main screen without that rejection, so the difference is attributable to request provenance (native app vs. Python protocol client), not to mailbox, exit IP or credentials.",
+  "limitations": [
+    "Single run, not a repeatability proof; consecutive registration behaviour on this instance is still untested.",
+    "No age-verification prompt appeared in this run, but nothing here proves the account will never be asked for verification later.",
+    "Account activation, chat functionality and waitlist state were not exercised beyond reaching the main screen.",
+    "The assistant naming prompt was left unanswered; it was treated as post-registration product onboarding, not part of registration.",
+    "Only Chinese (zh) UI is mapped; other locales are unverified.",
+    "Frontend takeover channel, task pipeline integration and Shifter egress verification remain unimplemented."
+  ],
+  "status": "passed_single_run"
+}

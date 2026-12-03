@@ -1,0 +1,109 @@
+{
+  "scope": "read_only_review_of_user_initiated_tests",
+  "review_date": "2026-12-03",
+  "same_installation_id": true,
+  "entries": [
+    {
+      "task_id": "task_1796227239686",
+      "task_status": "done",
+      "stage": "finished",
+      "result_code": "created_age_verification_required",
+      "registration": "created",
+      "http_status": 201,
+      "credentials": "stored",
+      "persistence": "saved",
+      "access": {
+        "age_verification": "required",
+        "waitlist": "joined",
+        "geo_access": "not_geo_gated",
+        "terms": "not_accepted",
+        "activation": "incomplete",
+        "hatch_access": "granted",
+        "vm": "not_provisioned",
+        "chat": "unknown"
+      },
+      "terms_confirmation": {
+        "status": "accepted",
+        "presentation": "standard",
+        "item_count": 0,
+        "accepted_count": 0
+      },
+      "profile_validation": {
+        "source": "task_snapshot",
+        "birthdate_format": "iso_date",
+        "age_years": 25,
+        "submitted_matches_snapshot": true
+      },
+      "client_context": {
+        "runtime": "python",
+        "transport": "httpx_h2",
+        "user_agent": "SnowAutoRegister-Muse/2.0 (Python protocol client)",
+        "installation_scope": "local_client",
+        "native_tigon": false,
+        "android_device_signals": false,
+        "supported_interactions": [
+          "otp",
+          "terms"
+        ],
+        "proxy_policy": "pinned_for_flow"
+      },
+      "exit_consistency": "same_at_observed_times",
+      "observed_exit": {
+        "ip": "219.104.168.141",
+        "country": "JP"
+      }
+    },
+    {
+      "task_id": "task_1796227386081",
+      "task_status": "done",
+      "stage": "register_completion",
+      "result_code": "registrationBlocked",
+      "registration": "rejected",
+      "http_status": 403,
+      "credentials": "not_received",
+      "persistence": "not_applicable",
+      "access": {
+        "age_verification": "unknown",
+        "waitlist": "unknown",
+        "geo_access": "unknown",
+        "terms": "unknown",
+        "activation": "unknown",
+        "hatch_access": "unknown",
+        "vm": "unknown",
+        "chat": "unknown"
+      },
+      "terms_confirmation": {
+        "status": "accepted",
+        "presentation": "standard",
+        "item_count": 0,
+        "accepted_count": 0
+      },
+      "profile_validation": {
+        "source": "task_snapshot",
+        "birthdate_format": "iso_date",
+        "age_years": 25,
+        "submitted_matches_snapshot": true
+      },
+      "client_context": {
+        "runtime": "python",
+        "transport": "httpx_h2",
+        "user_agent": "SnowAutoRegister-Muse/2.0 (Python protocol client)",
+        "installation_scope": "local_client",
+        "native_tigon": false,
+        "android_device_signals": false,
+        "supported_interactions": [
+          "otp",
+          "terms"
+        ],
+        "proxy_policy": "pinned_for_flow"
+      },
+      "exit_consistency": "same_at_observed_times",
+      "observed_exit": {
+        "ip": "193.116.13.101",
+        "country": "JP"
+      }
+    }
+  ],
+  "conclusion": "Consecutive user tests: created with age verification, followed by registrationBlocked. Native App equivalence and server cause remain unverified.",
+  "new_registration_started_by_review": false
+}

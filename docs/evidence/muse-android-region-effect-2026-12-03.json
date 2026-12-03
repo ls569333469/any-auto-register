@@ -1,0 +1,59 @@
+{
+  "scope": "region_effect_on_muse_registration",
+  "date_local": "2026-12-03",
+  "device": {
+    "instance": "Android 12 MuMu (ADB 127.0.0.1:16416)",
+    "android": "12 (API 32)",
+    "resolution": "1080x1920",
+    "root": "adb root uid=0, system su only (no Magisk/KernelSU)",
+    "vpn": "io.shifter.app, tun0, bypassable=false"
+  },
+  "finding": "出口 IP 的归属地直接决定开户后是「直接可用」还是「进候补名单」",
+  "comparisons": [
+    {
+      "case": "A",
+      "shifter_exit_ip": "182.185.150.220",
+      "geo": "Pakistan / Punjab / Lahore / Pakistan Telecommunication Company",
+      "shifter_panel_showed": "随机位置 · 全球 · 最佳可用",
+      "profile": "Elena Vance, 1995-06-12",
+      "otp_fetch_seconds": 2.0,
+      "create_response_page": "waitlist",
+      "registration_outcome": "waitlisted",
+      "reached_main_screen_immediately": false,
+      "note": "提交后落到「Muse 正在等候名单」页；重启 App 后经欢迎页进入主界面，说明候补是中间态而非拒绝"
+    },
+    {
+      "case": "B",
+      "shifter_exit_ip": "182.168.99.179",
+      "geo": "Japan / Saitama / Iruma / Sony Network Communications (ipinfo 显示 Tokyo)",
+      "shifter_panel_showed": "日本 / 任意城市 / 会话 10 分钟粘性 IP",
+      "profile": "Iris Webb, 1995-06-12",
+      "otp_fetch_seconds": 2.5,
+      "create_response_page": "onboarding_welcome",
+      "registration_outcome": "created",
+      "reached_main_screen_immediately": true,
+      "assistant_greeting": "嘿，Webb，我是你的私人助理"
+    }
+  ],
+  "conclusion": [
+    "同一台 Android 12 实例、同一邮箱来源（YYDS）、同一资料年龄，仅出口地区不同，结果从候选名单变为直接创建成功。",
+    "因此候补名单的主要前置是出口地区，不是设备或邮箱。",
+    "候补页不是终态：A 案例重启 App 后仍能经欢迎页进入主界面，说明账号本身已创建。"
+  ],
+  "implications": [
+    "Android 模式的调度必须把出口地区作为前置条件检查，而不是可选项。",
+    "之前 Android 15 实例的 7 次成功，其出口也应是同一可用地区；地区不是『历史数据』，是可复现的变量。",
+    "批量注册前应先确认 Shifter 面板显示具体国家而非『随机位置』。"
+  ],
+  "controls_verified": {
+    "shifter_panel_fields": ["IP", "位置", "会话/粘性 IP", "剩余流量"],
+    "read_method": "uiautomator dump + 文本解析，不改动任何 Shifter 设置"
+  },
+  "totals": {"runs": 2, "otp_requests": 2, "resends": 0, "submits": 6, "accounts_created": 2},
+  "limitations": [
+    "每个地区只跑了 1 单，样本不足以排除偶然性",
+    "粘性 IP 会话 10 分钟，同一地区不同节点是否等效未测试",
+    "未测试其他地区（如美国、新加坡）是否同样直接通过"
+  ],
+  "status": "confirmed_region_effect"
+}

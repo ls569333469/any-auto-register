@@ -1,0 +1,85 @@
+{
+  "date_local": "2026-12-03",
+  "scope": "MuMu Appium setup and current Muse UI read-only capture; no click, input, OTP, or registration",
+  "versions": {
+    "node": "24.11.1",
+    "npm": "11.6.2",
+    "appium": "3.9.1",
+    "uiautomator2": "6.9.3",
+    "python_client": "6.7.0",
+    "java": "Temurin 17.0.21.1+2",
+    "android_build_tools": "35.0.0",
+    "adb": "MuMu 36.0.0-13206524 copied with its DLLs"
+  },
+  "runtime_root": "D:\\systemCache\\muse-appium-runtime",
+  "appium_endpoint": "http://127.0.0.1:14723",
+  "device": {
+    "selected_serial": "127.0.0.1:16384",
+    "other_alias": "emulator-5554",
+    "boot_id_equal": true,
+    "management_policy": "Treat matching aliases as one instance; scheduler lock not implemented"
+  },
+  "session": {
+    "created": true,
+    "seconds": 2.22,
+    "package": "com.facebook.aura",
+    "no_reset": true,
+    "auto_launch": false,
+    "skip_device_initialization": true,
+    "skip_logcat_capture": true,
+    "terminated_after_capture": true
+  },
+  "page": {
+    "root_tag": "hierarchy",
+    "total_nodes": 42,
+    "muse_nodes": 42,
+    "clickable_nodes": 6,
+    "editable_nodes": 0,
+    "resource_ids": {
+      "com.facebook.aura:id/action_bar_root": 1,
+      "android:id/content": 1,
+      "lobster-native-auth-meta-account-0": 1,
+      "lobster-native-auth-meta-account-1": 1,
+      "lobster-native-auth-meta-account-2": 1,
+      "hatch-settings-button": 1,
+      "hatch-more-options-button": 1
+    },
+    "classes": {
+      "android.widget.FrameLayout": 3,
+      "android.widget.LinearLayout": 2,
+      "androidx.compose.ui.platform.ComposeView": 1,
+      "android.view.View": 23,
+      "android.widget.ScrollView": 1,
+      "android.widget.TextView": 6,
+      "android.widget.Button": 6
+    },
+    "texts_not_published": true,
+    "screen_size": {
+      "width": 2160,
+      "height": 3840
+    }
+  },
+  "muse_process_unchanged": true,
+  "checked_hidden_api_settings_unchanged": true,
+  "doctor": {
+    "required_check": "emulator executable absent",
+    "disposition": "Not a full doctor pass. This session used external running MuMu, not official emulator. Actual UiAutomator2 session succeeded.",
+    "optional_missing": [
+      "bundletool",
+      "ffmpeg",
+      "gstreamer"
+    ]
+  },
+  "limitations": [
+    "Current page only; no editable field present",
+    "No business actions tested",
+    "No Android Shifter routing or disconnection test",
+    "No second-generation Android executor or persistent interaction slots implemented",
+    "No redroid/server deployment"
+  ],
+  "privacy": "Raw XML remains in access-restricted runtime directory; no texts, screenshots, OTP or tokens published",
+  "lock_hashes": {
+    "package-lock.json": "0caf36945aa3ae5c03b006e4e4d8f695a1c43336665791fb7049179db0eda944",
+    "requirements.lock.txt": "9cd8b15aea0eaf3bce8de1aedf1da8813a74e6549db94df9b151ea91ff614f6a"
+  }
+}

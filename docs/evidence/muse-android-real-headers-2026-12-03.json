@@ -1,0 +1,85 @@
+{
+  "scope": "muse_android_real_device_headers_captured",
+  "date_local": "2026-12-03",
+  "method": "LSPatch v0.6 embedded a self-built Xposed module into the official Muse APK; hooks resolved the six real provider classes and printed the values the app attaches to its requests",
+  "device": {
+    "instance": "Android 12 MuMu (ADB 127.0.0.1:16416)",
+    "android": "12 (API 32)",
+    "root": "adb root + system su (no Magisk, no KernelSU)",
+    "vpn": "io.shifter.app, exit Japan 182.168.99.179 (Sony Network Communications)"
+  },
+  "framework": {
+    "why_lspatch": "LSPosed 1.9.2 does not run on Android 15 (A15 instance: lspd started then died, manager showed 'not installed'). Android 12 instance has no Magisk/KernelSU and no boot partition, so Zygisk is unavailable. LSPatch needs neither Zygisk nor root.",
+    "build": "javac 17 (source/target 8, bootclasspath android.jar API 35) -> d8 --release --min-api 29 -> aapt2 link -> zipalign -> apksigner (JKS)",
+    "stub_fixes_needed": [
+      "IXposedHookLoadPackage.handleLoadPackage must take de.robv.android.xposed.callbacks.XC_LoadPackage$LoadPackageParam, not an inner class of IXposedHookLoadPackage",
+      "XposedHelpers.findAndHookMethod must return XC_MethodHook$Unhook, not void/Object",
+      "MethodHookParam exposes a public field args, there is no getArgs() method",
+      "stub classes must be stripped from classes/ before d8, otherwise the module ships its own de.robv.* copies"
+    ]
+  },
+  "header_values_observed": [
+    {
+      "provider": "AuraAndroidIdProvider",
+      "isEnabled": true,
+      "header_name": "X-ANDROID-ID",
+      "header_value": "d64f11798606588d",
+      "source_method": "getHeaderValue"
+    },
+    {
+      "provider": "AuraDeviceIdProvider",
+      "isEnabled": true,
+      "header_name": "X-FB-Device-ID",
+      "header_value": "00812bc7-7633-4d01-a970-2bf4fb45eaae",
+      "source_method": "getHeaderValue / getDeviceId"
+    },
+    {
+      "provider": "AuraFamilyDeviceIdProvider",
+      "isEnabled": true,
+      "header_name": "X-FB-Family-Device-Id",
+      "header_value": null,
+      "source_method": "getHeaderValue"
+    },
+    {
+      "provider": "AuraMachineIdProvider",
+      "isEnabled": true,
+      "header_name": "X-FB-Integrity-Machine-Id",
+      "header_value": null,
+      "source_method": "getHeaderValue"
+    },
+    {
+      "provider": "AuraUsdidHeaderProvider",
+      "isEnabled": true,
+      "header_name": "X-Meta-USDID",
+      "header_value": "",
+      "source_method": "getHeaderValue"
+    },
+    {
+      "provider": "AuraUsdidMissingHeaderProvider",
+      "isEnabled": true,
+      "header_name": "X-Meta-USDID-Missing",
+      "header_value": "1",
+      "source_method": "getHeaderValue"
+    }
+  ],
+  "decisive_finding": "The app deliberately sends X-Meta-USDID-Missing: 1 and an empty X-Meta-USDID, and still creates accounts successfully. Family and machine ids are null on this device and are not blocking.",
+  "conclusions": [
+    "设备头不是 403 的成因：App 自己就在缺少 USDID / FamilyDeviceId / MachineId 的情况下成功开户。",
+    "补设备头救不了 Python 协议；把六个头拼齐不会让 403 消失。",
+    "USDID 在 MuMu 上是结构性缺失（只有 com.facebook.aura，没有 katana/instagram，跨应用签名链断裂），但服务端接受 Missing 标记。",
+    "剩余候选成因只剩：出口 IP / 邮箱域 / 请求频率与时间窗 / Tigon 传输层特征（HTTP2 指纹、header 顺序、TLS 指纹）。"
+  ],
+  "verification": {
+    "module_injection": "I/LSPosed-Bridge: LSPTEST injected into com.facebook.aura",
+    "providers_resolved": 6,
+    "hooks_installed": "getHeaderName / getHeaderValue / isEnabled / getDeviceId / readAndroidId",
+    "wrapper": "muse-398-lspatched.apk, 62.6 MB, signed with local JKS",
+    "app_state_after_patch": "launches and reaches the contact entry screen normally"
+  },
+  "limitations": [
+    "Captured values come from one Android 12 instance; a second device would differ in android_id and device_id.",
+    "The module logs values at provider level. Actual wire headers were not captured, but Tigon uses these providers directly to build them.",
+    "Patched APK signature differs from the official one; account creation still worked, so Meta does not appear to enforce signature integrity on this path."
+  ],
+  "status": "captured_and_concluded"
+}

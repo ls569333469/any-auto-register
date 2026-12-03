@@ -1,0 +1,41 @@
+{
+  "scope": "read_only_email_page",
+  "clicks": 0,
+  "inputs": 0,
+  "manual_gate_rejected_inspection": true,
+  "page": "contact_entry",
+  "controls": {
+    "contact_input": {
+      "resource_id": "AuraTextInput",
+      "enabled": true
+    },
+    "continue_button": {
+      "resource_id": "primary_button",
+      "enabled": false
+    }
+  },
+  "alias_key_source": "same Android boot ID; local use only",
+  "status": "passed",
+  "lease_released": true,
+  "date_local": "2026-12-03",
+  "unit_checks": {
+    "result": "5 passed",
+    "report": "outputs/muse-android-control-tests.xml",
+    "coverage": [
+      "second process reservation rejected",
+      "manual and stale-page gate",
+      "inspection error requires review",
+      "process crash releases lock without inheriting permission",
+      "takeover waits for current bounded inspection"
+    ]
+  },
+  "limitations": [
+    "Local OS lock only; not a distributed scheduler lock",
+    "Same-boot ID excludes local aliases, not a permanent node registration",
+    "Control gate serializes participating inspection code only; cannot prevent manual MuMu clicks",
+    "No UI input or submit implementation",
+    "No frontend takeover API or persistent input request implementation",
+    "No Shifter coverage/disconnection test",
+    "No production integration or deployment"
+  ]
+}

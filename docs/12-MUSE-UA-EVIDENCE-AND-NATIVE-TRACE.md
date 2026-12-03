@@ -87,6 +87,8 @@
 
 用户补充的四项方案作为后续范围记录，未据此扩展本轮实施：
 
+上表与以下原清单为UA发布时快照。用户后续要求继续后的增量与最新完成范围见本文末节，不把历史“未执行”作为当前所有项目的状态。
+
 | 项目 | 状态 | 下一步与边界 |
 | --- | --- | --- |
 | 传输 | 部分通过 | 既有协商取证和本地TLS/代理/断线测试保留；原生Tigon接入受阻，不复制指纹或改名冒充 |
@@ -107,3 +109,63 @@
 9条密文请求头的UA均与原常量一致，来源explicit、适配器httpx_h2；四步和5次状态查询均覆盖。公开新增摘要9条、安全导出9条；重新读取数据库确认凭证密文和账号保存存在，本轮安装ID与当前持久安装ID相同。本轮不是独立服务器抓包，实际接收端UA的独立比对证据仍来自本地测试。
 
 证据：`outputs/muse-ua-live-task.json`、`outputs/muse-ua-live-result.json`、`outputs/muse-ua-live-evidence-validation.json`。没有重放凭据、自动重试、提交年龄核验或进一步开户。UA取证现场通过不等于年龄核验或403根因已修复。
+
+## 四项后续：首次代码增量与部署（2026-12-02）
+
+用户要求继续后，本轮对照方案10的APK材料，落实普通completion的文本逐项条款和设备头静态证据表。没有新发码、新注册或修改安装ID/代理会话策略。四项整体尚未全部完成，以下区分已交付与剩余工作。
+
+### 条款代码更新
+
+- 新增`platforms/muse/app_terms.py`。仅接收`proceed_to_completion`、有效completion_handle、明确itemized_consent_screen、有效tos版本、完整screen和条目模型的普通开户分支。逐条mandatory必须为布尔、title必须有内容；未解析的token链接暂不支持，保留待处理状态，不把缺字段或关联披露当作普通条款通过。
+- `app_contract.py`只对上述已验证的普通条款移除对应阻塞标记。NTP、账号选择、检查点、系统年龄、设备证明等同时存在时仍阻止；畸形requires_consent值不被清掉。通用supports和presentation列表仍保持原值，未将有限支持冒充完整认证交互。
+- `app_interaction.py`在现有task/attempt输入槽上验证当前确认nonce、版本、内容摘要、选择数量、严格布尔类型及必选项。重复提交、过期、错流程及旧nonce均拒绝；公开槽返回深拷贝，不能通过读取结果修改服务器待确认内容。普通条款的旧版本字符串提交保留兼容。
+- `app_registration_engine.py`在开户前将完整条款与用户确认回执写入现有加密AppJournal；确认保存失败则`terms_evidence_unavailable`，不提交开户；用户拒绝则`terms_declined`，不提交开户。保存后再次检查任务停止/代理期限。公开只增加terms_confirmation状态、呈现方式和数量，不复制确认nonce、摘要或条款全文。
+- `app_protocol.py`在complete前再次校验确认结果。选择向量只作本地校验和加密回执；网络仍使用APK已有的tos_content_version，不新增selected_consents等字段，也不修改原四步路径、UA和传输策略。
+- 前端新增`MuseTermsConsent.tsx`，以正文、必选/可选复选框和接受/拒绝操作展示条款，不预选。服务端文字作为React文本展示，不执行HTML。待处理输入放在任务窗口顶部；普通条款没有可读正文时，界面禁用接受并提示核对。结果面板与安全导出同步terms_confirmation，旧结果不补造确认状态。
+
+认证输入槽仍在内存里。加密回执留存与“进程重启后继续认证”是不同能力，本次没有实现后者；重启后不自动开户。
+
+### 四项最新验收范围
+
+| 项目 | 本轮已通过 | 未完成或受阻 |
+| --- | --- | --- |
+| 传输 | 复用标准HTTP/2、TLS/CONNECT及故障回归；本次回归继续通过 | 原生Tigon接入、原生最终头策略受阻；没有声称标准HTTP/2等于Tigon |
+| 能力声明 | 普通completion文本逐项条款展示、校验、拒绝停止、密文确认留存、摘要与导出 | token链接解析、完整账号选择/NTP/恢复/双因素、认证重启恢复未完成；Android年龄与证明受阻；能力开关未提前开启 |
+| 设备信号 | [14号逐头静态证据表](14-MUSE-DEVICE-HEADER-EVIDENCE.md)，补查Interceptor→NativeProvider→Helper、六个provider的DI集合绑定及缺值处理 | 真实App逐请求头值、native域名过滤与最终注入未完成验证；二代未接入Android头 |
+| 出口方式 | 同流程显式代理、期限和无直连回落保持，相关回归通过 | 跨任务沿用sid/安装到稳定会话映射未实施；原任务派生策略保持；首尾观测不代表全程 |
+
+### 测试与部署
+
+300项相关隔离测试通过，报告`outputs/muse-terms-final-regression.xml`。新增24项覆盖普通/逐项条款、真实HTTP输入入口、严格必选与布尔检查、旧nonce/摘要/版本、其他挑战不绕过、加密保存与导出、拒绝/存储失败不开户、停止/超时清理。既有重启和开户零重复提交保障继续回归通过。测试只使用假HTTP、临时数据库和本地TLS服务，没有访问目标平台注册。
+
+前端构建通过；候选页面从Muse任务窗口实际勾选必选项、保留可选未勾选、提交与拒绝，浏览器均拦截为模拟响应，并核对nonce/摘要/向量和文本转义。报告`outputs/muse-terms-candidate-ui.json`。生产只读检查详情及刷新均通过，新增“开户前条款确认”字段可见；报告`outputs/muse-terms-live-ui.json`。没有现场注册验证本轮新分支。
+
+已更新统一8000：状态接口返回`completion_terms_revision=completion-terms-20261202-1`，build仍为r5，UA及邮箱修订保留。发布时server PID23484、launcher14268；PID只表示本次记录，不作为后续进程定位依据。
+
+发布前确认无pending/running任务。源码改前备份索引`outputs/muse-terms-backup-path.txt`，发布备份索引`outputs/muse-terms-release-backup-path.txt`，包含改前源码、旧static、SQLite在线备份及原密钥。发布前后账号6/任务26/日志25/配置117/尝试12/安装1一致，逐表内容和密钥哈希保持，在线static与候选构建逐文件匹配。证据`outputs/muse-terms-deployment-check.json`。
+
+本轮修复的是已知契约下的条款处理与证据留存，不能据此宣称服务端年龄核验或registrationBlocked根因已解决。
+
+## 2026-12-03 用户连续两轮实测：核心问题仍存在
+
+用户在更新后亲自发起两轮测试，本次只读复核日志，没有额外发码或注册。[两轮安全对比记录](evidence/muse-consecutive-user-tests-2026-12-03.json)。
+
+| 项目 | 第一轮 task_1796227239686 | 第二轮 task_1796227386081 |
+| --- | --- | --- |
+| 开户完成响应 | 201，created_age_verification_required | 403，registrationBlocked |
+| 凭证/账号保存 | stored/saved | not_received/not_applicable |
+| 开户前条款 | standard，accepted | standard，accepted |
+| 提交资料 | 快照与实发一致，年龄25 | 快照与实发一致，年龄25 |
+| 安装上下文 | 与第二轮相同 | 与第一轮相同 |
+| 流程ID | 本轮独立生成 | 与第一轮不同 |
+| 观测出口 | 219.104.168.141 / JP | 193.116.13.101 / JP |
+| 首尾探测 | 本轮一致 | 本轮一致 |
+| 实际客户端配置 | Python / httpx_h2，native_tigon=false，android_device_signals=false | 相同 |
+
+结论：用户描述的本次“先创建账号、下一轮拒绝”已由两轮日志复现；第二轮在最终开户步骤被服务端拒绝，不是邮箱未收码或条款输入未确认。第一轮仍需年龄核验，未达到正常可用。两轮均为普通条款，未实际触发本次新增的itemized分支。该对比不能确定服务端拒绝的具体信号，也不能推广为所有环境严格只能创建一个账号。
+
+验收状态：本轮协议条款/取证增量通过，不代表已复现原生App环境；连续注册表现与完整可用账号目标未通过。不得仅因H2、四步路径及HTTP成功而标为原生对齐，也不把轮换安装ID/IP当作已经定位和修复。
+
+## 2026-12-03 原生接入研究
+
+用户要求研究Tigon与真实Android信号接入，结果见[15号接入研究](15-MUSE-NATIVE-RUNTIME-INTEGRATION-RESEARCH.md)。本轮核对APK arm64/JNI依赖、SDK公开资料、ANDROID_ID作用域及MuMu现有运行环境，未发现可验证的受支持Windows/Python原生接入资源。官方App已有Android运行环境，可用于人工正常流程对照，但不等于满足“脱离App”目标。没有新注册、导出运行身份或修改生产执行器；原生接入仍未完成。

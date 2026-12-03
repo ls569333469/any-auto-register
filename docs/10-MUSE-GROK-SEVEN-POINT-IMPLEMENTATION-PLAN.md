@@ -1,6 +1,6 @@
 # 10 Muse：Grok 七点差异整改与验收方案
 
-日期：2026-12-02，Asia/Shanghai。修订：v1.2（代码实施记录）。v1.1已按现有APK字节码导出复核；本轮可实施部分已更新并部署r5，完整原生运行时及高级认证交互尚未完成。执行状态以05和下表为准。
+日期：2026-12-02，Asia/Shanghai。修订：v1.3（增加注册APK独立提取包及核对附录）。v1.2的r5实施记录保留；本次增量仅为静态资料提取与整理，未更新业务代码或部署。完整原生运行时及高级认证交互尚未完成。执行状态以05和下表为准；UA后续实施与取证以12号为准。
 
 ## 目标与现状
 
@@ -220,3 +220,84 @@ silent_auth_capability也不是无条件存在：NativeLoginViewModel$requestOtp
 部署继续使用统一8000、account_manager.db及既有密钥；先备份源文件、静态资源、数据库和密钥，确认无运行中的注册任务再切版本。数据库新增字段先在隔离副本验证，默认兼容旧记录。回退不覆盖发布后新增数据，不清用户账号、邮箱配置和代理配置。
 
 本轮r5已更新代码并重启统一8000；未发起官网注册。完整Android能力、高级认证继续流程和新账号现场验证不属于已通过项，不将部分实施写成七点全部完成。
+
+## 附录A：注册APK内容独立提取包（v1.3）
+
+本次按“提取注册部分，归入方案10”的要求，从已有全量静态提取目录筛选并核验注册及其依赖内容。上文的r5发布与测试属于历史实施记录，本附录没有新增线上测试结果。
+
+### A.1 交付与完整性
+
+- [独立提取包 ZIP](../outputs/muse-registration-plan10-extract-20261202.zip)：3,196个类反汇编文件，压缩后4,807,857字节，便于交给其他工具独立审核。
+- [包内说明](../outputs/muse-registration-plan10-extract-20261202/README.md)：范围、限制与阅读顺序。
+- [请求响应原始字段](../outputs/muse-registration-plan10-extract-20261202/01-请求响应字段.md)：15个重点模型及接口路径；字段存在不代表必填，布尔默认值须看构造器及调用方。
+- [关键方法原始指令](../outputs/muse-registration-plan10-extract-20261202/02-关键方法原始指令.md)：11段完整方法指令，含条款校验、开户入口、基础请求头、安装ID与Tigon选择。
+- [逐类索引](../outputs/muse-registration-plan10-extract-20261202/INDEX.json)：class、DEX、方法签名、字段、文件位置、字节数及SHA256。
+- [导出脚本](../scripts/export_muse_registration_evidence.py)：本地读取、筛选、校验和压缩；不联网，目标已存在时停止以防覆盖。
+
+样本：`com.facebook.aura`，`18.0.0.8.161` / `1062301896`。
+
+原APK：`D:/systemCache/muse-apk-audit-16ec209406304a8899235543f6d080e0/base.apk`。
+
+APK SHA256：`076b644e92248b41c77b192422e5c73025642ff3acd2df1008c1f36348e78354`。
+
+ZIP SHA256：`c2440bb6616b5aabc40b41f6539e4204ecbeccd0022a5294225e9c43e3349c83`。
+
+原APK哈希与已有MANIFEST一致；选入的3,196个反汇编文件逐一与MANIFEST哈希比对通过；ZIP完整性检查通过。这里复用了已有DEX提取结果，未重新反编译全部APK。哈希核验确认本地样本一致，不证明第三方下载样本的发行签名真实性。
+
+原始DEX和更完整依赖仍在`outputs/muse-apk-registration-review-2026-12-02/original-dex`与该目录下的`bytecode`。本独立包不重复打入原APK/DEX，也不含原始HAR、业务数据库、邮箱验证码或用户登录凭证；未上传到外部服务。
+
+### A.2 阅读调用链
+
+以包内`bytecode/app/com/facebook/aura/`为相对根：
+
+| 层次 | 优先文件 | 核对内容 |
+| --- | --- | --- |
+| 用户动作与流程控制 | `auth/login/nativeflow/NativeLoginViewModel.txt`及同名协程类 | 首次/重发、验码结果分流、资料与条款确认、completion、年龄系统调用 |
+| 临时令牌与认证上下文 | 同目录`HatchTempTokenProvider.txt`、`HatchAuthApi.txt`；`auth/logging/authflow/` | 临时令牌使用、family ID就绪等待、waterfall生命周期 |
+| 四步接口构造 | 同目录`HatchAuthApi$start$2.txt`、`HatchAuthApi$sendOtp$2.txt`、`HatchAuthApi$confirmOtp$2.txt`、`HatchAuthApi$registerCompletion$2.txt` | 调用方参数、默认掩码、请求模型、序列化和path选择 |
+| 请求/响应模型 | 同目录`Auth*RequestJson.txt`、`AuthSendOtpResponseJson.txt`、`AuthCredentialsJson.txt`及`$$serializer` | 模型字段、默认值、必填掩码及序列化名称；不能只看字段表照抄 |
+| 基础网络契约 | `auth/login/hatchauth/HatchAuthClient.txt`、`network/api/StefiHatchPath*.txt` | host、POST、Accept/API版本、可选Authorization、JSON body |
+| 实际传输选择 | `network/tigon/transport/`、`network/transport/` | Hatch选择Tigon；Java/native边界 |
+| 设备值与provider | `auth/deviceid/`及其`tigon/`子目录、`AuraTigonServiceProvider*` | 安装值来源、provider注册、缺值行为；最终发送仍需独立证据 |
+| 开户后状态 | `activation/repo/`、`activation/model/`、`activation/ageverification/` | 年龄、条款与激活各自模型及调用；不是四步成功就全部完成 |
+
+为了保留上下文，包中也包含相邻登录、恢复与认证分支，不代表所有类都是新注册的必经步骤。DEX指令不是原始Kotlin/Java源码，也不能单靠它恢复native实现或服务端规则。
+
+### A.3 四步及分支契约
+
+默认host为`https://hatch-api.meta.ai`，有sandbox改写分支。基础Java头部方法显式加入`Accept: application/json`、`X-API-Version: 1.0.0`，令牌非空时加入`Authorization`；请求体类型为`application/json; charset=utf-8`。该方法没有设置UA，不等于最终网络请求必定没有UA。
+
+| 步骤 | POST路径 | 模型与关键要求 |
+| --- | --- | --- |
+| 开始认证 | `/hatch/auth/start` | `AuthStartRequestJson`：device_id、waterfall_id、可选id_for_aymh；令牌流程须继续看HatchTempTokenProvider |
+| 发码 | `/hatch/auth/send_otp` | `AuthSendOtpRequestJson`：contact_point、region、auth_state、registration_source、能力声明及上下文；首次与重发的silent_auth不同 |
+| 验码 | `/hatch/auth/confirm_otp` | `AuthConfirmOtpRequestJson`：auth_state、otp_code、能力和presentation列表及上下文；返回以`AuthCredentialsJson`判定后续分支 |
+| 普通开户完成 | `/hatch/auth/register_completion` | `AuthRegisterCompletionRequestJson`：completion_handle、contact_point、姓名、生日、条款版本、上下文，以及按分支存在的password、region、attestation、os_age_range；不能认定所有字段必发 |
+| 账号选择分支 | `/hatch/auth/select_account` | `AuthSelectAccountRequestJson`：selection_state、服务端account_ref、supports_reactivation、上下文；不能用本地序号代替account_ref |
+| 关联开户分支 | `/hatch/auth/register_completion_linked` | `AuthRegisterCompletionLinkedRequestJson`：使用link_handle和linking_disclosure_version等；不能套用普通completion_handle契约 |
+
+接口路径常量摘自既有静态审计的DEX字段值，完整列表在字段文件中。列出路径不表示它们已由二代实现、已经本轮实测，或均可用于新注册。
+
+### A.4 本次核对后应遵循的APK要求
+
+1. **默认值与调用方实参分开。** 发码三项supports在普通未拒绝NTP入口由`!declinedNtpUpsell`得到true；验码四项supports模型默认true。`encodeDefaults=true`会写出默认值；Python是否能声明它们，还取决于实际交互实现。
+2. **首次与重发分开。** 首次`supportsSilentAuth=!isResend`可构造`use_cases=[muse_dry_run]`，重发不直接照搬首次对象。
+3. **普通开户与关联条款分开。** `NativeLoginViewModel.onItemizedConsentConfirmClicked`按Completion/Linking目标分流；普通条款确认回到`completeRegistration`。`HatchItemizedConsent.allowsConfirm`要求选择列表长度与items相同、所有mandatory项为true；optional可为false。普通completion模型没有额外的勾选向量字段，不能凭空添加`selected_consents`。
+4. **账号选择保留服务端句柄。** `HatchAuthApi$selectAccount$2`使用selection_state/account_ref，调用方supports_reactivation=false。“创建新账号”按钮在ViewModel中回到`restartFromPhoneEntry()`，不是拼造一个`create_new`account_ref。
+5. **null、省略与业务空值分开。** 已审调用链的普通completion传入region=null，结合`explicitNulls=false`推导省略该字段；不能推广为发码也不传region，或所有入口都固定null。保留序列化器与调用方共同证据。
+6. **两类年龄流程分开。** `os_age_collection`为开户前系统年龄收集，可能提供`os_age_range`；开户后年龄REQUIRED由激活/年龄核验流程处理。真实生日、系统年龄与服务端核验状态不能互相代填，也不能把REQUIRED改报为注册失败或已可用。
+7. **设备ID生命周期分开。** `AuraDeviceId.get`读取永久偏好，缺失才生成UUID并保存，再返回大写值；waterfall按认证流程保留或创建。字段表中的device_id并不是每换邮箱就必换的要求。
+8. **传输与头部只报告证据。** `TigonTransportFactory.willUseTigon`固定true；不证明Python HTTP/2已复现Tigon。provider存在、provider注册、某域名某请求最终发送是不同证据。原生最终UA、设备头的逐请求注入及签名令牌要求尚未全部确认，后续沿12号追踪。
+
+以上是客户端静态控制流和模型要求，不能据此证明年龄REQUIRED或registrationBlocked的服务端根因。包中的static-evidence含早期审计语境，涉及“尚未证明注册成功”等动态描述须按其时间理解，不能覆盖后续已保存的现场结果。
+
+### A.5 本次验收清单
+
+| 项目 | 状态 | 证据 |
+| --- | --- | --- |
+| 原APK与已有提取MANIFEST哈希一致 | 通过 | SHA256见A.1 |
+| 注册与相关分支内容筛选、逐文件校验 | 通过 | 3,196类，INDEX.json逐项哈希 |
+| 字段及关键方法形成可阅读材料 | 通过 | 15个重点模型、11段关键完整方法 |
+| ZIP可完整读取 | 通过 | ZipFile.testzip通过；哈希见A.1 |
+| native实现及真实App最终请求头验证 | 受阻 | 本次DEX包不包含native实现或新解密抓包 |
+| 新发码/新注册、业务代码更新、部署 | 未执行 | 本次交付仅为资料提取 |
