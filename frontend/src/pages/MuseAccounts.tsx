@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Checkbox, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Statistic, Table, Tabs, Tag, Typography, message } from 'antd'
 import { PlusOutlined, ReloadOutlined, DownloadOutlined } from '@ant-design/icons'
@@ -12,7 +12,7 @@ interface AccountRow { id: number; email: string; created_at: string; extra_json
 interface TaskRow { id: string; platform: string; status: string; created_at: number; meta?: MuseTaskMetadata }
 interface Stats { total: number; recoverable?: number; muse_dimensions?: Record<string, Record<string, number>> }
 interface ProtocolStatus { app_protocol_enabled: boolean; result_schema_version?: number }
-  const initialProfile = { mailbox_mode: 'auto' as const, muse_accept_terms: false, muse_transport: 'native' as const }
+  const initialProfile = { mailbox_mode: 'auto' as const, muse_accept_terms: false, muse_transport: 'tigon' as const }
 const textCopy = (value?: string) => value ? <Typography.Text copyable style={{ fontFamily: 'monospace', fontSize: 11, overflowWrap: 'anywhere' }}>{value}</Typography.Text> : <Typography.Text type="secondary">未记录</Typography.Text>
 const resultOf = (row: AccountRow) => parseMuseExtra(row.extra_json).muse_result
 function statusTags(result?: MuseResult) {

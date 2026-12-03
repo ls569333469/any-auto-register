@@ -171,6 +171,8 @@ class MuseAppClient:
         # native 传输同时注入身份头；tigon 由模块自己注入。
         self.transport = create_transport(transport, proxies, session,
                                           endpoint=attestation_url, identity=identity)
+        # start 请求需要 id_for_aymh，取自同一套身份，保证与该请求头一致。
+        self.identity = dict(identity or {})
         self.session = self.transport.session
         self._proxies = dict(proxies)
         self.context = context
@@ -344,7 +346,14 @@ class MuseAppClient:
 
     def start(self):
         self._require("new")
-        data = self._post("start", self.context.fields())
+        payload = dict(self.context.fields())
+        # App 的 start 请求带 id_for_aymh（机器级持久标识，取自 X-FB-Integrity-Machine-Id）。
+        # 缺它会让服务端把本客户端当成全新合成设备。
+        if self.identity:
+            machine = self.identity.get("X-FB-Integrity-Machine-Id")
+            if machine:
+                payload["id_for_aymh"] = machine
+        data = self._post("start", payload)
         token = data.get("access_token")
         if not isinstance(token, str) or not token.strip():
             self.state = "failed"
@@ -354,14 +363,21 @@ class MuseAppClient:
 
     def send_otp(self, email: str, region: str):
         self._require("started")
-        if not isinstance(region, str) or not region.strip() or not isinstance(email, str) or not email.strip():
-            raise ValueError("发码需要邮箱和非空 region 字符串")
-        data = self._post("send_otp", {**self.context.fields(), "contact_point": email.strip(),
-                                      "region": region.strip(),
-                                      "supported_landing_presentations": list(self.capabilities.landing_presentations),
-                                      "supports_meta_two_factor": self.capabilities.meta_two_factor,
-                                      "supports_ntp_upsell_account_choice": self.capabilities.ntp_upsell_account_choice,
-                                      "supports_xapp_two_factor_ntp_upsell": self.capabilities.xapp_two_factor_ntp_upsell})
+        if not isinstance(email, str) or not email.strip():
+            raise ValueError("发码需要邮箱")
+        # 以下形状来自实测（模块钩住 App 自己的 AuthSendOtpRequestJson 构造函数）：
+        # region / auth_state / registration_source 全部为 null，
+        # 三个 supports_* 全为 true，supported_landing_presentations 为 ["neutral"]。
+        # 主动上送 region（如 "JP"）或 false 能力声明会让服务端把账号推进
+        # CCV/年龄核验路径；region 形参保留以兼容调用方，但不再进入请求体。
+        data = self._post("send_otp", {
+            **self.context.fields(),
+            "contact_point": email.strip(),
+            "supported_landing_presentations": ["neutral"],
+            "supports_meta_two_factor": True,
+            "supports_ntp_upsell_account_choice": True,
+            "supports_xapp_two_factor_ntp_upsell": True,
+        })
         if data.get("flow") != "register" or data.get("has_muse_account") is not False:
             self.state = "requires_interaction"
             raise MuseAppError("send_otp", "not_new_registration")

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import {
   Card,
@@ -147,7 +147,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
       muse_birthdate: values.muse_birthdate,
       muse_accept_terms: values.muse_accept_terms,
       muse_otp_mode: values.muse_otp_mode,
-      muse_transport: 'native',
+      muse_transport: 'tigon',
       // native 模式 attestation 在本地生成，不需要外部生成端地址；
       // 仅当显式切到 module 模式时才传 muse_attest_provider_url。
       muse_attest_mode: 'local',

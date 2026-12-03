@@ -1,4 +1,4 @@
-﻿"""Muse 传输层：原生 HTTPS（默认）与 Tigon（设备内转发，排障/回退用）。
+"""Muse 传输层：原生 HTTPS（默认）与 Tigon（设备内转发，排障/回退用）。
 
 历史说明
 --------
@@ -32,6 +32,12 @@ TIGON_DEFAULT_PORT = 18081
 TRANSPORTS = {"native", "tigon"}
 
 
+def _alnum(length: int) -> str:
+    """生成与 App 同形状的随机字母数字串。"""
+    alphabet = string.ascii_letters + string.digits
+    return "".join(secrets.choice(alphabet) for _ in range(length))
+
+
 def build_device_identity(device_id: str) -> dict:
     """按 device_id 生成一套自洽的设备身份头。
 
@@ -42,8 +48,8 @@ def build_device_identity(device_id: str) -> dict:
     if not isinstance(device_id, str) or not device_id.strip():
         raise ValueError("device_id 不能为空")
     android_id = f"{secrets.randbits(64):016x}"
-    machine_id = "".join(secrets.choice(string.ascii_letters + string.digits)
-                         for _ in range(24))
+    # App 的 machine id 形如 `iWYRa6HKG-Y0EaJgblPLx1Kf`（9+1+15），这里按同一形状生成。
+    machine_id = (_alnum(9) + "-" + _alnum(15))
     return {
         "User-Agent": APP_USER_AGENT,
         "X-ANDROID-ID": android_id,

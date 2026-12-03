@@ -1,4 +1,4 @@
-"""App 契约隔离回归：不访问官网、不发码、不使用运行数据库。"""
+﻿"""App 契约隔离回归：不访问官网、不发码、不使用运行数据库。"""
 from datetime import date
 import json
 from pathlib import Path
@@ -111,7 +111,7 @@ def test_four_step_contract_and_business_connection_evidence():
         assert call["timeout"] == (10, 30)
     assert "Authorization" not in session.calls[0][1]["headers"]
     assert all(c[1]["headers"]["Authorization"] == "Bearer secret-temp" for c in session.calls[1:])
-    assert session.calls[1][1]["json"]["supported_landing_presentations"] == []
+    assert session.calls[1][1]["json"]["supported_landing_presentations"] == ["neutral"]
     confirm = session.calls[2][1]["json"]
     assert confirm["auth_state"] == "secret-state" and confirm["otp_code"] == "123456"
     assert confirm["supports_account_selection"] is False
@@ -186,8 +186,8 @@ def test_diagnostic_captures_wire_shape_without_personal_or_secret_values():
         assert event["request_diagnostic"] == request_diagnostic(call["json"])
         assert set(event["request_diagnostic"]) == set(call["json"])
     send = client.events[1]["request_diagnostic"]
-    assert send["supports_meta_two_factor"] is False
-    assert send["supported_landing_presentations"] == {"count": 0, "item_types": []}
+    assert send["supports_meta_two_factor"] is True
+    assert send["supported_landing_presentations"] == {"count": 1, "item_types": ["str"]}
     assert client.events[3]["request_diagnostic"]["date_of_birth"]["canonical_iso_date"] is True
     diagnostic = json.dumps(client.events)
     for value in ["1990-01-01", "Test", "User", "OWN-INSTALL", "own-flow"]:
@@ -207,9 +207,9 @@ def test_request_fields_match_archived_apk_contract():
     for index, stage in [(2, "confirm_otp"), (3, "register_completion")]:
         assert set(session.calls[index][1]["json"]) == set(fixture[stage])
     send = session.calls[1][1]["json"]
-    assert send["supports_meta_two_factor"] is False
-    assert send["supports_ntp_upsell_account_choice"] is False
-    assert send["supports_xapp_two_factor_ntp_upsell"] is False
+    assert send["supports_meta_two_factor"] is True
+    assert send["supports_ntp_upsell_account_choice"] is True
+    assert send["supports_xapp_two_factor_ntp_upsell"] is True
 
 
 def test_native_requires_proxy_while_tigon_does_not():

@@ -143,12 +143,11 @@ def test_new_diagnostics_exported_without_challenge_tokens(isolated, monkeypatch
     output = json.loads(_render_muse_results([SimpleNamespace(platform='muse', email='system-age@example.test',
         extra_json=json.dumps({'muse_result': result}))]))[0]['muse_result']
     assert output['interaction_requirements'][0]['phase'] == 'before_completion'
-    # 默认传输已是 native（本机发请求 + 注入身份），attestation 由本地生成。
-    assert output['client_context']['runtime'] == 'python'
-    assert output['client_context']['native_tigon'] is False
-    assert output['client_context']['transport'] == 'native'
+    # 默认恢复为 tigon（与 App 同栈，服务端不触发 CCV/年龄核验）。
+    assert output['client_context']['runtime'] == 'python_in_app_forwarder'
+    assert output['client_context']['native_tigon'] is True
+    assert output['client_context']['transport'] == 'tigon'
     assert output['client_context']['attestation_mode'] == 'local'
-    assert output['client_context']['identity_injected'] is True
     assert 'private-handle' not in json.dumps(output)
 
 
@@ -514,12 +513,12 @@ def test_global_mailbox_contract_not_vendor_specific(isolated, monkeypatch):
     assert account.email == "global@example.test" and len(wire.posts) == 4
 
 
-def test_region_uses_current_exit_not_form_or_default_jp(isolated, monkeypatch):
+def test_send_otp_omits_region_like_the_app(isolated, monkeypatch):
     platform, wire = execute(monkeypatch)
     platform.config.extra["muse_region"] = "JP"
     platform._registration_exit = {"ip": "192.0.2.100", "country": "DE", "source": "test-probe"}
     account = platform.register(email="germany@example.test")
-    assert wire.posts[1][1]["json"]["region"] == "DE"
+    assert "region" not in wire.posts[1][1]["json"]
     assert "region" not in wire.posts[3][1]["json"]
     assert account.region == "DE"
     assert account.extra["muse_result"]["send_otp_region"] == "DE"

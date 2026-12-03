@@ -226,20 +226,15 @@ class MuseAppRegistrationEngine:
     def _attest_mode(self, transport) -> str:
         """决定 attestation 来源。
 
-        local  = 本机纯 Python 生成（默认，零安卓依赖，服务器部署主路径）
-        module = 交给设备内模块生成（需 attestation_url，tigon 排障时用）
+        local  = 本机纯 Python 生成（零安卓依赖，服务器部署主路径）
+        module = 交给设备内模块生成（tigon 排障时用）
+
+        默认 local：tigon 已经由设备内 App 发出请求，证明本身不需要再从设备取。
         """
         mode = str(self.extra.get("muse_attest_mode") or "").strip().lower()
         if mode in ("local", "module"):
-            chosen = mode
-        else:
-            chosen = "module" if transport == "tigon" else "local"
-        if chosen == "module" and not self.extra.get("muse_attest_provider_url"):
-            if transport == "tigon":
-                raise NonRetryableRegisterError("tigon 传输需要 muse_attest_provider_url")
-            # 非 tigon 却没给地址：退回本地生成，保持可用而不是直接失败。
-            return "local"
-        return chosen
+            return mode
+        return "local"
 
     def _tigon_identity(self):
         """Ask the in-app module for the identity the App itself uses.
@@ -279,7 +274,7 @@ class MuseAppRegistrationEngine:
         else:
             first, last, birthday = validate_profile(self.extra)
             self.public["profile_source"] = "task"
-        transport = validate_transport(self.extra.get("muse_transport", "native"), self.platform.config.proxy)
+        transport = validate_transport(self.extra.get("muse_transport", "tigon"), self.platform.config.proxy)
         if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)

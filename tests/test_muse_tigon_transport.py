@@ -50,7 +50,10 @@ def test_device_identity_is_self_consistent():
     assert identity["X-FB-Device-ID"] == "dev-1"
     assert len(identity["X-ANDROID-ID"]) == 16
     assert all(c in "0123456789abcdef" for c in identity["X-ANDROID-ID"])
-    assert len(identity["X-FB-Integrity-Machine-Id"]) == 24
+    # App 的 machine id 形状为 9+1+15，例如 iWYRa6HKG-Y0EaJgblPLx1Kf。
+    machine = identity["X-FB-Integrity-Machine-Id"]
+    assert len(machine) == 25 and machine[9] == "-"
+    assert machine[:9].isalnum() and machine[10:].isalnum()
     assert identity["X-Meta-USDID"] == "" and identity["X-Meta-USDID-Missing"] == "1"
     with pytest.raises(ValueError):
         build_device_identity("")

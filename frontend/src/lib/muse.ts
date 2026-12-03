@@ -1,4 +1,4 @@
-export interface MuseResult {
+﻿export interface MuseResult {
   schema_version: number
   executor?: string
   email: string
@@ -71,7 +71,7 @@ export function museRegisterRequest(values: MuseProfile) {
       muse_birthdate: typeof values.muse_birthdate === 'string' ? values.muse_birthdate : values.muse_birthdate.format('YYYY-MM-DD'),
       muse_accept_terms: values.muse_accept_terms === true,
       muse_otp_mode: values.mailbox_mode === 'manual' ? 'manual' : 'auto',
-      muse_transport: 'native',
+      muse_transport: 'tigon',
       muse_attest_mode: 'local',
       muse_attest_provider_url: undefined,
     },
