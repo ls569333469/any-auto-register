@@ -131,7 +131,12 @@ def _recover_account(attempt_id: str):
         session.commit()
         account = Account(platform="muse", email=row.email, password="", user_id=credentials["abra_user_id"],
             region=public.get("send_otp_region", ""),
-            status=AccountStatus.WAITLISTED if public.get("access", {}).get("waitlist") == "joined" else AccountStatus.REGISTERED,
+            # 补存时同样要区分年龄核验与候补；只看候补会把需核验账号错标为已注册。
+            status=(AccountStatus.AGE_VERIFICATION_REQUIRED
+                    if public.get("access", {}).get("age_verification") == "required"
+                    else AccountStatus.WAITLISTED
+                    if public.get("access", {}).get("waitlist") == "joined"
+                    else AccountStatus.REGISTERED),
             extra={"muse_result": public, "muse_attempt_id": row.id})
     from services.registration_persistence import save_registered_account
     from core.registry import load_all

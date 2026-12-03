@@ -9,6 +9,8 @@ import time
 
 class AccountStatus(str, Enum):
     WAITLISTED   = "waitlisted"
+    # 服务端已创建账号但要求年龄核验；与候补是两种不同的服务端判定，不能混用。
+    AGE_VERIFICATION_REQUIRED = "age_verification_required"
     REGISTERED   = "registered"
     TRIAL        = "trial"
     SUBSCRIBED   = "subscribed"
