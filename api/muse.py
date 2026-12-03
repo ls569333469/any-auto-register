@@ -43,6 +43,8 @@ def deployment_status():
             "capture_schema_version": 2,
             "mailbox_network_revision": "maliapi-20261202-1",
             "user_agent_evidence_revision": "ua-evidence-20261202-1",
+            "completion_terms_revision": "completion-terms-20261202-1",
+            "completion_itemized_terms": "text_only_no_runtime_resume",
             "post_registration_checks": ["activation", "age", "activation_device", "tos", "profile", "bounded_recheck", "same_proxy_final_probe"],
             "empty_object_interactions": True,
             "client_transports": ["requests", "httpx_h2"],

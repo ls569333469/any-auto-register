@@ -66,6 +66,24 @@ class MuseAttempt(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
+class MuseInputRequest(SQLModel, table=True):
+    """Android 模式的人工输入请求：元数据持久化，敏感值默认不落库。"""
+    __tablename__ = "muse_input_requests"
+
+    id: str = Field(primary_key=True)
+    task_id: str = Field(index=True)
+    attempt_id: str = Field(index=True)
+    node_key: str
+    page_token: str
+    kind: str
+    public_json: str = "{}"
+    value_cipher: str = ""
+    state: str = Field(default="pending", index=True)
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
 class TaskLog(SQLModel, table=True):
     __tablename__ = "task_logs"
 

@@ -29,11 +29,18 @@ export interface MuseResult {
   required_interactions?: string[]
   interaction_requirements?: { kind: string; phase: string; status: string; reason: string }[]
   profile_validation?: { source?: string; age_years?: number; submitted_matches_snapshot?: boolean | null }
+  terms_confirmation?: { status: 'accepted' | 'declined'; presentation: string; item_count: number; accepted_count: number }
   client_context?: { runtime?: string; transport?: string; user_agent?: string; installation_scope?: string; native_tigon?: boolean; android_device_signals?: boolean; supported_interactions?: string[]; proxy_policy?: string }
   created_at?: string
   updated_at?: string
 }
-export interface MusePending { attempt_id: string; kind: 'otp' | 'terms'; email?: string; version?: string; terms?: unknown }
+export interface MuseTerms {
+  content_version?: string; presentation?: string; confirmation_digest?: string
+  consent_screen?: { title: string; subtitle: string; footer: string; confirm_label: string; decline_label: string }
+  consent_items?: { title: string; mandatory: boolean; subtitle_runs: { text: string }[] }[]
+  clause?: unknown; groups?: unknown
+}
+export interface MusePending { attempt_id: string; kind: 'otp' | 'terms'; email?: string; version?: string; terms?: MuseTerms; confirmation_id?: string }
 export interface MuseTaskMetadata { muse_attempts?: MuseResult[]; muse_pending?: MusePending[] }
 export interface MuseProfile {
   muse_first_name: string

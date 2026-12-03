@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, Descriptions, Input, Space, Typography, message } from 'antd'
 import { apiFetch } from '@/lib/utils'
 import { museErrorMessage, museLabel, type MuseResult, type MusePending, type MuseTaskMetadata } from '@/lib/muse'
+import { MuseTermsConsent } from './MuseTermsConsent'
 export { parseMuseExtra } from '@/lib/muse'
 
 const labels: Record<string, string> = {
@@ -36,6 +37,7 @@ export function MuseResultPanel({ result }: { result?: MuseResult }) {
     }[kind] || kind)).join('、')],
     ['执行状态', museLabel(result.execution)], ['本地保存', museLabel(result.persistence)],
     ['本地账号ID', result.account_id], ['证据保全', museLabel(result.evidence_storage)],
+    ['开户前条款确认', result.terms_confirmation ? `${result.terms_confirmation.status === 'accepted' ? '已确认' : '已拒绝'}${result.terms_confirmation.item_count ? `；逐项选择 ${result.terms_confirmation.accepted_count}/${result.terms_confirmation.item_count}` : ''}` : undefined],
     ['错误阶段', result.error?.stage], ['服务端错误类型', result.error?.server_type], ['错误说明', museErrorMessage(result)],
     ['提交时年龄', result.profile_validation?.age_years === undefined ? undefined : `${result.profile_validation.age_years} 岁`],
     ['实际发送资料核对', result.profile_validation?.submitted_matches_snapshot === true ? '与本轮资料快照一致' : result.profile_validation?.submitted_matches_snapshot === false ? '不一致' : '未确认'],
@@ -85,6 +87,7 @@ export function MuseTaskResult({ taskId, metadata, onMetadataChanged }: { taskId
   const data = { attempts: metadata?.muse_attempts || [], pending: metadata?.muse_pending || [] }
   const [code, setCode] = useState('')
   const [sending, setSending] = useState(false)
+  const slotKey = (slot: MusePending) => `${slot.attempt_id}:${slot.kind}:${slot.confirmation_id || slot.version || ''}`
   useEffect(() => {
     setCode(''); setSubmitted([])
   }, [taskId])
@@ -94,13 +97,18 @@ export function MuseTaskResult({ taskId, metadata, onMetadataChanged }: { taskId
       await apiFetch(`/muse/tasks/${taskId}/input`, { method: 'POST',
         body: JSON.stringify({ attempt_id: slot.attempt_id, kind: slot.kind, value }) })
       setCode('')
-      setSubmitted(previous => [...previous, `${slot.attempt_id}:${slot.kind}`])
+      setSubmitted(previous => [...previous, slotKey(slot)])
       message.success('已提交当前流程')
     } catch (error) { message.error(error instanceof Error ? error.message : '提交失败') }
     finally { setSending(false) }
   }
   if (!data.attempts?.length && !data.pending?.length) return null
   return <Space direction="vertical" style={{ width: '100%', marginBottom: 12 }}>
+    {(data.pending || []).filter(slot => !submitted.includes(slotKey(slot))).map(slot => <Alert key={slotKey(slot)} type="info" message={slot.kind === 'otp' ? `请输入 ${slot.email} 本轮验证码` : `请审阅并确认条款版本 ${slot.version}`} description={
+      slot.kind === 'otp' ? <Space><Input.OTP length={6} value={code} onChange={setCode} />
+        <Button loading={sending} disabled={!/^\d{6}$/.test(code)} onClick={() => submit(slot, code)}>提交验证码</Button></Space> :
+        <MuseTermsConsent key={slotKey(slot)} slot={slot} sending={sending} onSubmit={submit} />
+    } />)}
     {(data.attempts || []).map(result => <div key={result.attempt_id}>
       <MuseResultPanel result={result} />
       {result.recoverable && !['queued', 'running', 'waiting_input'].includes(result.execution || '') && <Button onClick={async () => {
@@ -113,11 +121,5 @@ export function MuseTaskResult({ taskId, metadata, onMetadataChanged }: { taskId
         catch (error) { message.error(error instanceof Error ? error.message : '恢复失败') }
       }}>恢复／重新保存原账号</Button>}
     </div>)}
-    {(data.pending || []).filter(slot => !submitted.includes(`${slot.attempt_id}:${slot.kind}`)).map(slot => <Alert key={`${slot.attempt_id}:${slot.kind}`} type="info" message={slot.kind === 'otp' ? `请输入 ${slot.email} 本轮验证码` : `请审阅并确认条款版本 ${slot.version}`} description={
-      slot.kind === 'otp' ? <Space><Input.OTP length={6} value={code} onChange={setCode} />
-        <Button loading={sending} disabled={!/^\d{6}$/.test(code)} onClick={() => submit(slot, code)}>提交验证码</Button></Space> :
-        <><pre style={{ whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}>{JSON.stringify(slot.terms, null, 2)}</pre>
-          <Button loading={sending} onClick={() => submit(slot, slot.version || '')}>接受上述版本并继续提交</Button></>
-    } />)}
   </Space>
 }

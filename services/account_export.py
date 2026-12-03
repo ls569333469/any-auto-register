@@ -167,7 +167,7 @@ def _render_muse_results(accounts: Sequence[Any]) -> str:
                "send_otp_region", "registration_exit", "exit_observations", "exit_consistency", "executor", "execution", "persistence",
                "account_id", "evidence_storage", "retryable", "recoverable", "error",
                "created_at", "updated_at", "required_interactions", "interaction_requirements",
-               "profile_validation", "client_context", "user_agent_observations")
+               "profile_validation", "client_context", "user_agent_observations", "terms_confirmation")
     rows = []
     for account in accounts:
         if getattr(account, "platform", "") != "muse":
