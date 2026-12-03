@@ -1,6 +1,16 @@
 """account_manager - 多平台账号管理后台"""
 import os
 import sys
+
+# 中文 Windows 的控制台默认是 GBK，外文地名（如 Ōgi）会让任何 print 抛
+# UnicodeEncodeError 并中断任务。统一改成 UTF-8，并对无法编码的字符降级替换，
+# 保证任何日志内容都不会再把业务线程打断。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi import HTTPException

@@ -660,13 +660,29 @@ def has_active_register_task(
     return _task_store.has_active(platform=platform, source=source)
 
 
+_LOG_PRINT_LOCK = threading.Lock()
+
+
 def _log(task_id: str, msg: str):
     """向任务追加一条日志"""
     ts = time.strftime("%H:%M:%S")
     entry = f"[{ts}] {msg}"
     _task_store.append_log(task_id, entry)
     _persist_task_snapshot(task_id)
-    print(entry)
+    # 控制台在中文 Windows 上是 GBK，遇到外文地名（如 Ōgi）会让 print 抛
+    # UnicodeEncodeError 并把整条任务流程打断；这里只影响控制台输出，不能中断业务。
+    # 加锁是为了多线程并发时每一行日志保持完整、不互相穿插。
+    with _LOG_PRINT_LOCK:
+        try:
+            print(entry)
+        except UnicodeEncodeError:
+            try:
+                print(entry.encode("utf-8", "replace").decode("utf-8", "replace"))
+            except Exception:
+                pass
+        except Exception:
+            # 输出流被关闭或重定向失败时同样不能中断任务。
+            pass
 
 
 def _save_task_log(
