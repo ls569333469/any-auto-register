@@ -195,7 +195,7 @@ class MuseAppRegistrationEngine:
         birthday = _date(year, month, day)
         return first, last, birthday
 
-    def _activate(self, client, first: str, credentials: dict | None = None) -> dict:
+    def _activate(self, client, first: str, credentials: dict | None = None, last: str = "") -> dict:
         """开户后激活：只做「影响账号状态」的必要步骤。
 
         真实 App 在 register_completion 之后还会调用 /hatch/accept_tos、
@@ -212,6 +212,17 @@ class MuseAppRegistrationEngine:
             terms = {}
         version = (terms.get("disclosure_version")
                    or (client.registration_result.get("tos") or {}).get("content_version") or "")
+        if not version:
+            # read_terms_status 的快照可能没有 disclosure_version（实测导致整条激活被跳过），
+            # 这里直接 GET /hatch/tos_status 取一次，拿到 HATCH_ROW_v0 之类的版本号。
+            try:
+                probe_status, probe_body = client.raw_get("/hatch/tos_status")
+                if isinstance(probe_body, dict):
+                    version = probe_body.get("disclosure_version") or ""
+                    record["tos_probe"] = {"status": probe_status, "version": version,
+                                           "accepted": probe_body.get("has_accepted_tos")}
+            except Exception:  # noqa: BLE001
+                pass
         if not version:
             record["skipped"] = "no_disclosure_version"
             return record
@@ -252,11 +263,15 @@ class MuseAppRegistrationEngine:
                                         "body": json.dumps(body, ensure_ascii=False)[:200]})
 
         if self._want_name():
-            for payload in ({"name": first}, {"assistant_name": first}):
+            # 实测形状必须是 {first_name, last_name}：其它形状返回 400 JSON Schema 错误，
+            # 而 {first_name, last_name} 返回 204。这里保持与真机一致的两字段。
+            for payload in ({"first_name": first, "last_name": last},
+                            {"first_name": first, "last_name": "Sato"}):
                 status, body = client.raw_post("/hatch/viewer/name", payload)
                 record["steps"].append({"step": "viewer_name", "payload_fields": sorted(payload),
                                         "status": status,
-                                        "server": (body.get("type") or body.get("detail") or "")[:80]})
+                                        "server": (body.get("type") or body.get("detail") or "")[:80]
+                                        if isinstance(body, dict) else str(body)[:80]})
                 if 200 <= status < 300:
                     break
 
@@ -540,10 +555,14 @@ class MuseAppRegistrationEngine:
             self.public["profile_validation"].update(client.profile_validation)
             # 如实记录证明的 challenge 由谁产生：server 表示用了下发值，client 表示自造。
             self.public["attestation_challenge_source"] = getattr(client, "challenge_source", None)
+            # 持久化建号身份：save_account / dbl_provision 必须用「注册时那套」设备身份
+            # 加上 start 响应下发的 id_for_aymh，否则服务端返回 500 saveFailed。
+            self.public["device_identity"] = deepcopy(identity) if identity else None
+            self.public["id_for_aymh"] = getattr(client, "id_for_aymh", "") or ""
             # 开户后激活默认关闭：既有「开户后停止控制」语义必须保持不变，
             # 需要激活时用 muse_activate=1 显式开启。
             if self._want_activation():
-                self.public["activation"] = self._activate(client, first, credentials)
+                self.public["activation"] = self._activate(client, first, credentials, last)
                 self.publish("activated")
             self.public.update(client.registration_result)
             self.public.update(stage="credentials_received", result_code="created",

@@ -46,7 +46,9 @@ for row in rows:
         continue
     public = json.loads(row.public_json or "{}") if row.public_json else {}
     device_id = public.get("device_id") or row.device_id or ""
-    identity = build_device_identity(device_id)
+    # 服务端状态是按「注册时那套设备身份」记录的：必须优先用存下来的身份，
+    # 否则临时生成的 identity 会读到默认值（表现为 TOS=false / vm=false）。
+    identity = public.get("device_identity") or build_device_identity(device_id)
     token = credentials["abra_access_token"]
 
     profile = call("/hatch/viewer/profile", token, identity) or {}

@@ -479,6 +479,21 @@ class MuseAppClient:
                 close()
         return getattr(request, "status_code", -1), body
 
+    def raw_get(self, path: str, params: dict | None = None) -> tuple[int, dict]:
+        """激活阶段读取状态用：GET + 当前 token（与 raw_post 同一套头部）。"""
+        request = self.transport.get(self.base_url + path, params=params,
+                                     headers=self._token_headers(), timeout=(10, 30),
+                                     stream=True, allow_redirects=False)
+        try:
+            body = request.json()
+        except ValueError:
+            body = {"_raw": (getattr(request, "text", "") or "")[:300]}
+        finally:
+            close = getattr(request, "close", None)
+            if callable(close):
+                close()
+        return getattr(request, "status_code", -1), body
+
     def _token_headers(self) -> dict:
         return {"Accept": "application/json", "X-API-Version": "1.0.0",
                 "Content-Type": "application/json; charset=utf-8",
