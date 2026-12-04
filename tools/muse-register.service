@@ -1,0 +1,17 @@
+[Unit]
+Description=Muse Auto Register Backend
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/muse
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/muse/.venv/bin/python main.py
+Restart=always
+RestartSec=5
+StandardOutput=append:/opt/muse/logs/backend.log
+StandardError=append:/opt/muse/logs/backend.err.log
+
+[Install]
+WantedBy=multi-user.target

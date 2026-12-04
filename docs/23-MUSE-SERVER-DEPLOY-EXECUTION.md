@@ -125,3 +125,46 @@ rm -rf /opt/muse
 | 私有仓库无法直 clone | 用 `git archive` 导出等价树；后续如需服务器自动更新，加 deploy key |
 | 邮箱供应商额度 | 验证只消耗 1 个邮箱 |
 | 出口依赖 redsocks | 已实测；如失效，App 出网回落美国，K4 会失败并暴露出来 |
+
+---
+
+## 6. 执行结果（2026-12-04 13:05 CST）
+
+### 6.1 判据完成情况
+
+| 判据 | 结果 | 证据 |
+| --- | --- | --- |
+| K1 `/api/platforms` 200 | ✅ | `api=200` |
+| K2 `transport=tigon` / `attestation_mode=local` | ✅ | 任务记录 `transport=tigon, attest_mode=local` |
+| K3 `registration=created` / `http_status=201` | ✅ | `result_code=created`、`http_status=201` |
+| K4 `age_verification=not_required` | ❌ | 实际 `conflict`；且 `geo_access=restricted` |
+| K5 tigon 预检通过 | ✅ | 模块 `/health={"ok":true}`，注册走到 `created` |
+
+**任务**：`task_1796360516603`，邮箱 `7v9f4y8j9@yyds.mcmdo.com`，
+device_id `D0D25959-84CE-4331-831D-5A8762534A31`，
+出口 `126.48.31.3`（JP）。
+
+### 6.2 部署结果
+
+| 项 | 状态 |
+| --- | --- |
+| 源码 `/opt/muse` | ✅ 11 MB（`git archive main` + `static/` 构建产物） |
+| 配置迁移 | ✅ `configs` 表 117 条，`mail_provider=maliapi`，`muse_app_protocol_enabled=1` |
+| Python venv + 依赖 | ✅ 跳过 playwright/patchright/camoufox/pyinstaller |
+| systemd `muse-register` | ✅ active，开机自启，日志 `/opt/muse/logs/` |
+| 安卓侧 | ✅ 复用既有 redroid + redsocks + nft 重定向 |
+
+### 6.3 K4 偏差点与初步判断
+
+**现象**：账号能注册成功（201），但访问画像为
+`geo_access=restricted`、`age_verification=conflict`、`activation=incomplete`、
+`hatch_access=not_granted`。而本机 MuMu 同一套代码得到的是 `not_required`。
+
+**已排除**：出口地区不是原因（注册出口 `126.48.31.3`、`/forward` 出口 `133.149.80.28`，均为 JP）。
+
+**待验证的差异项**（不在本方案范围内，需另开一步）：
+1. **设备时区/语言**：服务器 redroid 为 UTC + 默认 locale，MuMu 为 Asia/Shanghai；
+   服务端可能用「IP 国家 vs 设备时区」比对判定地区一致性。
+2. **设备指纹**：`ro.product.model` 等为 redroid 默认值。
+3. 观测体未留存（`body=None`），无法直接读到服务端给的地区字段。
+
