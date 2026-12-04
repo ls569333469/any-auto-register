@@ -11,11 +11,11 @@ export function MuseBirthdatePreview() {
 }
 
 export function MuseTransportField() {
-  // 默认 tigon：请求由设备内 App 用其原生栈发出，与真实 App 同栈。
-  // 实测只有这条路径不会触发服务端的 CCV/年龄核验；native（纯 Python）会触发。
+  // tigon 是硬性要求：唯一不触发服务端 CCV/年龄核验的发送路径。
+  // 模块掉线时后端会自动拉起 MuMu / App / adb forward，无需人工干预。
   return <Alert showIcon type="warning" style={{ marginBottom: 16 }}
-    message="连接模式：Tigon 设备原生（默认，与 App 同栈）"
-    description="请求由设备内 App 发出，服务端不会判定为异常客户端。需保证 adb forward tcp:18081 已建立、App 已冷启动、/health 返回 ok。该模式出口由设备网络决定，不使用本任务代理。纯 Python 的 native 模式仅作服务器部署备选，会触发 CCV/年龄核验。" />
+    message="连接模式：Tigon 设备原生（固定）"
+    description="请求由设备内 App 发出，服务端不会判定为异常客户端。模块掉线时后端会自动拉起 MuMu、冷启 App 并建立 adb forward；若自动拉起失败，日志会给出具体一步。" />
 }
 
 export function MuseProtocolFields() {

@@ -390,12 +390,22 @@ class MuseAppRegistrationEngine:
         # 否则模块离线会白白消耗一个邮箱，报错还落在开户阶段难以定位。
         tigon_identity = None
         if transport == "tigon":
+            # tigon 是硬性要求：模块掉线时自动拉起 MuMu / App / forward，
+            # 而不是直接失败——否则每次掉线都要人工恢复。
+            from .tigon_bootstrap import ensure_ready
+
+            try:
+                bootstrap = ensure_ready(log=self.log)
+                self.public["tigon_bootstrap"] = bootstrap.get("actions")
+            except Exception as exc:  # noqa: BLE001
+                raise NonRetryableRegisterError(
+                    f"Muse Tigon 模块不可用：{exc}") from None
             try:
                 tigon_identity = self._tigon_identity()
             except NonRetryableRegisterError:
                 raise NonRetryableRegisterError(
-                    "Muse Tigon 模块未就绪：请确认 MuMu 已启动、App 已冷启，"
-                    "且 adb forward tcp:18081 tcp:18081 已建立") from None
+                    "Muse Tigon 模块未就绪：MuMu 已拉起但模块仍无响应，"
+                    "请检查 LSPatch 模块是否生效（logcat 关键字 LSPTEST）") from None
         self.checkpoint()
         manual = self.extra.get("muse_otp_mode", "auto") == "manual"
         if manual:
