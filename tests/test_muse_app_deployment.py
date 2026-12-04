@@ -83,8 +83,9 @@ def execute(monkeypatch, final=None, status_failure=False):
     wire = Wire(final if final is not None else Response(CREDS, 201), status_failure)
     monkeypatch.setattr(implementation, "MuseAppClient", lambda **kwargs: MuseAppClient(session=wire, **kwargs))
     # tigon 传输下 device_id 从设备模块读取；单测必须留在此环境，固定成 journal 值。
+    # 预检发生在 journal 创建之前，因此桩不能引用 self.journal。
     monkeypatch.setattr(implementation.MuseAppRegistrationEngine, "_tigon_identity",
-                        lambda self: (self.journal.device_id, None), raising=False)
+                        lambda self: ("TEST-DEVICE-ID", None), raising=False)
     platform = MusePlatform(config=RegisterConfig(executor_type="protocol", proxy="http://proxy.test:8080", extra=PROFILE.copy()))
     platform._task_id = "task-" + str(uuid4())
     platform._registration_exit = {"ip": "192.0.2.100", "country": "JP", "source": "test-probe"}

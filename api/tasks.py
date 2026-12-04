@@ -594,10 +594,16 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
                 validate_transport(prepared.extra.get("muse_transport", "tigon"))
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from None
-        try:
-            validate_profile(prepared.extra)
-        except NonRetryableRegisterError as exc:
-            raise HTTPException(400, str(exc)) from None
+        # 自动注册模式下，姓名与生日由引擎按账号随机生成，
+        # 因此这里不能强制要求填写；只有显式关闭自动资料时才校验。
+        auto_profile = prepared.extra.get("muse_auto_profile", True)
+        if isinstance(auto_profile, str):
+            auto_profile = auto_profile.strip().lower() in ("1", "true", "yes", "on")
+        if not auto_profile:
+            try:
+                validate_profile(prepared.extra)
+            except NonRetryableRegisterError as exc:
+                raise HTTPException(400, str(exc)) from None
 
     mail_provider = prepared.extra.get("mail_provider") or config_store.get(
         "mail_provider", ""

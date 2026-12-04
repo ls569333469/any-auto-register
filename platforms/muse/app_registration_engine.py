@@ -372,19 +372,30 @@ class MuseAppRegistrationEngine:
             raise NonRetryableRegisterError("Muse App 协议开关未开启")
         if not self.task_id:
             raise NonRetryableRegisterError("App 协议需要二代任务上下文")
+        auto_profile_used = False
         if self._auto_profile():
             # 每个账号一套独立姓名与生日：同名同生日连跑是最明显的自动化特征。
             first, last, birthday = self._generate_profile()
-            self.public["profile_source"] = "auto"
+            auto_profile_used = True
         else:
             first, last, birthday = validate_profile(self.extra)
-            self.public["profile_source"] = "task"
+            auto_profile_used = False
         transport = validate_transport(self.extra.get("muse_transport", "tigon"), self.platform.config.proxy)
         if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)
         region = registration_region(exit_evidence)
         storage_preflight()
+        # tigon 依赖设备内模块。必须在领取邮箱之前就确认模块可达，
+        # 否则模块离线会白白消耗一个邮箱，报错还落在开户阶段难以定位。
+        tigon_identity = None
+        if transport == "tigon":
+            try:
+                tigon_identity = self._tigon_identity()
+            except NonRetryableRegisterError:
+                raise NonRetryableRegisterError(
+                    "Muse Tigon 模块未就绪：请确认 MuMu 已启动、App 已冷启，"
+                    "且 adb forward tcp:18081 tcp:18081 已建立") from None
         self.checkpoint()
         manual = self.extra.get("muse_otp_mode", "auto") == "manual"
         if manual:
@@ -415,7 +426,9 @@ class MuseAppRegistrationEngine:
                        "execution": "running", "persistence": "not_applicable",
                        "result_code": "pending", "access_observations": []}
         today = datetime.now().date()
-        self.public["profile_validation"] = {"source": "task_snapshot", "birthdate_format": "iso_date",
+        self.public["profile_source"] = "auto" if auto_profile_used else "task"
+        self.public["profile_validation"] = {"source": "auto_profile" if auto_profile_used else "task_snapshot",
+                                            "birthdate_format": "iso_date",
             "age_years": today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day)),
             "submitted_matches_snapshot": None}
         # tigon 传输由设备内的 App 发请求，device_id 必须用 App 自己的值；
@@ -424,7 +437,7 @@ class MuseAppRegistrationEngine:
         app_user_agent = None
         identity = None
         if transport == "tigon":
-            device_id, app_user_agent = self._tigon_identity()
+            device_id, app_user_agent = tigon_identity
             # 上报必须与真实请求一致：解析出 App 的 device_id 后立即回填。
             self.public["device_id"] = device_id
             # 同时取回 App 的设备头，让 start 的 id_for_aymh 与 App 完全相同。
