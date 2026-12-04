@@ -1,7 +1,7 @@
 import json
 import urllib.request
 
-TASK = "task_1796360516603"
+TASK = "task_1796362347991"
 with urllib.request.urlopen(f"http://127.0.0.1:8000/api/tasks/{TASK}", timeout=25) as resp:
     data = json.loads(resp.read().decode())
 
