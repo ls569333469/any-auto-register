@@ -273,3 +273,66 @@ POST /hatch/lease_vm      → 200 {"error_title":"你还没有访问权限",
 ```
 accept_tos → waitlist/join → 【invite_code/redeem】 → lease_vm（成功即 admitted + vm）
 ```
+
+---
+
+## 13. 步骤 0 实测结果（2026-12-05 21:55）
+
+### 13.1 请求形状：已验证正确
+
+```http
+POST /hatch/invite_code/redeem
+{"code": "0I2IH2"}
+→ 400 {"title":"Invite Code Redemption Failed",
+        "detail":"推荐码无效，请检查并重试。",
+        "type":"inviteCodeInvalid","status":400}
+```
+
+**关键判断**：服务端返回的是**「码无效」而不是「参数缺失/形状错误」**，
+说明客户端的两个布尔参数并非必填，`{"code": ...}` 就是完整形状 —— 步骤 0 通过。
+
+### 13.2 码有效性：`0I2IH2` 无效
+
+| 变体 | 结果 |
+| --- | --- |
+| `0I2IH2`（原样） | `inviteCodeInvalid` |
+| `0i2ih2`（小写） | `inviteCodeInvalid` |
+| `0I2IH2␠`（尾空格） | `inviteCodeInvalid` |
+| `␠OI2IH2`（前空格 + O/0 混淆） | `inviteCodeInvalid` |
+| `0l2lh2`（l/I 混淆） | `inviteCodeInvalid` |
+
+**结论：该码在服务端不存在/已失效/非本地区可用**；
+且因为这些尝试都返回 `inviteCodeInvalid`（不是 `inviteCodeUsedUp`），
+说明码并未被消耗，重试不会浪费。
+
+### 13.3 兑换前后账号状态（无变化）
+
+| 字段 | 兑换前 | 兑换后 |
+| --- | --- | --- |
+| `waitlist_status` | `waitlisted` | `waitlisted` |
+| `has_cleared_acquisition` | `False` | `False` |
+| `has_redeemed_invite_code` | `False` | `False` |
+| `has_provisioned_vm` | `False` | `False` |
+| `lease_vm` | 「你还没有访问权限」 | 「你还没有访问权限」 |
+
+---
+
+## 14. 单个账号的完整卡点定位（实测，2026-12-05 21:52）
+
+以 `f70pdaz1p8@ymee.eu.cc`（建号 13:13 UTC）为例，逐层结果：
+
+| 层 | 检查项 | 结果 | 判定 |
+| --- | --- | --- | --- |
+| **L1 注册** | `result_code` | **`created`** | ✅ 注册成功 |
+| | `account_id` / `abra_user_id` | `146` / `1554091167777661` | ✅ 账号已存在 |
+| | `abra_token` / `frl_token` | 有 / 有 | ✅ 凭据完整 |
+| **L2 条款** | `has_accepted_tos` | **`True`**（版本 `HATCH_ROW_v0`） | ✅ 已记账 |
+| **L2 穿戴** | `hatch_wearables_linked` | **`True`** | ✅ 已关联 |
+| **L3 年龄** | `age_verification.state` | **`NOT_REQUIRED`** | ✅ 不拦 |
+| **L4 放行** | `waitlist_status` | **`waitlisted`** | ⛔ **卡在这里** |
+| | `has_cleared_acquisition` | `False` | ⛔ 未放行 |
+| | `invite_code_entry_available` | `False` | ⛔ 服务端未开放入口 |
+| | `has_redeemed_invite_code` | `False` | ⛔ 未兑换 |
+| **L5 交付** | `lease_vm` | 「你还没有访问权限」 | ⛔ 因未放行而拒绝 |
+
+**结论：注册链路（L1–L3）全部成功，唯一卡点是 L4「服务端放行」；L5 的失败是 L4 的下游结果。**
