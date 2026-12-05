@@ -243,22 +243,48 @@ class MuseAppRegistrationEngine:
             record["skipped"] = "no_disclosure_version"
             return record
 
-        # AcceptTosRequestJson 是 (String, String)；参数名未公开，按候选逐个探测。
+        # AcceptTosRequestJson 只有两个必填字段：disclosure_version + disclosure_text。
+        # disclosure_text 必须原样回传 /hatch/tos_status 返回的正文（客户端不做任何加工）。
+        text = terms.get("disclosure_text") or ""
+        if not text:
+            try:
+                _, probe = client.raw_get("/hatch/tos_status")
+                if isinstance(probe, dict):
+                    text = probe.get("disclosure_text") or ""
+                    record.setdefault("tos_probe", {})["text_length"] = len(text)
+            except Exception:  # noqa: BLE001
+                pass
+
         accepted = False
-        for payload in (
-            {"disclosure_version": version, "disclosure_entity": ""},
+        candidates = []
+        if text:
+            candidates.append({"disclosure_version": version, "disclosure_text": text})
+        candidates.extend([
             {"disclosure_version": version},
-            {"version": version},
-        ):
+            {"disclosure_version": version, "disclosure_entity": ""},
+        ])
+        for payload in candidates:
             status, body = client.raw_post("/hatch/accept_tos", payload)
-            record["steps"].append({"step": "accept_tos", "payload_fields": sorted(payload),
-                                    "payload_values": {k: str(v)[:40] for k, v in payload.items()},
+            record["steps"].append({"step": "accept_tos",
+                                    "payload_fields": sorted(payload),
+                                    "payload_values": {k: (str(v)[:40] if k != "disclosure_text" else f"len={len(str(v))}")
+                                                       for k, v in payload.items()},
                                     "status": status,
                                     "body": json.dumps(body, ensure_ascii=False)[:300]})
             if 200 <= status < 300:
                 accepted = True
+                record["used_fields"] = sorted(payload)
                 break
         record["accepted"] = accepted
+
+        # 复核：真正决定 DISCLOSURE_ToS 的是 tos_status.has_accepted_tos，不是接口 200。
+        try:
+            _, reread = client.raw_get("/hatch/tos_status")
+            if isinstance(reread, dict):
+                record["after_accept"] = {"has_accepted_tos": reread.get("has_accepted_tos"),
+                                          "disclosure_version": reread.get("disclosure_version")}
+        except Exception:  # noqa: BLE001
+            pass
 
         # 接受条款后，App 还会加入候补队列（设备级），否则激活不会推进。
         if accepted:
@@ -311,8 +337,47 @@ class MuseAppRegistrationEngine:
                 "has_completed_activation": body.get("has_completed_activation")
                 if isinstance(body, dict) else None,
             }
+            # 全字段快照：判定真正依赖的 12 个字段分散在 26 个键里，必须整包留下
+            if isinstance(body, dict):
+                self.public["activation_snapshot"] = body
         except Exception:  # noqa: BLE001
             record["after_session"] = {}
+        # 条款二次补偿：实测 accept_tos 是否记账受年龄/CCV 状态前置控制。
+        # 建号瞬间若处于 AGE_VERIFICATION 分支，accept 会「200 success 但不落库」；
+        # 收尾阶段状态往往已推进，此时再试一次即可记账（实测 5/5 由 false → true）。
+        try:
+            _, tos_now = client.raw_get("/hatch/tos_status")
+            if isinstance(tos_now, dict) and tos_now.get("has_accepted_tos") is False:
+                text_now = tos_now.get("disclosure_text") or ""
+                version_now = tos_now.get("disclosure_version") or ""
+                if text_now and version_now:
+                    status, body = client.raw_post("/hatch/accept_tos",
+                                                   {"disclosure_version": version_now,
+                                                    "disclosure_text": text_now})
+                    _, tos_after = client.raw_get("/hatch/tos_status")
+                    record["tos_reconcile"] = {
+                        "status": status,
+                        "body": json.dumps(body, ensure_ascii=False)[:120],
+                        "accepted_after": (tos_after or {}).get("has_accepted_tos"),
+                    }
+                    if isinstance(tos_after, dict):
+                        record["after_accept"] = {
+                            "has_accepted_tos": tos_after.get("has_accepted_tos"),
+                            "disclosure_version": tos_after.get("disclosure_version"),
+                        }
+        except Exception:  # noqa: BLE001
+            record["tos_reconcile"] = {"error": "exception"}
+
+        # 穿戴关联：实测 POST /hatch/wearables/link（空 body）→ 201，
+        # 随后 activation_statuses.hatch_wearables_linked 由 false 变 true（5/5）。
+        # 不做这步，客户端状态机会停在 WEARABLES_LINKING。
+        try:
+            status, body = client.raw_post("/hatch/wearables/link", {})
+            record["wearables_linked"] = {"status": status,
+                                          "body": json.dumps(body, ensure_ascii=False)[:120]}
+        except Exception:  # noqa: BLE001
+            record["wearables_linked"] = {"error": "exception"}
+
         record["after"] = record.get("after_abra") or {}
         return record
 
