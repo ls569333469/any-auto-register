@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
 import {
   Card,
   Form,
@@ -285,7 +284,8 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
     }
   }, [form, platform])
 
-  if (platform === 'muse') return <Navigate to="/accounts/muse" replace />
+  // 注意：这里原本有「platform === 'muse' 就跳转到 /accounts/muse」的早退，
+  // 导致 Muse 注册页永远打不开、批量面板也永远看不到，已移除。
   return (
     <div style={{ maxWidth: 800 }}>
       <div style={{ marginBottom: 24 }}>

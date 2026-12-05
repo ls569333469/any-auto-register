@@ -21,7 +21,7 @@ export function MuseTransportField() {
 export function MuseProtocolFields() {
   return <>
     <Typography.Paragraph>App 协议每次仅处理一个账号，不自动重试。开户、年龄核验和候补分别显示；验证码校验后需确认当前条款。</Typography.Paragraph>
-    <Form.Item name="muse_otp_mode" label="接码方式" initialValue="auto">
+    <Form.Item name="muse_otp_mode" label="接码方式">
       <Select options={[{ value: 'auto', label: '使用全局邮箱服务自动收码' }, { value: 'manual', label: '人工输入验证码（填写指定邮箱）' }]} />
     </Form.Item>
     <MuseTransportField />
