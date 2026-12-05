@@ -34,6 +34,38 @@ def _lease_allowed(email: str) -> bool:
     return False
 
 
+def _lease_payload(device_id: str) -> dict:
+    """APK 的完整租约请求体（gateway/LeaseVmRequestJson.java）：
+    (hatchling_vm_type, notary_token=true, device_id, attestation_request_id, attestation)
+    """
+    return {"hatchling_vm_type": 0, "notary_token": True,
+            "device_id": str(device_id or "").upper()}
+
+
+def _lease_with_attestation(headers: dict, device_id: str, first_body: dict) -> tuple[int, dict]:
+    """服务端要求证明时：challenge → 本地签 proof → 带证明重发租约。"""
+    import uuid
+
+    from platforms.muse import attestation_local
+
+    lease_request_id = str(uuid.uuid4())
+    _, challenge_body = _call(headers, "POST", "/hatch/vm_lease_attestation/challenge",
+                              {"device_id": str(device_id or "").upper(),
+                               "hatchling_vm_type": 0, "lease_operation": "LEASE_VM",
+                               "lease_request_id": lease_request_id})
+    request = (challenge_body or {}).get("attestation_request") or {}
+    if not request.get("challenge"):
+        return -1, first_body
+    try:
+        attestation = attestation_local.build(request["challenge"], request["challenge"])
+    except Exception:  # noqa: BLE001
+        return -1, first_body
+    return _call(headers, "POST", "/hatch/lease_vm",
+                 {**_lease_payload(device_id),
+                  "attestation_request_id": request.get("request_id"),
+                  "attestation": attestation})
+
+
 
 def _call(headers: dict, method: str, path: str, payload: dict | None = None,
           query: str = "") -> tuple[int, dict]:
@@ -99,10 +131,20 @@ def advance(attempt_id: int) -> dict:
         steps.append(f"wearables:{code}")
 
     if act.get("has_provisioned_vm") is not True:
-        if _lease_allowed(email):
-            code, body = _call(headers, "POST", "/hatch/lease_vm", {"hatchling_vm_type": 0})
+        # 服务端准入未完成（has_cleared_acquisition=false）时，租约必定被拒且只返回
+        # error_title/error_summary（无 retry_after_ms），属资格问题而非限流：
+        # 此时只轮询、不发租约，避免无效请求。
+        if act.get("has_cleared_acquisition") is not True:
+            steps.append("lease_vm:skip(未放行，仅轮询)")
+        elif _lease_allowed(email):
+            code, body = _call(headers, "POST", "/hatch/lease_vm", _lease_payload(device_id))
             vms = body.get("vm_list") if isinstance(body, dict) else None
-            steps.append(f"lease_vm:{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
+            if isinstance(body, dict) and body.get("vm_lease_attestation_requested"):
+                code, body = _lease_with_attestation(headers, device_id, body)
+                vms = body.get("vm_list") if isinstance(body, dict) else None
+                steps.append(f"lease_vm(证明):{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
+            else:
+                steps.append(f"lease_vm:{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
         else:
             steps.append("lease_vm:skip(冷却中)")
 
