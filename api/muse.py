@@ -143,3 +143,105 @@ def _recover_account(attempt_id: str):
     load_all()
     saved = save_registered_account(account)
     return {"ok": True, "account_id": saved.id, "result": account.extra["muse_result"]}
+
+# ---------------------------------------------------------------------------
+# 批量自动注册（参数全可自定义）
+# ---------------------------------------------------------------------------
+from fastapi.responses import FileResponse  # noqa: E402
+from platforms.muse import batch as muse_batch  # noqa: E402
+
+
+class BatchCreate(BaseModel):
+    params: dict | None = None
+    autostart: bool = True
+    batch_id: int | None = None
+
+
+def _batch_summary(row: muse_batch.MuseBatch) -> dict:
+    params = json.loads(row.params_json or "{}")
+    return {
+        "id": row.id,
+        "state": row.state,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        "params": params,
+        "submitted": row.submitted,
+        "completed": row.completed,
+        "success": row.success,
+        "gated": row.gated,
+        "failed": row.failed,
+        "remaining": max(0, params.get("count", 0) - row.success),
+        "stop_requested": row.stop_requested,
+        "last_error": row.last_error,
+        "csv_path": row.csv_path,
+    }
+
+
+@router.get("/batches/schema")
+def batch_schema():
+    """返回参数清单与默认值，前端据此生成表单（新增参数无需改前端）。"""
+    return {"defaults": muse_batch.DEFAULT_PARAMS,
+            "schema": muse_batch.param_meta()}
+
+
+@router.post("/batches")
+def create_batch(payload: BatchCreate):
+    batch = muse_batch.create_batch(payload.params)
+    if payload.autostart:
+        try:
+            muse_batch.start_batch(batch.id)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=500,
+                                detail=f"批次启动失败: {type(exc).__name__}") from None
+    with Session(db.engine) as session:
+        row = session.get(muse_batch.MuseBatch, batch.id)
+    return _batch_summary(row)
+
+
+@router.get("/batches")
+def list_batches(limit: int = 20):
+    with Session(db.engine) as session:
+        rows = session.exec(select(muse_batch.MuseBatch)).all()
+    rows.sort(key=lambda r: r.created_at, reverse=True)
+    return {"total": len(rows),
+            "items": [_batch_summary(row) for row in rows[:max(1, limit)]]}
+
+
+@router.get("/batches/{batch_id}")
+def batch_detail(batch_id: int):
+    with Session(db.engine) as session:
+        row = session.get(muse_batch.MuseBatch, batch_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="批次不存在")
+    runner = muse_batch.get_runner(batch_id)
+    summary = _batch_summary(row)
+    if runner is not None:
+        summary["live"] = {
+            "state": runner.state,
+            "success": runner.success,
+            "failed": runner.failed,
+            "gated": runner.gated,
+            "last_error": runner.last_error,
+        }
+    return summary
+
+
+@router.post("/batches/{batch_id}/stop")
+def batch_stop(batch_id: int):
+    ok = muse_batch.stop_batch(batch_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="批次不存在")
+    return {"stopped": True, "batch_id": batch_id}
+
+
+@router.get("/batches/{batch_id}/csv")
+def batch_csv(batch_id: int):
+    with Session(db.engine) as session:
+        row = session.get(muse_batch.MuseBatch, batch_id)
+    if row is None or not row.csv_path:
+        raise HTTPException(status_code=404, detail="批次明细不存在")
+    path = Path(row.csv_path)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="明细文件尚未生成")
+    return FileResponse(path, media_type="text/csv",
+                        filename=f"muse-batch-{batch_id}.csv")

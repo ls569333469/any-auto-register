@@ -142,3 +142,56 @@
 | 2026-12-05 14:28 | `5c4zwwq35lxzr@100811.xyz` | **NOT_REQUIRED** | waitlisted | false |
 
 **说明：本地 MuMu 路径继续产出干净账号，可作为批量功能的验证基线。**
+
+---
+
+## 8. 已实现（2026-12-05 14:50）
+
+| 组件 | 文件 | 说明 |
+| --- | --- | --- |
+| 批量调度核心 | `platforms/muse/batch.py` | 参数校验/合并、串行闸门、并发 worker、命中即停、CSV、进度落库、重启续跑 |
+| 参数清单 | `batch.py::PARAM_SCHEMA` | 前端据此**动态渲染**，加参数不用改前端 |
+| API | `api/muse.py` | `GET /api/muse/batches/schema`、`POST /api/muse/batches`、`GET /api/muse/batches`、`GET /api/muse/batches/{id}`、`POST /api/muse/batches/{id}/stop`、`GET /api/muse/batches/{id}/csv` |
+| 前端面板 | `components/MuseBatchPanel.tsx` | 按分组渲染全部参数、进度条、批次表、停止、CSV 下载 |
+| CLI | `tools/muse_batch_cli.py` | 不带前端也能跑：`--count/--concurrency/--interval/...` |
+| 引擎参数化 | `app_registration_engine.py` | 新增 `muse_birth_year_min/max`，出生年份可配（默认 1988–1999，强制成年） |
+
+### 8.1 可自定义参数（全部）
+
+**批次层**：`count`、`concurrency`、`interval_seconds`、`timeout_seconds`、`retry_times`、
+`max_failures`、`start_delay_seconds`、`stop_on_age_gate`、`cooldown_after_gate_seconds`、`proxy`
+
+**引擎层**：`transport`、`attest_mode`、`attest_provider_url`、`otp_mode`、
+`auto_profile`、`birth_year_min`、`birth_year_max`、`auto_terms`、`activate`、`set_assistant_name`
+
+### 8.2 CSV 字段
+
+`seq, time, task_id, task_status, email, name, age_years, device_id,
+age_state, age_methods, tos_accepted, waitlist, hatch, vm, completed_assistant, note`
+
+**不落库生日**：遵循既有测试 `test_underage_error_and_profile_match_saved_without_exposing_birthday`，
+只记录 `age_years`。
+
+### 8.3 实跑验证（4 个批次）
+
+| 批次 | 参数 | 结果 |
+| --- | --- | --- |
+| #1 | count=1 interval=30 | finished 1/1 |
+| #2 | count=1 interval=30 | finished 1/1 |
+| #3 | count=1 interval=30 | finished 1/1 |
+| #4 | count=1 interval=30 | finished 1/1 |
+
+最新明细：
+
+```
+i4vh5aybsumf@ttsk.de5.net  Nora  age_years=29  NOT_REQUIRED
+waitlisted  hatch=True  vm=False  activation accepted=True steps=6
+```
+
+### 8.4 已知事项
+
+| 项 | 说明 |
+| --- | --- |
+| `tos_accepted=False` | 接口回读为 false，但任务记录 `activation accepted=True steps=6`（P26 记录的作用域差异） |
+| `vm=False` | 需要服务端放行（admitted）后才会开通，见 P28 |
+| 测试数 | `298 passed`（`-k muse`） |

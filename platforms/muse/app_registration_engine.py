@@ -24,6 +24,15 @@ from .app_transport import USER_AGENT, build_device_identity, validate_transport
 from .app_terms import validate_confirmation
 
 
+def _int_option(value, default: int) -> int:
+    """把配置里可能是字符串的整数选项安全转成 int（批量测试参数用）。"""
+    try:
+        parsed = int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+    return parsed
+
+
 def protocol_enabled():
     return config_store.get("muse_app_protocol_enabled", False) in (True, "true", "1")
 
@@ -189,7 +198,14 @@ class MuseAppRegistrationEngine:
         from datetime import date as _date
         first = secrets.choice(self.FIRST_NAMES)
         last = secrets.choice(self.LAST_NAMES)
-        year = secrets.randbelow(12) + 1988       # 1988–1999
+        # 出生年份可配置（默认 1988–1999）；批量测试时可用来观察年龄段影响
+        year_min = _int_option(self.extra.get("muse_birth_year_min"), 1988)
+        year_max = _int_option(self.extra.get("muse_birth_year_max"), 1999)
+        if year_min > year_max:
+            year_min, year_max = year_max, year_min
+        year_max = min(year_max, _date.today().year - 18)   # 必须成年
+        year_min = min(year_min, year_max)
+        year = secrets.randbelow(max(1, year_max - year_min + 1)) + year_min
         month = secrets.randbelow(12) + 1
         day = secrets.randbelow(28) + 1           # 1–28，避开大小月边界
         birthday = _date(year, month, day)
@@ -275,12 +291,29 @@ class MuseAppRegistrationEngine:
                 if 200 <= status < 300:
                     break
 
+        # 回读必须分两个作用域：实测 abra token 与 start 会话 token 看到的
+        # waitlist / hatch 并不一致（会话作用域才带 installation 级 waitlist）。
+        keys = ("terms", "activation", "vm", "hatch_access")
         try:
             activation = (client.read_activation_status() or {}).get("snapshot") or {}
-            record["after"] = {k: activation.get(k) for k in (
-                "terms", "activation", "vm", "hatch_access")}
+            record["after_abra"] = {k: activation.get(k) for k in keys}
         except Exception:  # noqa: BLE001
-            record["after"] = {}
+            record["after_abra"] = {}
+        try:
+            query = {"device_id": client.context.fields().get("device_id")}
+            status, body = client.raw_get("/hatch/activation_statuses", params=query)
+            record["after_session"] = {
+                "status": status,
+                "waitlist_status": body.get("waitlist_status") if isinstance(body, dict) else None,
+                "is_tos_accepted": body.get("is_tos_accepted") if isinstance(body, dict) else None,
+                "has_hatch_access": body.get("has_hatch_access") if isinstance(body, dict) else None,
+                "has_provisioned_vm": body.get("has_provisioned_vm") if isinstance(body, dict) else None,
+                "has_completed_activation": body.get("has_completed_activation")
+                if isinstance(body, dict) else None,
+            }
+        except Exception:  # noqa: BLE001
+            record["after_session"] = {}
+        record["after"] = record.get("after_abra") or {}
         return record
 
     def _want_activation(self) -> bool:

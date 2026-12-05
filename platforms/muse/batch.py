@@ -1,0 +1,506 @@
+"""Muse 本地批量自动注册：参数全可自定义的调度核心。
+
+参数分两层：
+1) 批次层（本模块自己的调度参数）：数量、并发、间隔、超时、重试、失败上限、冷却、启动延迟、代理
+2) 引擎层（每个账号的注册行为）：传输、attestation、OTP 模式、自动资料、出生年份范围、
+   自动条款、自动激活、助手命名、attestation 服务地址
+两层参数都会通过 `PARAM_SCHEMA` 暴露给前端，前端据此动态渲染表单。
+
+提交仍走既有 `POST /api/tasks/register`（该接口每次只接受 1 单），
+批量的“多单”由本模块的 worker 循环发起，不改公共任务层语义。
+"""
+from __future__ import annotations
+
+import csv
+import json
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+from sqlmodel import Session, SQLModel, Field, select
+
+from core import db
+from core.config_store import config_store
+from core.db import MuseAttempt
+from platforms.muse import app_storage
+
+PROJECT = Path(__file__).resolve().parents[2]
+OUTPUT_DIR = PROJECT / "outputs"
+API = "http://127.0.0.1:8000"
+MODULE = "http://127.0.0.1:18081"
+BASE = "https://hatch-api.meta.ai"
+
+BATCH_FIELDS = [
+    "seq", "time", "task_id", "task_status", "email", "name", "age_years",
+    "device_id", "age_state", "age_methods", "tos_accepted", "waitlist",
+    "hatch", "vm", "completed_assistant", "note",
+]
+
+
+def _no_proxy() -> dict:
+    return {"http": None, "https": None}
+
+
+class MuseBatch(SQLModel, table=True):
+    """批量注册计划与进度（参数整体存 JSON，便于持续加参数）。"""
+
+    __tablename__ = "muse_batches"
+
+    id: int | None = Field(default=None, primary_key=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    state: str = "pending"
+    params_json: str = "{}"
+    submitted: int = 0
+    completed: int = 0
+    success: int = 0
+    gated: int = 0
+    failed: int = 0
+    stop_requested: bool = False
+    last_error: str = ""
+    csv_path: str = ""
+
+
+DEFAULT_PARAMS = {
+    # ---- 批次层 ----
+    "count": 3,
+    "concurrency": 1,
+    "interval_seconds": 600,
+    "timeout_seconds": 600,
+    "retry_times": 0,
+    "max_failures": 10,
+    "stop_on_age_gate": True,
+    "cooldown_after_gate_seconds": 600,
+    "start_delay_seconds": 0,
+    "proxy": "",
+    # ---- 引擎层 ----
+    "transport": "tigon",
+    "attest_mode": "local",
+    "attest_provider_url": "http://127.0.0.1:18081",
+    "otp_mode": "auto",
+    "auto_profile": True,
+    "birth_year_min": 1988,
+    "birth_year_max": 1999,
+    "auto_terms": True,
+    "activate": True,
+    "set_assistant_name": True,
+}
+
+# 前端渲染用：分组 + 类型 + 默认值 + 取值范围 + 说明
+PARAM_SCHEMA = [
+    # 批次
+    {"key": "count", "group": "批次", "label": "注册数量", "type": "int",
+     "min": 1, "max": 200, "help": "本批次要成功的数量"},
+    {"key": "concurrency", "group": "批次", "label": "并发数", "type": "int",
+     "min": 1, "max": 8, "help": "Muse App 单实例建议 1；>1 会争抢 tigon 连接"},
+    {"key": "interval_seconds", "group": "节奏", "label": "提交间隔（秒）", "type": "int",
+     "min": 0, "max": 86400, "help": "任意两次提交的最小间隔；docs/16 实测 600 秒最稳"},
+    {"key": "timeout_seconds", "group": "节奏", "label": "单任务超时（秒）", "type": "int",
+     "min": 120, "max": 3600, "help": "等待单任务结束的上限"},
+    {"key": "start_delay_seconds", "group": "节奏", "label": "批次启动延迟（秒）", "type": "int",
+     "min": 0, "max": 3600, "help": "创建后等待多久再提交第一单"},
+    {"key": "retry_times", "group": "节奏", "label": "任务内重试次数", "type": "int",
+     "min": 0, "max": 5, "help": "Muse App 首版建议 0"},
+    {"key": "max_failures", "group": "节奏", "label": "连续失败上限", "type": "int",
+     "min": 1, "max": 100, "help": "连续失败达到即停批"},
+    {"key": "stop_on_age_gate", "group": "策略", "label": "命中年龄核验即停", "type": "bool",
+     "help": "对齐 docs/16 §16.4，命中就停批"},
+    {"key": "cooldown_after_gate_seconds", "group": "策略", "label": "命中后冷却（秒）", "type": "int",
+     "min": 0, "max": 86400, "help": "命中核验后空置多久再允许下一批"},
+    {"key": "proxy", "group": "网络", "label": "代理（留空=用全局）", "type": "str",
+     "help": "留空则使用配置里的 Shifter 代理"},
+    # 引擎
+    {"key": "transport", "group": "引擎", "label": "传输", "type": "enum",
+     "options": ["tigon"], "help": "Muse 只走 tigon（设备内 App 发送）"},
+    {"key": "attest_mode", "group": "引擎", "label": "Attestation", "type": "enum",
+     "options": ["local", "module"], "help": "local=本机生成软件链；module=设备内服务"},
+    {"key": "attest_provider_url", "group": "引擎", "label": "Attestation 服务地址", "type": "str",
+     "help": "module 模式下使用，默认 127.0.0.1:18081"},
+    {"key": "otp_mode", "group": "引擎", "label": "验证码方式", "type": "enum",
+     "options": ["auto", "manual"], "help": "auto=自动从邮箱取码"},
+    {"key": "auto_profile", "group": "资料", "label": "自动生成姓名/生日", "type": "bool",
+     "help": "关闭后使用任务里填写的资料"},
+    {"key": "birth_year_min", "group": "资料", "label": "出生年份下限", "type": "int",
+     "min": 1900, "max": 2007, "help": "系统会强制成年"},
+    {"key": "birth_year_max", "group": "资料", "label": "出生年份上限", "type": "int",
+     "min": 1900, "max": 2007, "help": "默认 1999"},
+    {"key": "auto_terms", "group": "资料", "label": "自动接受条款", "type": "bool",
+     "help": "开户时的条款确认"},
+    {"key": "activate", "group": "激活", "label": "注册后自动激活", "type": "bool",
+     "help": "accept_tos → waitlist → save_account → dbl_provision"},
+    {"key": "set_assistant_name", "group": "激活", "label": "设置助手名字", "type": "bool",
+     "help": "调用 /hatch/viewer/name（形状 first_name+last_name）"},
+]
+
+
+def param_meta() -> list[dict]:
+    """给前端：schema + 默认值合并输出。"""
+    merged = []
+    for item in PARAM_SCHEMA:
+        entry = dict(item)
+        entry["default"] = DEFAULT_PARAMS.get(item["key"])
+        merged.append(entry)
+    return merged
+
+
+def _merge_params(raw: dict | None) -> dict:
+    params = dict(DEFAULT_PARAMS)
+    params.update(raw or {})
+    for key in ("count", "concurrency", "interval_seconds", "timeout_seconds",
+                "retry_times", "max_failures", "cooldown_after_gate_seconds",
+                "start_delay_seconds", "birth_year_min", "birth_year_max"):
+        try:
+            params[key] = int(params[key])
+        except (TypeError, ValueError):
+            params[key] = DEFAULT_PARAMS[key]
+    params["count"] = max(1, params["count"])
+    params["concurrency"] = max(1, min(8, params["concurrency"]))
+    params["interval_seconds"] = max(0, params["interval_seconds"])
+    params["timeout_seconds"] = max(120, params["timeout_seconds"])
+    for key in ("stop_on_age_gate", "auto_profile", "auto_terms", "activate",
+                "set_assistant_name"):
+        value = params[key]
+        if isinstance(value, str):
+            params[key] = value.strip().lower() in ("1", "true", "yes", "on")
+        else:
+            params[key] = bool(value)
+    return params
+
+
+def _task_payload(params: dict) -> dict:
+    proxy = params.get("proxy") or config_store.get_all().get("shifter_proxy_url", "")
+    extra = {
+        "muse_transport": params["transport"],
+        "muse_attest_mode": params["attest_mode"],
+        "muse_attest_provider_url": params["attest_provider_url"],
+        "muse_otp_mode": params["otp_mode"],
+        "muse_auto_profile": params["auto_profile"],
+        "muse_birth_year_min": params["birth_year_min"],
+        "muse_birth_year_max": params["birth_year_max"],
+        "muse_auto_terms": params["auto_terms"],
+        "muse_activate": params["activate"],
+        "muse_set_assistant_name": params["set_assistant_name"],
+    }
+    return {
+        "platform": "muse",
+        "executor_type": "protocol",
+        "count": 1,
+        "concurrency": 1,
+        "register_retry_times": params["retry_times"],
+        "proxy": proxy,
+        "extra": extra,
+    }
+
+
+def _read_state(row) -> dict:
+    credentials = app_storage.recoverable_credentials(row) or {}
+    public = json.loads(row.public_json or "{}") if row.public_json else {}
+    identity = public.get("device_identity") or {}
+    device_id = public.get("device_id") or row.device_id or ""
+    token = credentials.get("abra_access_token") or ""
+    headers = {"Accept": "application/json", "X-API-Version": "1.0.0",
+               "Authorization": "Bearer " + token, **identity}
+
+    def call(path: str, query: str = "") -> dict:
+        try:
+            resp = requests.post(MODULE + "/forward",
+                                 json={"url": BASE + path + query, "method": "GET",
+                                       "headers": headers, "body": ""},
+                                 timeout=45, proxies=_no_proxy())
+            result = resp.json().get("result", "")
+            if "|" not in result:
+                return {}
+            return json.loads(result.split("|", 1)[1])
+        except Exception:  # noqa: BLE001
+            return {}
+
+    age = call("/hatch/age_verification/status")
+    tos = call("/hatch/tos_status")
+    act = call("/hatch/activation_statuses",
+               f"?device_id={device_id}" if device_id else "")
+    profile = call("/hatch/viewer/profile")
+    return {
+        "age_state": age.get("state"),
+        "age_methods": ",".join(age.get("methods") or []),
+        "tos_accepted": tos.get("has_accepted_tos"),
+        "waitlist": act.get("waitlist_status"),
+        "hatch": act.get("has_hatch_access"),
+        "vm": act.get("has_provisioned_vm"),
+        "completed_assistant": act.get("has_completed_activation"),
+        "name": profile.get("name"),
+        "device_id": device_id,
+    }
+
+
+
+def _task_detail(task_id: str) -> dict:
+    """从任务详情里取资料与激活结果（补齐 CSV 的年龄与激活摘要）。"""
+    try:
+        info = requests.get(f"{API}/api/tasks/{task_id}", timeout=30,
+                            proxies=_no_proxy()).json()
+    except Exception:  # noqa: BLE001
+        return {}
+    attempts = (info.get("meta") or {}).get("muse_attempts") or []
+    if not attempts:
+        return {}
+    attempt = attempts[0]
+    profile = attempt.get("profile") or {}
+    activation = attempt.get("activation") or {}
+    return {
+        "first": profile.get("first_name") or "",
+        "last": profile.get("last_name") or "",
+        "age_years": (attempt.get("profile_validation") or {}).get("age_years"),
+        "activation_accepted": activation.get("accepted"),
+        "activation_steps": len(activation.get("steps") or []),
+    }
+
+class BatchRunner:
+    def __init__(self, batch_id: int, params: dict):
+        self.batch_id = batch_id
+        self.params = params
+        self.state = "running"
+        self.submitted = 0
+        self.completed = 0
+        self.success = 0
+        self.gated = 0
+        self.failed = 0
+        self.consecutive_failures = 0
+        self.stop_requested = False
+        self.last_error = ""
+        self._gate_lock = threading.Lock()
+        self._next_allowed = time.monotonic() + params["start_delay_seconds"]
+        self._seq = 0
+        self._csv_path = OUTPUT_DIR / f"muse-batch-{batch_id}.csv"
+        self._threads: list[threading.Thread] = []
+        self._stop_file = OUTPUT_DIR / f"muse-batch-{batch_id}.stop"
+        if self._stop_file.exists():
+            self._stop_file.unlink()
+
+    # ---------- 持久化 ----------
+    def _save(self) -> None:
+        with Session(db.engine) as session:
+            row = session.get(MuseBatch, self.batch_id)
+            if row is None:
+                return
+            row.state = self.state
+            row.params_json = json.dumps(self.params, ensure_ascii=False)
+            row.submitted = self.submitted
+            row.completed = self.completed
+            row.success = self.success
+            row.gated = self.gated
+            row.failed = self.failed
+            row.stop_requested = self.stop_requested
+            row.last_error = self.last_error
+            row.csv_path = str(self._csv_path)
+            row.updated_at = datetime.now(timezone.utc)
+            session.add(row)
+            session.commit()
+
+    # ---------- 闸门 ----------
+    def _acquire_slot(self) -> bool:
+        while True:
+            if self._should_stop():
+                return False
+            with self._gate_lock:
+                now = time.monotonic()
+                wait = self._next_allowed - now
+                if wait <= 0:
+                    self._next_allowed = now + self.params["interval_seconds"]
+                    return True
+            time.sleep(min(5.0, max(1.0, wait)))
+
+    def _should_stop(self) -> bool:
+        if self.stop_requested or self.state != "running":
+            return True
+        if self._stop_file.exists():
+            self.stop_requested = True
+            return True
+        if self.success >= self.params["count"]:
+            return True
+        if self.consecutive_failures >= self.params["max_failures"]:
+            self.stop_requested = True
+            self.last_error = f"连续失败达到上限 {self.params['max_failures']}"
+            return True
+        return False
+
+    # ---------- 单任务 ----------
+    def _submit_once(self) -> tuple[str, str]:
+        payload = _task_payload(self.params)
+        resp = requests.post(API + "/api/tasks/register", json=payload,
+                             timeout=90, proxies=_no_proxy())
+        task_id = resp.json().get("task_id", "")
+        if not task_id:
+            return "", "submit_failed"
+        deadline = time.time() + self.params["timeout_seconds"]
+        status = ""
+        while time.time() < deadline:
+            time.sleep(10)
+            try:
+                info = requests.get(f"{API}/api/tasks/{task_id}", timeout=30,
+                                    proxies=_no_proxy()).json()
+                status = info.get("status", "")
+                if status in ("done", "failed"):
+                    return task_id, status
+            except Exception:  # noqa: BLE001
+                continue
+        return task_id, "timeout"
+
+    def _latest_attempt(self, task_id: str):
+        with Session(db.engine) as session:
+            rows = session.exec(select(MuseAttempt)).all()
+        candidates = [r for r in rows if getattr(r, "task_id", "") == task_id]
+        if candidates:
+            return max(candidates, key=lambda r: r.created_at)
+        return max(rows, key=lambda r: r.created_at) if rows else None
+
+    def _record(self, task_id: str, status: str, row) -> dict:
+        state = _read_state(row) if row is not None else {}
+        detail = _task_detail(task_id) if task_id else {}
+        self._seq += 1
+        record = {
+            "seq": self._seq,
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "task_id": task_id,
+            "task_status": status,
+            "email": getattr(row, "email", "") if row is not None else "",
+            "note": "",
+            **{k: state.get(k) for k in
+               ("name", "device_id", "age_state", "age_methods", "tos_accepted",
+                "waitlist", "hatch", "vm", "completed_assistant")},
+            "age_years": detail.get("age_years"),
+            "note": (f'activation accepted={detail.get("activation_accepted")} steps={detail.get("activation_steps")}' if detail else ""),
+        }
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        new_file = not self._csv_path.exists()
+        with self._csv_path.open("a", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=BATCH_FIELDS, extrasaction="ignore")
+            if new_file:
+                writer.writeheader()
+            writer.writerow(record)
+        return record
+
+    def _worker(self, worker_index: int) -> None:
+        while True:
+            if not self._acquire_slot():
+                return
+            try:
+                task_id, status = self._submit_once()
+            except Exception as exc:  # noqa: BLE001
+                self.failed += 1
+                self.consecutive_failures += 1
+                self.last_error = f"worker{worker_index} 提交异常: {type(exc).__name__}"
+                self._save()
+                continue
+            self.submitted += 1
+            row = self._latest_attempt(task_id) if task_id else None
+            record = self._record(task_id, status, row)
+            self.completed += 1
+            if record.get("age_state") == "REQUIRED":
+                self.gated += 1
+                self.consecutive_failures = 0
+                if self.params["stop_on_age_gate"]:
+                    self.stop_requested = True
+                    self.last_error = "命中年龄核验，按 stop_on_age_gate 停止整批"
+            elif status == "done" and record.get("email"):
+                self.success += 1
+                self.consecutive_failures = 0
+            else:
+                self.failed += 1
+                self.consecutive_failures += 1
+            self._save()
+            if self._should_stop():
+                return
+
+    # ---------- 生命周期 ----------
+    def start(self) -> None:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        self._save()
+        for index in range(self.params["concurrency"]):
+            thread = threading.Thread(target=self._worker, args=(index + 1,),
+                                      name=f"muse-batch-{self.batch_id}-w{index + 1}",
+                                      daemon=True)
+            thread.start()
+            self._threads.append(thread)
+        threading.Thread(target=self._join, name=f"muse-batch-{self.batch_id}-join",
+                         daemon=True).start()
+
+    def _join(self) -> None:
+        for thread in self._threads:
+            thread.join()
+        self.state = "finished" if not self.stop_requested else "stopped"
+        if self.failed and self.success == 0 and self.gated == 0:
+            self.state = "failed"
+        self._save()
+
+    def request_stop(self) -> None:
+        self.stop_requested = True
+        self._save()
+
+
+_RUNNERS: dict[int, BatchRunner] = {}
+_LOCK = threading.Lock()
+
+
+def create_batch(raw_params: dict | None) -> MuseBatch:
+    params = _merge_params(raw_params)
+    with Session(db.engine) as session:
+        batch = MuseBatch(state="pending",
+                          params_json=json.dumps(params, ensure_ascii=False))
+        session.add(batch)
+        session.commit()
+        session.refresh(batch)
+    return batch
+
+
+def start_batch(batch_id: int) -> BatchRunner:
+    with Session(db.engine) as session:
+        batch = session.get(MuseBatch, batch_id)
+        if batch is None:
+            raise ValueError(f"批次不存在: {batch_id}")
+        params = _merge_params(json.loads(batch.params_json or "{}"))
+    runner = BatchRunner(batch_id, params)
+    with _LOCK:
+        if batch_id in _RUNNERS and _RUNNERS[batch_id].state == "running":
+            return _RUNNERS[batch_id]
+        _RUNNERS[batch_id] = runner
+    runner.start()
+    return runner
+
+
+def get_runner(batch_id: int) -> BatchRunner | None:
+    with _LOCK:
+        return _RUNNERS.get(batch_id)
+
+
+def stop_batch(batch_id: int) -> bool:
+    runner = get_runner(batch_id)
+    if runner is not None:
+        runner.request_stop()
+        return True
+    with Session(db.engine) as session:
+        batch = session.get(MuseBatch, batch_id)
+        if batch is None:
+            return False
+        batch.stop_requested = True
+        batch.state = "stopped"
+        session.add(batch)
+        session.commit()
+    return True
+
+
+def resume_running_batches() -> int:
+    resumed = 0
+    with Session(db.engine) as session:
+        rows = session.exec(select(MuseBatch)).all()
+    for batch in rows:
+        if batch.state == "running":
+            params = _merge_params(json.loads(batch.params_json or "{}"))
+            if batch.success < params["count"]:
+                try:
+                    start_batch(batch.id)
+                    resumed += 1
+                except Exception:  # noqa: BLE001
+                    continue
+    return resumed

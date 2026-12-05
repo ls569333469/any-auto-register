@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import {
   Card,
@@ -26,6 +26,7 @@ import { ChatGPTRegistrationModeSwitch } from '@/components/ChatGPTRegistrationM
 import SmsCountrySelect from '@/components/SmsCountrySelect'
 import { TaskLogPanel } from '@/components/TaskLogPanel'
 import { MuseBirthdatePreview, MuseProtocolFields } from '@/components/MuseProtocolFields'
+import MuseBatchPanel from '@/components/MuseBatchPanel'
 import { usePersistentChatGPTBind2fa } from '@/hooks/usePersistentChatGPTBind2fa'
 import { usePersistentChatGPTRegisterFlow } from '@/hooks/usePersistentChatGPTRegisterFlow'
 import { usePersistentChatGPTRegistrationMode } from '@/hooks/usePersistentChatGPTRegistrationMode'
@@ -287,6 +288,8 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
         <h1 style={{ fontSize: 24, fontWeight: 'bold', margin: 0 }}>注册任务</h1>
         <p style={{ color: 'var(--text-muted)', marginTop: 4 }}>创建账号自动注册任务</p>
       </div>
+
+      {initialPlatform === 'muse' && <MuseBatchPanel />}
 
       <Form form={form} layout="vertical" onFinish={submit} initialValues={{
         platform: initialPlatform,
