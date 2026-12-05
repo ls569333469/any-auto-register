@@ -49,6 +49,8 @@ def main() -> int:
     parser.add_argument("--transport", default=None)
     parser.add_argument("--attest-mode", default=None)
     parser.add_argument("--otp-mode", default=None)
+    parser.add_argument("--send-region", type=int, default=None,
+                        help="1=按 APK 上送 region，0=省略")
     parser.add_argument("--proxy", default=None)
     parser.add_argument("--preset", default="",
                         help="fast / balanced / safe")
@@ -90,6 +92,7 @@ def main() -> int:
     put("transport", args.transport)
     put("attest_mode", args.attest_mode)
     put("otp_mode", args.otp_mode)
+    put("muse_send_region", None if args.send_region is None else bool(args.send_region))
     put("proxy", args.proxy)
     created = fetch("/api/muse/batches", "POST", {"params": params, "autostart": True})
     print(f"批次 #{created['id']} 已创建：目标 {created['params']['count']} 单，"

@@ -634,7 +634,8 @@ class MuseAppRegistrationEngine:
                                identity=identity, attestation_mode=attest_mode,
                                attestation_url=(self.extra.get("muse_attest_provider_url")
                                                 if attest_mode == "module" else None),
-                               har=har_recorder)
+                               har=har_recorder,
+                               send_region=bool(self.extra.get("muse_send_region")))
         self.log(f"Muse 传输={transport} attestation={attest_mode} device_id={device_id}")
         if transport == "tigon":
             self.log(f"Muse Tigon 传输：device_id 使用 App 实际值 {device_id}")

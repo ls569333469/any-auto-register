@@ -83,6 +83,7 @@ DEFAULT_PARAMS = {
     "cooldown_after_gate_seconds": 600,
     "start_delay_seconds": 0,
     "proxy": "",
+    "muse_send_region": 0,
     # ---- 引擎层 ----
     "transport": "tigon",
     "attest_mode": "local",
@@ -225,6 +226,8 @@ def _task_payload(params: dict) -> dict:
         "muse_attest_mode": params["attest_mode"],
         "muse_attest_provider_url": params["attest_provider_url"],
         "muse_otp_mode": params["otp_mode"],
+        # 是否按 APK 行为把 region 上送进 send_otp / register_completion
+        "muse_send_region": params.get("muse_send_region", 0),
         "muse_auto_profile": params["auto_profile"],
         # 条款确认必须为真，否则 validate_profile 直接拒绝
         "muse_accept_terms": True,

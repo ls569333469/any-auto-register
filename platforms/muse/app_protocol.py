@@ -152,7 +152,8 @@ class MuseAppClient:
                  identity: dict | None = None,
                  attestation_url: str | None = None,
                  attestation_mode: str = "local",
-                 attestation_force: bool = False, har=None):
+                 attestation_force: bool = False, har=None,
+                 send_region: bool = False):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
             proxies = {}
@@ -185,6 +186,8 @@ class MuseAppClient:
         self.attestation_mode = attestation_mode if attestation_mode in ("local", "module") else "local"
         # 服务端未请求时也强行附带证明，仅供探针对照实验使用。
         self.attestation_force = bool(attestation_force)
+        # 按 APK 行为可选地向服务端上送 region（AuthSendOtpRequestJson 有该字段）
+        self.send_region = bool(send_region)
         self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
         # 服务端在 confirm_otp 下发的证明参数（challenge / request_id / key_alias）。
         self._attestation_request: dict = {}
@@ -400,14 +403,17 @@ class MuseAppClient:
         # 三个 supports_* 全为 true，supported_landing_presentations 为 ["neutral"]。
         # 主动上送 region（如 "JP"）或 false 能力声明会让服务端把账号推进
         # CCV/年龄核验路径；region 形参保留以兼容调用方，但不再进入请求体。
-        data = self._post("send_otp", {
+        payload = {
             **self.context.fields(),
             "contact_point": email.strip(),
             "supported_landing_presentations": ["neutral"],
             "supports_meta_two_factor": True,
             "supports_ntp_upsell_account_choice": True,
             "supports_xapp_two_factor_ntp_upsell": True,
-        })
+        }
+        if self.send_region and region:
+            payload["region"] = region
+        data = self._post("send_otp", payload)
         if data.get("flow") != "register" or data.get("has_muse_account") is not False:
             self.state = "requires_interaction"
             raise MuseAppError("send_otp", "not_new_registration")
@@ -415,6 +421,7 @@ class MuseAppClient:
             self.state = "failed"
             raise MuseAppError("send_otp", "missing_otp_state")
         self._email, self._auth_state = email.strip(), data["auth_state"]
+        self.region_value = region
         self.state = "otp_sent"
 
     def confirm_otp(self, otp: str):
@@ -570,6 +577,10 @@ class MuseAppClient:
         attestation = self._build_attestation()
         if attestation is not None:
             payload["attestation"] = attestation
+        if self.send_region:
+            region = getattr(self, "region_value", "")
+            if region:
+                payload["region"] = region
         # 该 APK 新用户分支 region=null + explicitNulls=false，故省略 region。
         data = self._post("register_completion", payload, completion=True)
         if not all(isinstance(data.get(key), str) and data[key].strip()
