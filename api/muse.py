@@ -253,3 +253,23 @@ def refresh_accounts(limit: int = 200):
     from platforms.muse import live_state
     counts = live_state.refresh_all(limit=limit)
     return {"counts": counts, "labels": live_state.STATE_LABELS}
+
+@router.post("/batches/{batch_id}/resume")
+def batch_resume(batch_id: int):
+    """从中断处继续批次（进度在库里，不会重复计数）。"""
+    from platforms.muse import batch as muse_batch
+    with Session(db.engine) as session:
+        row = session.get(muse_batch.MuseBatch, batch_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="批次不存在")
+        row.state = "running"
+        row.stop_requested = False
+        session.add(row)
+        session.commit()
+    try:
+        muse_batch.start_batch(batch_id)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"续跑失败: {type(exc).__name__}") from None
+    with Session(db.engine) as session:
+        row = session.get(muse_batch.MuseBatch, batch_id)
+    return _batch_summary(row)
