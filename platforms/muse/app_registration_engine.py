@@ -378,6 +378,26 @@ class MuseAppRegistrationEngine:
         except Exception:  # noqa: BLE001
             record["wearables_linked"] = {"error": "exception"}
 
+        # VM 交付：实测 POST /hatch/lease_vm {"hatchling_vm_type": 0} → 200 并下发
+        # vm_list（vm_ws_url / vm_name / vm_auth_token）；type=2 会返回"没有访问权限"。
+        try:
+            status, body = client.raw_post("/hatch/lease_vm", {"hatchling_vm_type": 0})
+            vms = body.get("vm_list") if isinstance(body, dict) else None
+            first_vm = vms[0] if isinstance(vms, list) and vms else {}
+            record["lease_vm"] = {
+                "status": status,
+                "vm_count": len(vms) if isinstance(vms, list) else 0,
+                "vm_ws_url": (first_vm.get("vm_ws_url") or "")[:80],
+                "vm_name": first_vm.get("vm_name") or "",
+                "token_head": (first_vm.get("vm_auth_token") or "")[:16],
+                "error": (body.get("error_title") if isinstance(body, dict) else "") or "",
+            }
+            if first_vm:
+                self.public["vm"] = {"vm_ws_url": first_vm.get("vm_ws_url", ""),
+                                     "vm_name": first_vm.get("vm_name", "")}
+        except Exception:  # noqa: BLE001
+            record["lease_vm"] = {"error": "exception"}
+
         record["after"] = record.get("after_abra") or {}
         return record
 

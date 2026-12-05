@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Checkbox, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Statistic, Table, Tabs, Tag, Typography, message } from 'antd'
 import { PlusOutlined, ReloadOutlined, DownloadOutlined } from '@ant-design/icons'
@@ -15,13 +15,32 @@ interface ProtocolStatus { app_protocol_enabled: boolean; result_schema_version?
   const initialProfile = { mailbox_mode: 'auto' as const, muse_accept_terms: false, muse_transport: 'tigon' as const }
 const textCopy = (value?: string) => value ? <Typography.Text copyable style={{ fontFamily: 'monospace', fontSize: 11, overflowWrap: 'anywhere' }}>{value}</Typography.Text> : <Typography.Text type="secondary">未记录</Typography.Text>
 const resultOf = (row: AccountRow) => parseMuseExtra(row.extra_json).muse_result
+const STATE_COLORS: Record<string, string> = {
+  FULLY_ACTIVATED: 'success',
+  VM_PROVISIONING: 'cyan',
+  CONFIDENTIAL_VM_SETUP: 'cyan',
+  ALREADY_WAITLISTED: 'orange',
+  LIMITED_WAITLIST: 'orange',
+  REQUEST_WAITLIST: 'warning',
+  AGE_VERIFICATION: 'warning',
+  DISCLOSURE_ToS: 'warning',
+  WEARABLES_LINKING: 'warning',
+  NAME_REQUIRED: 'warning',
+  BLOCKED: 'error',
+  NO_ACCESS: 'error',
+  GEO_BLOCKED: 'error',
+}
 function statusTags(result?: MuseResult) {
   if (!result) return <Tag>未记录</Tag>
+  const label = result.access?.activation_label
+  const state = result.access?.activation_state
   return <Space size={4} wrap>
     <Tag color={result.registration === 'created' ? 'success' : result.registration === 'rejected' ? 'error' : 'warning'}>{museLabel(result.registration)}</Tag>
-    {result.access?.waitlist === 'joined' && <Tag color="processing">候补中</Tag>}
-    {result.access?.age_verification === 'required' && <Tag color="warning">需要年龄核验</Tag>}
-    {result.access?.age_verification === 'not_required' && <Tag>当前无需额外核验</Tag>}
+    {label
+      ? <Tag color={STATE_COLORS[state || ''] || 'default'}>{label}</Tag>
+      : <>{result.access?.waitlist === 'joined' && <Tag color="processing">候补中</Tag>}
+        {result.access?.age_verification === 'required' && <Tag color="warning">需要年龄核验</Tag>}
+        {result.access?.age_verification === 'not_required' && <Tag>当前无需额外核验</Tag>}</>}
   </Space>
 }
 

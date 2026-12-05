@@ -1,4 +1,4 @@
-"""全量修复：条款对账 → 穿戴关联 → 复算激活状态，输出分布。"""
+"""全量推进：条款 → 穿戴 → SSH无 → lease_vm → 复算激活状态。"""
 import collections
 import json
 import sys
@@ -79,10 +79,9 @@ def main() -> int:
         rows = session.exec(select(MuseAttempt)).all()
     rows = sorted(rows, key=lambda r: r.created_at, reverse=True)
 
-    tos_fixed = wearable_fixed = 0
+    counters = collections.Counter()
     states = collections.Counter()
     samples = {}
-    seen = 0
     for row in rows:
         credentials = app_storage.recoverable_credentials(row) or {}
         public = json.loads(row.public_json or "{}")
@@ -90,37 +89,40 @@ def main() -> int:
         device_id = public.get("device_id") or row.device_id or ""
         token = credentials.get("abra_access_token") or ""
         if not token:
+            counters["无token"] += 1
             continue
         headers = {"Accept": "application/json", "X-API-Version": "1.0.0",
                    "Authorization": "Bearer " + token, **identity}
         query = f"?device_id={device_id}" if device_id else ""
 
-        code, tos = req(headers, "GET", "/hatch/tos_status")
-        if code == 200 and isinstance(tos, dict) and tos.get("has_accepted_tos") is not True:
+        tos = req(headers, "GET", "/hatch/tos_status")[1]
+        if tos.get("has_accepted_tos") is not True:
             version, text = tos.get("disclosure_version"), tos.get("disclosure_text")
             if version and text:
                 req(headers, "POST", "/hatch/accept_tos",
                     {"disclosure_version": version, "disclosure_text": text})
-                _, tos2 = req(headers, "GET", "/hatch/tos_status")
-                if isinstance(tos2, dict) and tos2.get("has_accepted_tos") is True:
-                    tos_fixed += 1
-
-        act_before = req(headers, "GET", "/hatch/activation_statuses", query=query)[1]
-        if act_before.get("hatch_wearables_linked") is not True:
-            req(headers, "POST", "/hatch/wearables/link", {})
-            wearable_fixed += 1
+                counters["补条款"] += 1
 
         act = req(headers, "GET", "/hatch/activation_statuses", query=query)[1]
-        tos3 = req(headers, "GET", "/hatch/tos_status")[1]
-        if not act:
-            states["查询失败"] += 1
-            continue
-        state = activation_state(act, bool(tos3.get("has_accepted_tos")))
+        if act.get("hatch_wearables_linked") is not True:
+            req(headers, "POST", "/hatch/wearables/link", {})
+            counters["补穿戴"] += 1
+
+        if act.get("has_provisioned_vm") is not True:
+            code, body = req(headers, "POST", "/hatch/lease_vm", {"hatchling_vm_type": 0})
+            vms = body.get("vm_list") if isinstance(body, dict) else None
+            if isinstance(vms, list) and vms:
+                counters["拿到VM"] += 1
+            else:
+                counters["无VM权限"] += 1
+
+        act2 = req(headers, "GET", "/hatch/activation_statuses", query=query)[1]
+        tos2 = req(headers, "GET", "/hatch/tos_status")[1]
+        state = activation_state(act2, bool(tos2.get("has_accepted_tos")))
         states[state] += 1
-        seen += 1
         samples.setdefault(state, row.email)
 
-    print(f"本次条款补成 {tos_fixed} 个；穿戴补关联 {wearable_fixed} 个；可查询 {seen} 个")
+    print("动作统计:", dict(counters))
     print("激活状态分布:")
     for state, count in states.most_common():
         print(f"  {state:24} {count:3}   （示例 {samples.get(state, '-')}）")

@@ -246,3 +246,10 @@ def batch_csv(batch_id: int):
         raise HTTPException(status_code=404, detail="明细文件尚未生成")
     return FileResponse(path, media_type="text/csv",
                         filename=f"muse-batch-{batch_id}.csv")
+
+@router.post("/accounts/refresh")
+def refresh_accounts(limit: int = 200):
+    """按真实状态刷新所有账号的激活标记（解决「已放行仍显示候补中」）。"""
+    from platforms.muse import live_state
+    counts = live_state.refresh_all(limit=limit)
+    return {"counts": counts, "labels": live_state.STATE_LABELS}
