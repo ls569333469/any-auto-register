@@ -202,3 +202,55 @@ POST /hatch/invite_code/redeem
 ```
 
 **请求头**：与其它 Muse 接口一致 —— `Authorization: Bearer <abra_access_token>` + 设备身份四件套（`X-FB-Device-ID` / `X-ANDROID-ID` / `X-FB-Integrity-Machine-Id` / `X-FB-Family-Device-Id`），经 tigon 模块 `/forward` 发出。
+
+---
+
+## 12. 实测关联（2026-12-05 21:40）：激活必须兑换邀请码
+
+### 12.1 数据
+
+统计全库 178 条尝试记录的 `has_redeemed_invite_code` 与最终激活状态：
+
+| 激活状态 | 已兑换邀请码 | 数量 |
+| --- | --- | --- |
+| **完全可用（FULLY_ACTIVATED）** | **True** | **72** |
+| 候补中（ALREADY_WAITLISTED） | False | 40 |
+| 需年龄核验（AGE_VERIFICATION） | False | 39 |
+| 未刷新 / 数据未齐 | None | 24 |
+
+**所有 72 个「完全可用」账号的 `has_redeemed_invite_code` 都是 True；所有「候补中」都是 False，无一例外。**
+
+### 12.2 单账号探测（新设备建号后 20 分钟仍候补）
+
+```
+waitlist_status              = waitlisted
+waitlist_available           = True
+has_cleared_acquisition      = False
+invite_code_entry_available  = False
+has_hatch_access             = True
+has_provisioned_vm           = False
+ccv_status                   = not_required
+hatch_wearables_linked       = True
+has_redeemed_invite_code     = False
+
+POST /hatch/waitlist/join → 200 {"status":"waitlisted","eligibility_error":null}
+POST /hatch/lease_vm      → 200 {"error_title":"你还没有访问权限",
+                                 "error_summary":"访问权限目前受限。我们希望很快能扩大可用范围。"}
+```
+
+### 12.3 结论
+
+| 结论 | 说明 |
+| --- | --- |
+| `waitlist/join` 只把账号排队，**不放行** | 必须 `has_redeemed_invite_code=True` 才会 `admitted` |
+| 之前能自动激活的账号 | `has_redeemed_invite_code=True`（当时服务端自动发放/自动兑换），属一次性窗口 |
+| 新设备建号后 | 无自动发放 → 一直 `waitlisted`，`lease_vm` 恒报「没有访问权限」 |
+| 因此 | **邀请码兑换（本方案）不是可选功能，而是激活链路的必要环节** |
+
+### 12.4 对实施顺序的影响
+
+原计划「先做兑换、再看激活」的顺序要改成：**兑换是激活的前置条件**，`advance()` 里应在 `waitlist/join` 之后、`lease_vm` 之前尝试兑换（若有可用码）。
+
+```
+accept_tos → waitlist/join → 【invite_code/redeem】 → lease_vm（成功即 admitted + vm）
+```
