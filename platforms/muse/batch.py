@@ -39,6 +39,14 @@ BATCH_FIELDS = [
 ]
 
 
+
+# 关闭自动资料时的兜底姓名池（与引擎同一风格：西文名 + 日本姓）
+_FALLBACK_FIRST = ("Aiden", "Caleb", "Dylan", "Ethan", "Grace", "Hazel", "Iris",
+                   "Jonah", "Kira", "Leo", "Maya", "Nora", "Owen", "Quinn",
+                   "Ruby", "Silas", "Tara", "Wyatt")
+_FALLBACK_LAST = ("Sato", "Tanaka", "Suzuki", "Kobayashi", "Nakamura",
+                  "Yamamoto", "Ito", "Watanabe", "Hayashi", "Mori")
+
 def _no_proxy() -> dict:
     return {"http": None, "https": None}
 
@@ -218,12 +226,25 @@ def _task_payload(params: dict) -> dict:
         "muse_attest_provider_url": params["attest_provider_url"],
         "muse_otp_mode": params["otp_mode"],
         "muse_auto_profile": params["auto_profile"],
+        # 条款确认必须为真，否则 validate_profile 直接拒绝
+        "muse_accept_terms": True,
         "muse_birth_year_min": params["birth_year_min"],
         "muse_birth_year_max": params["birth_year_max"],
         "muse_auto_terms": params["auto_terms"],
         "muse_activate": params["activate"],
         "muse_set_assistant_name": params["set_assistant_name"],
     }
+    if not params["auto_profile"]:
+        import secrets as _secrets
+        from datetime import date as _date
+
+        year = _secrets.randbelow(max(1, params["birth_year_max"] - params["birth_year_min"] + 1)) \
+            + params["birth_year_min"]
+        extra["muse_first_name"] = _secrets.choice(_FALLBACK_FIRST)
+        extra["muse_last_name"] = _secrets.choice(_FALLBACK_LAST)
+        extra["muse_birthdate"] = _date(year, _secrets.randbelow(12) + 1,
+                                        _secrets.randbelow(28) + 1).isoformat()
+
     return {
         "platform": "muse",
         "executor_type": "protocol",
