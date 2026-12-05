@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Card, Checkbox, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Statistic, Table, Tabs, Tag, Typography, message } from 'antd'
+import { Alert, Button, Card, Checkbox, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Statistic, Table, Tabs, Tag, Tooltip, Typography, message } from 'antd'
 import { PlusOutlined, ReloadOutlined, DownloadOutlined } from '@ant-design/icons'
 import { apiFetch } from '@/lib/utils'
 import { museBirthdateSummary, museLabel, museRegisterRequest, parseMuseExtra, type MuseProfile, type MuseResult, type MuseTaskMetadata } from '@/lib/muse'
@@ -37,7 +37,9 @@ function statusTags(result?: MuseResult) {
   return <Space size={4} wrap>
     <Tag color={result.registration === 'created' ? 'success' : result.registration === 'rejected' ? 'error' : 'warning'}>{museLabel(result.registration)}</Tag>
     {label
-      ? <Tag color={STATE_COLORS[state || ''] || 'default'}>{label}</Tag>
+      ? <Tooltip title={[result.access?.pending_reason, result.access?.checked_at ? `检查时间 ${String(result.access.checked_at).replace('T', ' ').slice(0, 19)} UTC` : ''].filter(Boolean).join(' ｜ ')}>
+        <Tag color={STATE_COLORS[state || ''] || 'default'}>{label}</Tag>
+      </Tooltip>
       : <>{result.access?.waitlist === 'joined' && <Tag color="processing">候补中</Tag>}
         {result.access?.age_verification === 'required' && <Tag color="warning">需要年龄核验</Tag>}
         {result.access?.age_verification === 'not_required' && <Tag>当前无需额外核验</Tag>}</>}

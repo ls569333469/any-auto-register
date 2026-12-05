@@ -308,10 +308,7 @@ class MuseAppClient:
                                    proxies=dict(self._proxies), timeout=(10, 30),
                                    stream=True, allow_redirects=False) as response:
                 status = response.status_code
-                self._har_record("POST", "/hatch/auth/" + stage, headers,
-                                 __import__("json").dumps(wire_payload, ensure_ascii=False),
-                                 status, dict(getattr(response, "headers", {}) or {}),
-                                 "", started)
+                har_body_after_parse = None
                 event["response_received_at"] = datetime.now(timezone.utc).isoformat()
                 event["http_status"] = status
                 try:
@@ -324,6 +321,14 @@ class MuseAppClient:
                     data = response.json()
                 except ValueError:
                     data = None
+                try:
+                    har_resp = __import__("json").dumps(data, ensure_ascii=False)[:20000]
+                except Exception:  # noqa: BLE001
+                    har_resp = ""
+                self._har_record("POST", "/hatch/auth/" + stage, headers,
+                                 __import__("json").dumps(wire_payload, ensure_ascii=False),
+                                 status, dict(getattr(response, "headers", {}) or {}),
+                                 har_resp, started)
                 if not isinstance(data, dict):
                     raise MuseAppError(stage, "invalid_json", status)
                 # 仅保留字段名，不把响应正文/邮箱/OTP/token/handle 写进诊断。

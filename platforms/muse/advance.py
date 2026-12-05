@@ -18,6 +18,22 @@ MODULE = "http://127.0.0.1:18081"
 BASE = "https://hatch-api.meta.ai"
 NO_PROXY = {"http": None, "https": None}
 
+# 每账号冷却：同一账号在冷却窗内不再重复 lease_vm，
+# 依据 RATE-LIMIT-AK.md：ATTEMPT_BLOCK / PLATFORM_BUDGET 会因反复尝试而加剧。
+LEASE_COOLDOWN_S = 1800
+_last_lease: dict[str, float] = {}
+
+
+def _lease_allowed(email: str) -> bool:
+    import time
+    now = time.time()
+    last = _last_lease.get(email)
+    if last is None or now - last >= LEASE_COOLDOWN_S:
+        _last_lease[email] = now
+        return True
+    return False
+
+
 
 def _call(headers: dict, method: str, path: str, payload: dict | None = None,
           query: str = "") -> tuple[int, dict]:
@@ -83,9 +99,12 @@ def advance(attempt_id: int) -> dict:
         steps.append(f"wearables:{code}")
 
     if act.get("has_provisioned_vm") is not True:
-        code, body = _call(headers, "POST", "/hatch/lease_vm", {"hatchling_vm_type": 0})
-        vms = body.get("vm_list") if isinstance(body, dict) else None
-        steps.append(f"lease_vm:{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
+        if _lease_allowed(email):
+            code, body = _call(headers, "POST", "/hatch/lease_vm", {"hatchling_vm_type": 0})
+            vms = body.get("vm_list") if isinstance(body, dict) else None
+            steps.append(f"lease_vm:{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
+        else:
+            steps.append("lease_vm:skip(冷却中)")
 
     result = live_state.refresh_account(attempt_id)
     return {"email": email, "state": result.get("state"), "label": result.get("label"),

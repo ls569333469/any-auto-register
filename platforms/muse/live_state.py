@@ -7,6 +7,7 @@ wearables 关联、lease_vm 交付）不会自动改它，于是前端一直显�
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 import requests
 from sqlmodel import Session
@@ -38,6 +39,23 @@ STATE_LABELS = {
     "VM_PROVISIONING": "虚拟机交付中",
     "FULLY_ACTIVATED": "完全可用",
 }
+
+
+def _pending_reason(state: str, activation: dict) -> str:
+    """给前端一句「为什么还没通」，避免把服务端状态误当成程序卡死。"""
+    if state == "FULLY_ACTIVATED":
+        return ""
+    if state in ("ALREADY_WAITLISTED", "LIMITED_WAITLIST", "REQUEST_WAITLIST"):
+        cleared = activation.get("has_cleared_acquisition")
+        entry = activation.get("invite_code_entry_available")
+        return (f"服务端未放行：has_cleared_acquisition={cleared}、"
+                f"邀请码入口={'开' if entry else '闭'}（客户端无自助放行接口）")
+    if state == "AGE_VERIFICATION":
+        return (f"需年龄核验：ccv_status={activation.get('ccv_status')}；"
+                f"SELFIE/ID 两种方式均返回 method_not_allowed")
+    if state in ("REQUEST_INVITE_CODE", "GEO_BLOCKED", "NO_ACCESS", "BLOCKED", "NDA"):
+        return f"需人工条件：{STATE_LABELS.get(state, state)}"
+    return f"待完成：{STATE_LABELS.get(state, state)}"
 
 
 def _call(headers: dict, path: str, query: str = "") -> dict:
@@ -144,6 +162,8 @@ def refresh_account(attempt_id: int) -> dict:
         access = public.setdefault("access", {})
         access["activation_state"] = state
         access["activation_label"] = STATE_LABELS.get(state, state)
+        access["pending_reason"] = _pending_reason(state, activation)
+        access["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if activation.get("waitlist_status"):
             access["waitlist"] = "admitted" if str(activation["waitlist_status"]).upper() in (
                 "ADMITTED", "ACTIVATED") else "joined"
