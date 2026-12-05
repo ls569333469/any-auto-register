@@ -155,7 +155,7 @@ def alias_quota(account_id: int) -> dict[str, Any]:
         recent = session.exec(
             select(ICloudAliasModel)
             .where(ICloudAliasModel.account_id == int(account_id))
-            .where(ICloudAliasModel.created_at >= since.replace(tzinfo=None))
+            .where(ICloudAliasModel.created_at >= since)
         ).all()
     used = len(recent)
     earliest = min((_as_utc(item.created_at) for item in recent), default=None)
