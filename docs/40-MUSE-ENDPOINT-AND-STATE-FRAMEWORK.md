@@ -111,3 +111,52 @@
 | 新接口进入代码前 | 必须先更新本注册表并注明所属状态 |
 | 任何实验 | 必须先声明「验证哪条规则」，并给出通过/不通过的判据 |
 | 现象与文档冲突 | 以 APK 文档为准，冲突写入「待确认」；不据冲突结论改代码 |
+
+---
+
+## 6. 实测更新（2026-12-05 22:40）：三个被推翻/确认的点
+
+### 6.1 推翻：App 登录不会触发放行
+
+| 时间 | 操作 | 结果 |
+| --- | --- | --- |
+| 22:05 | 我在 MuMu 用 App 登录 `v66o62cj994tm`（waitlisted） | 页面停在**「你已加入等候名单」** |
+| 22:12 | 用户手动登录 `w9mel2mfhn`（**早已 admitted**，vm=True） | 页面进入「嘿 Hayes，我是你的个人助手」 |
+| 判定 | 助手命名页来自**已放行账号**的会话，与登录动作无关 | 登录 ≠ 放行 |
+
+补充：`w9mel2mfhn` 的 `name_prefill = "Hayes Xenia"`，与页面「嘿 Hayes」吻合，可确证会话归属。
+
+**副作用**：App 登录会**踢掉协议会话**（原 token 立刻 `401 Session Invalid`）——自动任务与手动登录互斥。
+
+### 6.2 确认：邀请码路径当前不可用
+
+| 码 | 来源 | 结果 |
+| --- | --- | --- |
+| `0I2IH2` | 用户提供 | `inviteCodeInvalid` |
+| **`3IFQPE`** | **已放行账号 `w9mel2mfhn` 在 App「邀请好友」页展示的自家邀请码** | `inviteCodeInvalid` |
+| `3IF-QPE` / `3 I F Q P E` | 同上，格式变体 | `inviteCodeInvalid` |
+
+并且候补账号的 `invite_code_entry_available = False`（入口未开放）。
+→ **兑换不是当前状态的可行放行手段。**
+
+### 6.3 新发现：候补账号会被「后置」判定为需要年龄验证
+
+同一批账号，建号时 `ccv_status=not_required`，约 1 小时后复查：
+
+| 账号 | 建号时间 | 建号时 | 复查（22:30） |
+| --- | --- | --- | --- |
+| `f70pdaz1p8@ymee.eu.cc` | 13:13 UTC | `NOT_REQUIRED` | **`ccv_status=ccv_required`，age `REQUIRED`** |
+| `jcvv17mbv3te9@vip.mssk.eu.cc` | 13:14 UTC | `NOT_REQUIRED` | **同上** |
+
+同时 `has_cleared_acquisition` 由 `False` 变 `True`、`waitlist_available` 由 `True` 变 `False`。
+
+`age_verification_methods = ["CREDIT_CARD", "FACEBOOK", "INSTAGRAM"]`。
+
+**因此当前真正的卡点不是 WL，而是「年龄验证（CCV）」**：
+服务端在账号进入候补流程后追加年龄门槛，要求三选一：
+
+| 方式 | 含义 | 可行性 |
+| --- | --- | --- |
+| `CREDIT_CARD` | 信用卡年龄确认 | 需真实卡片 |
+| `FACEBOOK` | 通过 Facebook 账号验证年龄 | 需 ≥18 的 FB 账号 |
+| `INSTAGRAM` | 通过 Instagram 账号验证年龄 | 需 ≥18 的 IG 账号 |
