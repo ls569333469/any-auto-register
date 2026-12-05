@@ -46,6 +46,8 @@
 | 42 | [42-MUSE-WEB-PATH-INSIGHTS.md](42-MUSE-WEB-PATH-INSIGHTS.md) |
 | 43 | [43-MUSE-RATE-LIMIT-CODE-EVIDENCE.md](43-MUSE-RATE-LIMIT-CODE-EVIDENCE.md) |
 | 44 | [44-限流.md](44-限流.md) |
+| 45 | [45-准入规则与候审限制.md](45-准入规则与候审限制.md) |
+| 46 | [46-本次问题总结.md](46-本次问题总结.md) |
 
 ## 未编号文档
 
@@ -53,7 +55,7 @@
 - [PAYMENT_CHANNELS.md](PAYMENT_CHANNELS.md)
 - [SERVER_DEPLOY.md](SERVER_DEPLOY.md)
 
-## 编号缺口（历史遗留，不影响查阅）
+## 历史遗留
 
-缺口：27、33、34、35；重复：06（两篇）、17（两篇）。
-当前最大编号：44（限流）。
+编号缺口：27、33、34、35；重复：06（两篇）、17（两篇）。
+当前最大编号：46（本次问题总结）。
