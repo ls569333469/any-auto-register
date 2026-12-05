@@ -40,7 +40,17 @@ def main() -> int:
 
     size_mb = local.stat().st_size / 1024 / 1024
     print(f"上传 {local.name} ({size_mb:.1f} MB) -> {remote} …", flush=True)
-    sftp.put(str(local), remote)
+    # 文本脚本必须用 LF：CRLF 会让远端 sh 报 "set: Illegal option -"
+    payload_path = local
+    if local.suffix.lower() in (".sh", ".py", ".conf", ".service"):
+        raw = local.read_bytes()
+        if b"\r\n" in raw:
+            payload_path = local.with_suffix(local.suffix + ".lf")
+            payload_path.write_bytes(raw.replace(b"\r\n", b"\n"))
+            print("  已转为 LF 行尾")
+    sftp.put(str(payload_path), remote)
+    if payload_path is not local:
+        payload_path.unlink(missing_ok=True)
     print("上传完成")
     print("远端大小:", sftp.stat(remote).st_size)
     sftp.close()

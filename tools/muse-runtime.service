@@ -2,13 +2,12 @@
 Description=Muse runtime bootstrap (binder + redroid + nft redirect + JP locale)
 After=network.target docker.service
 Wants=docker.service
-Before=muse-register.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/sh /root/setup_runtime.sh
-TimeoutStartSec=600
+TimeoutStartSec=900
 
 [Install]
 WantedBy=multi-user.target

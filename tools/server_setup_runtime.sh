@@ -66,7 +66,7 @@ echo "=== 出口（应为日本） ==="
 curl -s --max-time 15 https://api.ipify.org; echo
 
 echo "=== 后端 ==="
-systemctl start muse-register
+systemctl start --no-block muse-register
 sleep 5
 systemctl is-active muse-register
 curl -s -o /dev/null -w "api=%{http_code}\n" --max-time 10 http://127.0.0.1:8000/api/platforms
