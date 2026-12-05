@@ -61,21 +61,6 @@ def classify_admission_status(status: dict, *, observed_at: str | None = None,
     return result
 
 
-def classify_page_observation(page: str, *, observed_at: str | None = None,
-                              context: dict | None = None) -> dict:
-    """调用者明确识别页面内容后记录；页面结论不伪装成服务器 JSON 字段。"""
-    result = _base("page_observation", observed_at, context)
-    if page == "age_verification_required":
-        result["age_verification"] = "required"
-    elif page == "waitlist_invitation":
-        result["waitlist"] = "invited_to_join"
-    elif page == "waitlist_joined":
-        result["waitlist"] = "joined"
-    else:
-        raise ValueError("没有已核对的页面状态映射")
-    return result
-
-
 def classify_age_verification_status(data: dict, *, observed_at: str | None = None,
                                      context: dict | None = None) -> dict:
     """App GET /hatch/age_verification/status 的独立状态，不混用 Web ccvStatus。"""

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from platforms.muse.account_status import (
-    CREDENTIAL_FIELDS, classify_admission_status, classify_completion_response, classify_page_observation,
+    CREDENTIAL_FIELDS, classify_admission_status, classify_completion_response,
     classify_age_verification_status,
 )
 
@@ -54,16 +54,6 @@ def test_available_false_does_not_negate_joined_waitlist():
     assert classify_admission_status({'waitlistStatus':'waitlisted', 'waitlistAvailable':False})['waitlist'] == 'joined'
 
 
-def test_screenshot_invitation_and_joined_are_distinct():
-    assert classify_page_observation('waitlist_invitation')['waitlist'] == 'invited_to_join'
-    assert classify_page_observation('waitlist_joined')['waitlist'] == 'joined'
-    result = classify_page_observation('age_verification_required')
-    assert result['age_verification'] == 'required'
-    assert result['activation'] == 'unknown'
-    assert result['source'] == 'page_observation'
-    assert result['observed_at'] is None
-
-
 def test_activation_and_vm_are_not_chat_test():
     result = classify_admission_status({'hasCompletedActivation':True,'hasProvisionedVm':True,'hasHatchAccess':True})
     assert result['activation'] == 'completed'
@@ -72,9 +62,9 @@ def test_activation_and_vm_are_not_chat_test():
 
 def test_independent_snapshots_never_merge_other_session_or_account():
     old = classify_admission_status({'waitlistStatus':'waitlisted'}, context={'account_ref':'old','egress_ip':'192.0.2.1'})
-    current = classify_page_observation('age_verification_required', context={'account_ref':'new','egress_ip':'192.0.2.2','proxy_url':'secret'})
+    current = classify_age_verification_status({'state':'REQUIRED'}, context={'account_ref':'new','egress_ip':'192.0.2.2','proxy_url':'secret'})
     assert old['waitlist'] == 'joined'
-    assert current['waitlist'] == 'unknown'
+    assert current['age_verification'] == 'required'
     assert current['context']['account_ref'] == 'new'
     assert 'proxy_url' not in current['context']
 
