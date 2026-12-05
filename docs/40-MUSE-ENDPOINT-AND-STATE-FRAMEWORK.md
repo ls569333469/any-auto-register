@@ -160,3 +160,35 @@
 | `CREDIT_CARD` | 信用卡年龄确认 | 需真实卡片 |
 | `FACEBOOK` | 通过 Facebook 账号验证年龄 | 需 ≥18 的 FB 账号 |
 | `INSTAGRAM` | 通过 Instagram 账号验证年龄 | 需 ≥18 的 IG 账号 |
+
+### 6.4 年龄验证：三种"方法"在接口层并不都是可用的
+
+`activation_statuses.age_verification_methods = [CREDIT_CARD, FACEBOOK, INSTAGRAM]`（UI 展示用），
+但真正的验证入口 `/hatch/age_verification/start` **只接受 `SELFIE` 或 `ID`**：
+
+```
+POST /hatch/age_verification/start {"method":"FACEBOOK"} →
+400 enum 约束：Expected values '[SELFIE, ID]' but got FACEBOOK
+（INSTAGRAM / CREDIT_CARD 同样被拒）
+```
+
+而 `SELFIE` 与 `ID` 在该账号上又都返回：
+
+```
+403 {"title":"Method not allowed",
+     "detail":"This verification method is not available for this account",
+     "type":"method_not_allowed"}
+```
+
+**结论：该账号当前既不能自拍、也不能上传证件、也不能用社交账号——年龄验证通道对它是关闭的。**
+（CCV 的信用卡路径走 `/hatch/age_confirmation/*` 与 `/hatch/checkout/*`，属另一层，同样需要真实支付凭据。）
+
+### 6.5 语言（地区）实验：`ja_JP` 不改变结果
+
+| 步骤 | 结果 |
+| --- | --- |
+| `setprop persist.sys.locale ja-JP` + 重启实例 | 生效，App UA 变为 `FBLC/ja_JP` |
+| 注册 1 个账号（22:37） | `result_code=created`，`ccv=not_required`，`waitlist=waitlisted`，`cleared=False` |
+
+**语言不是放行的决定因素**（至少不立即改变）；App 界面上的「Muse 尚未在你的国家或地区开放」提示
+与该账号的服务端字段（`is_in_geoblocked_region=False`）并不一致，属 UI 文案层。
