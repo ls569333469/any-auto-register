@@ -72,6 +72,12 @@ def advance(attempt_id: int) -> dict:
             steps.append(f"accept_tos:{code}")
 
     act = _call(headers, "GET", "/hatch/activation_statuses", query)[1]
+    # 候补登记：has_cleared_acquisition=false 且 waitlist_status 为空时，
+    # 客户端状态机停在 REQUEST_WAITLIST，必须先 join 才会被服务端排队/放行。
+    if not act.get("waitlist_status") and act.get("waitlist_available") is True:
+        code, _ = _call(headers, "POST", "/hatch/waitlist/join", {})
+        steps.append(f"waitlist_join:{code}")
+
     if act.get("hatch_wearables_linked") is not True:
         code, _ = _call(headers, "POST", "/hatch/wearables/link", {})
         steps.append(f"wearables:{code}")

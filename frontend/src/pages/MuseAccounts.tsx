@@ -172,6 +172,7 @@ export default function MuseAccounts() {
       <div><Typography.Title level={3} style={{ margin: 0 }}>Muse {view === 'tasks' ? '注册任务' : '账号管理'}</Typography.Title>
         <Typography.Text type="secondary">{view === 'tasks' ? '查看执行过程、开户结果和保存状态' : '管理账号、注册记录与准入状态'}</Typography.Text></div>
       <Space><Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
+        <Button onClick={async () => { await apiFetch('/muse/accounts/refresh?limit=200', { method: 'POST' }).catch(() => undefined); await load() }}>刷新真实状态</Button>
         {view === 'accounts' && list === 'saved' && <Button icon={<DownloadOutlined />} onClick={() => void exportRecords()}>导出</Button>}
         {view === 'tasks' && <Button icon={<DownloadOutlined />} onClick={exportTasks}>导出任务记录</Button>}
         <Button type="primary" icon={<PlusOutlined />} disabled={!ready} onClick={() => { form.resetFields(); setRegisterOpen(true) }}>注册账号</Button>
