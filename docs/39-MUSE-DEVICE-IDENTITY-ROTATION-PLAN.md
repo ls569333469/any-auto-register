@@ -192,3 +192,57 @@ curl http://127.0.0.1:18082/device
 | `android_id` 模拟需实例关机 | MuMu 要求先 `--shutdown` 再 `simulation` |
 | 实例内存 | 本机需保留余量；若内存不足，做法 C 前先确认宿主机可用内存 |
 | 额度是否按自然日重置 | 未知，需跨日观测（可作为做法之外的第 4 条路） |
+
+---
+
+## 8. 实测结果（2026-12-05 20:35）
+
+### 8.1 结论速览
+
+| 做法 | 结果 | 判定 |
+| --- | --- | --- |
+| **A 只换 `android_id`** | 新 android_id = `a7f3c9e21b6d4085`，跑 1 单 → **`REQUIRED`** / `created_age_verification_required` | ❌ **无效** |
+| **B 换 `android_id` + 重装补丁包** | device_id / machine / fdid 全部更新，跑 1 单 → **`NOT_REQUIRED`** / `created` | ✅ **有效** |
+| C 新建实例 | 未执行（B 已解决问题） | 待用 |
+
+**结论：服务端按「App 级身份根」（`device_id` + `machine` + `fdid`）计额度，不认单独的 `android_id`。**
+
+### 8.2 身份变化对照
+
+| 身份项 | 轮换前 | 轮换后 |
+| --- | --- | --- |
+| `device_id` | `3b25749b-d2d1-4a55-9102-6dc8396b449c` | `da5e34a5-2100-4b62-b541-17d187df4027` |
+| `X-ANDROID-ID` | `d64f11798606588d` | `a7f3c9e21b6d4085` |
+| `X-FB-Integrity-Machine-Id` | `06kRa2G4CXSx8hHxuZoe1496` | `ZAMUa43RSc4ivQUXCwPGiWna` |
+| `X-FB-Family-Device-Id` | `1162EEBC-24EC-4FE4-A211-37B1985D42F9` | `6D3165DC-A87E-4132-88C2-755CB97614B3` |
+
+### 8.3 验证记录
+
+| 步骤 | 命令/接口 | 结果 |
+| --- | --- | --- |
+| 存档旧身份 | `GET /device` | 已存 `D:/systemCache/device-before-A.json` |
+| 关实例 → 设 android_id → 启实例 | `MuMuManager control shutdown` / `simulation -sk android_id` / `control launch` | ok |
+| 做法 A 验证 | `/health` `/client` `/device` | `ok` / `captured:true` / 仅 android_id 变化 |
+| 做法 A 建号 | 1 单 | **命中（REQUIRED）** |
+| 卸载 + 装 out37 补丁包 | `adb uninstall` / `adb install -r out37` | Success |
+| 做法 B 验证 | `/health` `/client` `/device` | `ok` / `captured:true` / **四项全变** |
+| 做法 B 建号 | 1 单（`v66o62cj994tm@iivyll.cc.cd`） | **干净（NOT_REQUIRED）**，`result_code=created` |
+
+### 8.4 重要经验（踩坑记录）
+
+| 坑 | 说明 |
+| --- | --- |
+| **`D:/systemCache/lspatch/muse-patched.apk/muse-398-lspatched.apk` 不能用** | 该文件里**没有** `assets/lspatch/modules/...`，装上去 App 能跑但模块不加载（`/health` 连接被拒） |
+| **正确补丁包** | `D:/systemCache/lspatch/out37/muse-398-lspatched.apk`（含 `assets/lspatch/modules/com.dsh.musetest.apk`、`loader.dex`、`origin.apk`） |
+| 判别方法 | 解压检查是否存在 `assets/lspatch/modules/*.apk`；没有就是「未内嵌模块」的包 |
+| 端口转发 | 重装后必须重新 `adb forward tcp:18081 tcp:18081`，否则 `/health` 不通 |
+| `android_id` 生效条件 | 必须实例关机状态下 `simulation`，再 `launch` |
+
+### 8.5 对生产的含义
+
+| 项 | 结论 |
+| --- | --- |
+| 额度单位 | **按设备（App 身份根）**，不是按 IP、不是按 android_id |
+| 轮换成本 | 一次重装约 2 分钟（无需新建实例） |
+| 建议阈值 | 观察到单设备干净约 **50 单**后开始全命中 → 到 45 单即轮换 |
+| 老账号影响 | 无（查询用库内保存的身份头 + token） |
