@@ -91,6 +91,21 @@ async def lifespan(app: FastAPI):
             print(f"[OK] Muse 批量续跑: {resumed} 个批次")
     except Exception as exc:  # noqa: BLE001
         print(f"[WARN] Muse 批量续跑失败: {type(exc).__name__}")
+    # Muse 账号推进循环：每 5 分钟补齐条款/穿戴/VM，并回写真实状态
+    def muse_advance_loop():
+        import time as _time
+        while True:
+            _time.sleep(300)
+            try:
+                from platforms.muse.advance import advance_pending
+                counts = advance_pending(limit=40)
+                if counts:
+                    print(f"[MUSE] 定时推进: {counts}")
+            except Exception as exc:  # noqa: BLE001
+                print(f"[WARN] Muse 定时推进失败: {type(exc).__name__}")
+
+    import threading as _threading
+    _threading.Thread(target=muse_advance_loop, name="muse_advance_loop", daemon=True).start()
     from services.solver_manager import start_async
     start_async()
     yield

@@ -458,6 +458,13 @@ class BatchRunner:
             self.submitted += 1
             row = self._latest_attempt(task_id) if task_id else None
             record = self._record(task_id, status, row)
+            # 注册完成后立即补齐条款/穿戴/VM，并把真实状态写回库（页面才显示正确）
+            if row is not None:
+                try:
+                    from platforms.muse.advance import advance as _advance
+                    _advance(row.id)
+                except Exception:  # noqa: BLE001
+                    pass
             self.completed += 1
             if record.get("age_state") == "REQUIRED":
                 self.gated += 1
