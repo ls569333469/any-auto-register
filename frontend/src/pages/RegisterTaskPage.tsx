@@ -53,7 +53,11 @@ import { apiFetch } from '@/lib/utils'
 const { Text } = Typography
 
 export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { initialPlatform?: string }) {
+  // 支持 /register?platform=muse 直达；否则用路由传入的默认平台
+  const startPlatform = new URLSearchParams(window.location.search).get('platform') || initialPlatform
   const [form] = Form.useForm()
+  // 表单里选中的平台：批量面板必须跟随这个值，而不是路由传入的初始值
+  const [selectedPlatform, setSelectedPlatform] = useState(startPlatform)
   const [task, setTask] = useState<any>(null)
   const [polling, setPolling] = useState(false)
   const [icloudAccounts, setIcloudAccounts] = useState<ICloudAccount[]>([])
@@ -72,7 +76,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
 
   useEffect(() => {
     apiFetch('/config').then((cfg) => {
-      const currentPlatform = form.getFieldValue('platform') || initialPlatform
+      const currentPlatform = form.getFieldValue('platform') || startPlatform
       const configMailProvider = String(cfg.mail_provider || 'luckmail')
       const usesMailImport = isMailImportProvider(configMailProvider)
       const configuredExecutor = normalizeExecutorForPlatform(currentPlatform, currentPlatform === 'muse' && ['1', 'true'].includes(String(cfg.muse_app_protocol_enabled)) ? 'protocol' : cfg.default_executor)
@@ -289,11 +293,13 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
         <p style={{ color: 'var(--text-muted)', marginTop: 4 }}>创建账号自动注册任务</p>
       </div>
 
-      {initialPlatform === 'muse' && <MuseBatchPanel />}
+      {selectedPlatform === 'muse' && <MuseBatchPanel />}
 
-      <Form form={form} layout="vertical" onFinish={submit} initialValues={{
-        platform: initialPlatform,
-        executor_type: normalizeExecutorForPlatform(initialPlatform, 'protocol'),
+      <Form form={form} layout="vertical" onFinish={submit}
+        onValuesChange={(changed) => { if (changed.platform) setSelectedPlatform(changed.platform) }}
+        initialValues={{
+        platform: startPlatform,
+        executor_type: normalizeExecutorForPlatform(startPlatform, 'protocol'),
         captcha_solver: 'yescaptcha',
         mail_provider: 'luckmail',
         mail_import_source: 'outlook',

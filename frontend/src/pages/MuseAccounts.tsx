@@ -174,7 +174,8 @@ export default function MuseAccounts() {
       <Space><Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
         {view === 'accounts' && list === 'saved' && <Button icon={<DownloadOutlined />} onClick={() => void exportRecords()}>导出</Button>}
         {view === 'tasks' && <Button icon={<DownloadOutlined />} onClick={exportTasks}>导出任务记录</Button>}
-        <Button type="primary" icon={<PlusOutlined />} disabled={!ready} onClick={() => { form.resetFields(); setRegisterOpen(true) }}>注册账号</Button></Space>
+        <Button type="primary" icon={<PlusOutlined />} disabled={!ready} onClick={() => { form.resetFields(); setRegisterOpen(true) }}>注册账号</Button>
+        <Button onClick={() => navigate('/register?platform=muse')}>批量自动注册</Button></Space>
     </Space>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
     {protocol && !ready && <Alert type="warning" showIcon message="Muse App协议当前不可用，请核对后端版本与功能开关" style={{ marginBottom: 16 }} />}
