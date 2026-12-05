@@ -89,6 +89,38 @@ DEFAULT_PARAMS = {
 }
 
 # 前端渲染用：分组 + 类型 + 默认值 + 取值范围 + 说明
+
+# 运行预设：一键套用参数组合（用户仍可覆盖任意单项）
+PRESETS = {
+    "fast": {
+        "label": "极速（吞吐优先，命中核验概率上升）",
+        "values": {
+            "interval_seconds": 5,
+            "concurrency": 2,
+            "stop_on_age_gate": False,
+            "max_failures": 20,
+        },
+    },
+    "balanced": {
+        "label": "均衡（默认）",
+        "values": {
+            "interval_seconds": 60,
+            "concurrency": 1,
+            "stop_on_age_gate": True,
+            "max_failures": 10,
+        },
+    },
+    "safe": {
+        "label": "稳妥（docs/16 实测最稳区间）",
+        "values": {
+            "interval_seconds": 600,
+            "concurrency": 1,
+            "stop_on_age_gate": True,
+            "max_failures": 6,
+        },
+    },
+}
+
 PARAM_SCHEMA = [
     # 批次
     {"key": "count", "group": "批次", "label": "注册数量", "type": "int",
@@ -135,6 +167,12 @@ PARAM_SCHEMA = [
 ]
 
 
+def preset_meta() -> list[dict]:
+    """给前端：预设按钮。"""
+    return [{"key": key, "label": value["label"], "values": value["values"]}
+            for key, value in PRESETS.items()]
+
+
 def param_meta() -> list[dict]:
     """给前端：schema + 默认值合并输出。"""
     merged = []
@@ -147,6 +185,9 @@ def param_meta() -> list[dict]:
 
 def _merge_params(raw: dict | None) -> dict:
     params = dict(DEFAULT_PARAMS)
+    preset = str((raw or {}).get("preset") or "").strip().lower()
+    if preset in PRESETS:
+        params.update(PRESETS[preset]["values"])
     params.update(raw or {})
     for key in ("count", "concurrency", "interval_seconds", "timeout_seconds",
                 "retry_times", "max_failures", "cooldown_after_gate_seconds",

@@ -181,6 +181,7 @@ def _batch_summary(row: muse_batch.MuseBatch) -> dict:
 def batch_schema():
     """返回参数清单与默认值，前端据此生成表单（新增参数无需改前端）。"""
     return {"defaults": muse_batch.DEFAULT_PARAMS,
+            "presets": muse_batch.preset_meta(),
             "schema": muse_batch.param_meta()}
 
 

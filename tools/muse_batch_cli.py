@@ -50,6 +50,8 @@ def main() -> int:
     parser.add_argument("--attest-mode", default="local")
     parser.add_argument("--otp-mode", default="auto")
     parser.add_argument("--proxy", default="")
+    parser.add_argument("--preset", default="",
+                        help="fast / balanced / safe")
     parser.add_argument("--watch", type=int, default=0, help="轮询秒数，0 表示不等")
     args = parser.parse_args()
 
@@ -66,6 +68,7 @@ def main() -> int:
         return 0
 
     params = {
+        "preset": args.preset or None,
         "count": args.count,
         "concurrency": args.concurrency,
         "interval_seconds": args.interval,

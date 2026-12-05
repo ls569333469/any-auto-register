@@ -32,6 +32,7 @@ const GROUP_ORDER = ['批次', '节奏', '策略', '网络', '引擎', '资料',
 
 export default function MuseBatchPanel() {
   const [schema, setSchema] = useState<FieldMeta[]>([])
+  const [presets, setPresets] = useState<{ key: string; label: string; values: Record<string, unknown> }[]>([])
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [batches, setBatches] = useState<BatchSummary[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
@@ -41,10 +42,16 @@ export default function MuseBatchPanel() {
     apiFetch('/muse/batches/schema')
       .then((data: any) => {
         setSchema(data.schema as FieldMeta[])
+        setPresets((data.presets || []) as any)
         setValues(data.defaults as Record<string, unknown>)
       })
       .catch(() => message.error('参数清单加载失败'))
   }, [])
+
+  const applyPreset = (presetValues: Record<string, unknown>) => {
+    setValues((prev) => ({ ...prev, ...presetValues }))
+    message.success('已套用预设参数（仍可单独修改）')
+  }
 
   const refreshBatches = () => {
     apiFetch('/muse/batches?limit=10')
@@ -137,8 +144,18 @@ export default function MuseBatchPanel() {
   return (
     <Card title="批量自动注册（参数全可自定义）" style={{ marginBottom: 16 }}>
       <Alert type="info" showIcon style={{ marginBottom: 12 }}
-        message="间隔与并发直接影响命中率"
-        description="docs/16 实测：同实例 4~5 分钟间隔 5/5 干净，压到 1~4 分钟仅 1/4 干净。建议间隔 ≥600 秒、并发 1。" />
+        message="先选运行预设，再按需改单项"
+        description="极速=5 秒间隔/并发 2（命中风险高）；均衡=60 秒；稳妥=600 秒（docs/16 实测最稳）。" />
+
+      {presets.length > 0 && (
+        <Space style={{ marginBottom: 12 }}>
+          {presets.map((preset) => (
+            <Button key={preset.key} onClick={() => applyPreset(preset.values)}>
+              {preset.label}
+            </Button>
+          ))}
+        </Space>
+      )}
 
       {grouped.map(({ group, fields }) => (
         <div key={group} style={{ marginBottom: 12 }}>
