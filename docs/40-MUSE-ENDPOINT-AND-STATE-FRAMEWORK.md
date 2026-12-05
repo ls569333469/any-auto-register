@@ -1,0 +1,113 @@
+# 40 Muse 接口/状态机框架（从「猜」改为「按规则执行」）
+
+日期：2026-12-05。**目的**：把已有的 APK 反编译结论变成可执行的规则，避免再靠猜测去试接口。
+
+---
+
+## 1. 唯一的规则来源（三份，不再另找）
+
+| 来源 | 提供什么 | 用法 |
+| --- | --- | --- |
+| `muse-re/out/sources/.../StefiHatchPath.java` | **全部 54 个 `/hatch` 路径**及所属类 | 接口的唯一权威清单 |
+| `muse-re/ACCOUNT-STATE-MAP.md` §2/§4 | `ActivationState` 17 态判定顺序 + **每个状态客户端下一步** | 动作的唯一权威依据 |
+| `muse-re/QA-13-VERIFY.md` / `R1-R10-VERIFY.md` | 字段语义、请求形状、必填字段 | 参数的唯一权威依据 |
+
+**纪律（本文件生效后必须遵守）**：
+
+1. 任何新动作，必须先能在 `ACCOUNT-STATE-MAP §4` 的状态表里找到对应的一步；找不到 → **不做**。
+2. 任何接口，必须先在注册表里确认存在、且请求模型来自 APK（不试猜字段）。
+3. 现象与规则冲突时，先回查这三份文档，而不是新开实验。
+
+---
+
+## 2. 接口注册表（自动生成，可重复跑）
+
+生成脚本：[tools/endpoint_registry.py](../tools/endpoint_registry.py)
+产物：`outputs/muse-endpoints.csv`
+
+统计（2026-12-05）：
+
+| 分类 | 数量 |
+| --- | --- |
+| 已使用（HAR 里有真实调用） | **11** |
+| 代码引用但未实际走过 | 6 |
+| **状态机需要但从未调用** | **4** |
+| 未使用且与状态机无关 | 37（不做） |
+
+### 2.1 状态机需要、但我们从未调用的 4 个
+
+| 接口 | 所属状态 | 说明 |
+| --- | --- | --- |
+| `/hatch/auth/register_completion_linked` | `NAME_REQUIRED` | 带名字补全（`supports_name_completion`） |
+| `/hatch/cvm-chip-selection` | `CONFIDENTIAL_VM_SETUP` | 选 VM 机型（需 `env_id` 等） |
+| `/hatch/invite_code/redeem` | `REQUEST_INVITE_CODE` | 兑换邀请码（需 `{code}`） |
+| `/hatch/vm/wake` | `VM_PROVISIONING` | 唤醒 VM（需 `vm_id`） |
+
+**注意**：这 4 个都属「其它状态」的下一步，与我们当前账号所处状态无关（见 §3）。
+
+---
+
+## 3. 状态机 → 动作映射（唯一允许的动作表）
+
+| 当前状态 | 允许的客户端动作 | 我们的账号是否处于该状态 |
+| --- | --- | --- |
+| `RETOS` | `POST /hatch/accept_tos` | 否（`retos=null`） |
+| `REQUEST_WAITLIST` | `POST /hatch/waitlist/join` | 否（已 joined） |
+| **`ALREADY_WAITLISTED`** | **无（只轮询 `activation_statuses`）** | **是 ← 我们全部候补账号在这里** |
+| `REQUEST_INVITE_CODE` | `POST /hatch/invite_code/redeem` | 否（`invite_code_entry_available=False`） |
+| `DISCLOSURE_ToS` | `POST /hatch/accept_tos` | 否（已 True） |
+| `WEARABLES_LINKING` | `POST /hatch/wearables/link` | 否（已 True） |
+| `NAME_REQUIRED` | `register_completion_linked` | 否（`requires_name=False`） |
+| `CONFIDENTIAL_VM_SETUP` | `cvm-chip-selection` / `lease_vm` | 否（`is_vm_type_selection_required=False`） |
+| `VM_PROVISIONING` | `vm/wake` | 否（`has_provisioned_vm=False`） |
+| `AGE_VERIFICATION` | 自拍/证件/CCV | 否（`ccv_status=not_required`） |
+
+**结论（按规则，而非猜测）**：我们账号处于 `ALREADY_WAITLISTED`，
+而该状态在客户端**没有任何自助动作**——只能等服务端放行。
+
+---
+
+## 4. 由此得到的两个明确答案
+
+### 4.1 「为什么总能发现新接口」
+
+因为此前没有把 `StefiHatchPath` 的 54 个路径当规则用，而是遇到现象就临时试接口。
+本文件生效后：**接口清单固定、动作表固定**，不再有「新发现」这一说；
+超出 §3 动作表的调用一律不做。
+
+### 4.2 当前账号到底卡在哪
+
+| 层 | 状态 | 依据 |
+| --- | --- | --- |
+| 注册 | ✅ 成功 | `result_code=created` |
+| 条款 | ✅ 已记账 | `has_accepted_tos=True` |
+| 穿戴 | ✅ 已关联 | `hatch_wearables_linked=True` |
+| 年龄 | ✅ 不拦 | `age_verification.state=NOT_REQUIRED` |
+| **放行** | ⛔ **`ALREADY_WAITLISTED`** | 状态机规定此状态无客户端出口 |
+| VM | ⛔ 未交付 | 因未放行，`lease_vm` 返回「没有访问权限」 |
+
+### 4.3 邀请码在当前状态下是什么定位
+
+`GET /hatch/invite` 实测返回：
+
+```json
+{"invite_state":"eligible","has_redeemed_invite_code":false,
+ "show_redeem_button":true,
+ "title":"邀请好友，获得额外使用额度",
+ "subtitle":"邀请好友，只要 TA 在加入后 48 小时内通过设置兑现邀请码，你们就能分别获得 10 亿个 Muse 词元。"}
+```
+
+按文案与字段，**兑换入口的用途是「好友邀请的额外额度」**，且当前
+`invite_code_entry_available=False`（`activation_statuses` 里该开关为关）。
+因此「兑换码」不是本状态的放行手段；`0I2IH2` 返回 `inviteCodeInvalid` 是码本身无效。
+
+---
+
+## 5. 后续工作纪律（写死）
+
+| 规则 | 说明 |
+| --- | --- |
+| 阶段推进只按 §3 动作表 | 表里没有的动作，不写代码、不发请求 |
+| 新接口进入代码前 | 必须先更新本注册表并注明所属状态 |
+| 任何实验 | 必须先声明「验证哪条规则」，并给出通过/不通过的判据 |
+| 现象与文档冲突 | 以 APK 文档为准，冲突写入「待确认」；不据冲突结论改代码 |
