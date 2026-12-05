@@ -520,13 +520,36 @@ class MuseAppRegistrationEngine:
         }
         self.public["client_context"]["proxy_policy"] = "pinned_for_flow"
         self.public.update(send_otp_region=region, registration_exit=deepcopy(exit_evidence))
+        # HAR 记录：每一步请求落盘，便于与 MuMu 手工操作逐参数对比
+        har_recorder = None
+        try:
+            from .har import HarRecorder
+            har_dir = self.extra.get("muse_har_dir") or str(
+                __import__("pathlib").Path(__file__).resolve().parents[2] / "outputs" / "har")
+            override = {}
+            if transport == "tigon":
+                try:
+                    import requests as _rq
+                    dev = _rq.get("http://127.0.0.1:18081/device", timeout=8,
+                                  proxies={"http": None, "https": None}).json()
+                    override = dict(dev.get("headers") or {})
+                    if dev.get("user_agent"):
+                        override["User-Agent"] = dev["user_agent"]
+                        override["X-FB-Device-ID"] = dev.get("device_id", "")
+                except Exception:  # noqa: BLE001
+                    override = {}
+            har_recorder = HarRecorder(har_dir, f"{self.journal.waterfall_id}-{address}",
+                                       override_headers=override)
+        except Exception:  # noqa: BLE001
+            har_recorder = None
         client = MuseAppClient(proxy_url=self.platform.config.proxy,
                                context=AppContext(device_id, self.journal.waterfall_id),
                                checkpoint=self.checkpoint, before_request=self.journal.before_request,
                                capture=self.journal.capture, transport=transport,
                                identity=identity, attestation_mode=attest_mode,
                                attestation_url=(self.extra.get("muse_attest_provider_url")
-                                                if attest_mode == "module" else None))
+                                                if attest_mode == "module" else None),
+                               har=har_recorder)
         self.log(f"Muse 传输={transport} attestation={attest_mode} device_id={device_id}")
         if transport == "tigon":
             self.log(f"Muse Tigon 传输：device_id 使用 App 实际值 {device_id}")

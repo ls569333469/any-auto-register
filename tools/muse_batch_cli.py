@@ -32,24 +32,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Muse 批量注册 CLI")
     parser.add_argument("--list", action="store_true", help="列出批次")
     parser.add_argument("--id", type=int, help="跟踪指定批次")
-    parser.add_argument("--count", type=int, default=1)
-    parser.add_argument("--concurrency", type=int, default=1)
-    parser.add_argument("--interval", type=int, default=600, help="提交间隔（秒）")
-    parser.add_argument("--timeout", type=int, default=600, help="单任务超时（秒）")
-    parser.add_argument("--retry", type=int, default=0)
-    parser.add_argument("--max-failures", type=int, default=10)
-    parser.add_argument("--start-delay", type=int, default=0)
-    parser.add_argument("--year-min", type=int, default=1988)
-    parser.add_argument("--year-max", type=int, default=1999)
-    parser.add_argument("--activate", type=int, default=1)
-    parser.add_argument("--auto-profile", type=int, default=1)
-    parser.add_argument("--auto-terms", type=int, default=1)
-    parser.add_argument("--set-name", type=int, default=1)
-    parser.add_argument("--stop-on-gate", type=int, default=1)
-    parser.add_argument("--transport", default="tigon")
-    parser.add_argument("--attest-mode", default="local")
-    parser.add_argument("--otp-mode", default="auto")
-    parser.add_argument("--proxy", default="")
+    parser.add_argument("--count", type=int, default=None)
+    parser.add_argument("--concurrency", type=int, default=None)
+    parser.add_argument("--interval", type=int, default=None, help="提交间隔（秒）")
+    parser.add_argument("--timeout", type=int, default=None, help="单任务超时（秒）")
+    parser.add_argument("--retry", type=int, default=None)
+    parser.add_argument("--max-failures", type=int, default=None)
+    parser.add_argument("--start-delay", type=int, default=None)
+    parser.add_argument("--year-min", type=int, default=None)
+    parser.add_argument("--year-max", type=int, default=None)
+    parser.add_argument("--activate", type=int, default=None)
+    parser.add_argument("--auto-profile", type=int, default=None)
+    parser.add_argument("--auto-terms", type=int, default=None)
+    parser.add_argument("--set-name", type=int, default=None)
+    parser.add_argument("--stop-on-gate", type=int, default=None)
+    parser.add_argument("--transport", default=None)
+    parser.add_argument("--attest-mode", default=None)
+    parser.add_argument("--otp-mode", default=None)
+    parser.add_argument("--proxy", default=None)
     parser.add_argument("--preset", default="",
                         help="fast / balanced / safe")
     parser.add_argument("--watch", type=int, default=0, help="轮询秒数，0 表示不等")
@@ -67,27 +67,30 @@ def main() -> int:
         print(json.dumps(summary, ensure_ascii=False, indent=2)[:800])
         return 0
 
-    params = {
-        "preset": args.preset or None,
-        "count": args.count,
-        "concurrency": args.concurrency,
-        "interval_seconds": args.interval,
-        "timeout_seconds": args.timeout,
-        "retry_times": args.retry,
-        "max_failures": args.max_failures,
-        "start_delay_seconds": args.start_delay,
-        "birth_year_min": args.year_min,
-        "birth_year_max": args.year_max,
-        "activate": bool(args.activate),
-        "auto_profile": bool(args.auto_profile),
-        "auto_terms": bool(args.auto_terms),
-        "set_assistant_name": bool(args.set_name),
-        "stop_on_age_gate": bool(args.stop_on_gate),
-        "transport": args.transport,
-        "attest_mode": args.attest_mode,
-        "otp_mode": args.otp_mode,
-        "proxy": args.proxy,
-    }
+    params: dict = {"preset": args.preset or None}
+
+    def put(key: str, value):
+        if value is not None:
+            params[key] = value
+
+    put("count", args.count)
+    put("concurrency", args.concurrency)
+    put("interval_seconds", args.interval)
+    put("timeout_seconds", args.timeout)
+    put("retry_times", args.retry)
+    put("max_failures", args.max_failures)
+    put("start_delay_seconds", args.start_delay)
+    put("birth_year_min", args.year_min)
+    put("birth_year_max", args.year_max)
+    put("activate", None if args.activate is None else bool(args.activate))
+    put("auto_profile", None if args.auto_profile is None else bool(args.auto_profile))
+    put("auto_terms", None if args.auto_terms is None else bool(args.auto_terms))
+    put("set_assistant_name", None if args.set_name is None else bool(args.set_name))
+    put("stop_on_age_gate", None if args.stop_on_gate is None else bool(args.stop_on_gate))
+    put("transport", args.transport)
+    put("attest_mode", args.attest_mode)
+    put("otp_mode", args.otp_mode)
+    put("proxy", args.proxy)
     created = fetch("/api/muse/batches", "POST", {"params": params, "autostart": True})
     print(f"批次 #{created['id']} 已创建：目标 {created['params']['count']} 单，"
           f"间隔 {created['params']['interval_seconds']}s，并发 {created['params']['concurrency']}")

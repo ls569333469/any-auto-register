@@ -502,6 +502,13 @@ def start_batch(batch_id: int) -> BatchRunner:
             raise ValueError(f"批次不存在: {batch_id}")
         params = _merge_params(json.loads(batch.params_json or "{}"))
     runner = BatchRunner(batch_id, params)
+    # 续跑：沿用库里已有进度，避免重启后计数归零
+    runner.submitted = batch.submitted or 0
+    runner.completed = batch.completed or 0
+    runner.success = batch.success or 0
+    runner.gated = batch.gated or 0
+    runner.failed = batch.failed or 0
+    runner._seq = runner.completed  # CSV 序号接着往上写
     with _LOCK:
         if batch_id in _RUNNERS and _RUNNERS[batch_id].state == "running":
             return _RUNNERS[batch_id]

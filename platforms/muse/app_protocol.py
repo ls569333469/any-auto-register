@@ -152,7 +152,7 @@ class MuseAppClient:
                  identity: dict | None = None,
                  attestation_url: str | None = None,
                  attestation_mode: str = "local",
-                 attestation_force: bool = False):
+                 attestation_force: bool = False, har=None):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
             proxies = {}
@@ -192,6 +192,7 @@ class MuseAppClient:
         self.challenge_source = "client"
         self.state = "new"
         self.events: list[dict] = []
+        self.har = har
         self._token = ""
         self._auth_state = ""
         self._email = ""
@@ -266,6 +267,23 @@ class MuseAppClient:
         if self.state != state:
             raise MuseAppError("state", "unexpected_state")
 
+
+    def _har_record(self, method: str, path: str, request_headers: dict,
+                    request_body: str, status, response_headers: dict,
+                    response_text: str, started: float) -> None:
+        """把一次请求写进 HAR（失败不影响主流程）。"""
+        if self.har is None:
+            return
+        try:
+            url = self.base_url + path
+            self.har.add(method=method, url=url, request_headers=request_headers,
+                         request_body=request_body, status=status,
+                         response_headers=response_headers,
+                         response_text=response_text,
+                         elapsed_ms=(monotonic() - started) * 1000)
+        except Exception:  # noqa: BLE001
+            pass
+
     def _post(self, stage: str, payload: dict, *, completion: bool = False) -> dict:
         self.checkpoint()  # 复用调用者的停止控制/代理 TTL，不在库中换 sid。
         headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": USER_AGENT,
@@ -290,6 +308,10 @@ class MuseAppClient:
                                    proxies=dict(self._proxies), timeout=(10, 30),
                                    stream=True, allow_redirects=False) as response:
                 status = response.status_code
+                self._har_record("POST", "/hatch/auth/" + stage, headers,
+                                 __import__("json").dumps(wire_payload, ensure_ascii=False),
+                                 status, dict(getattr(response, "headers", {}) or {}),
+                                 "", started)
                 event["response_received_at"] = datetime.now(timezone.utc).isoformat()
                 event["http_status"] = status
                 try:
@@ -466,6 +488,7 @@ class MuseAppClient:
 
     def raw_post(self, path: str, payload: dict) -> tuple[int, dict]:
         """开户后激活阶段用：直接对 hatch 路径发请求，带上当前 token。"""
+        started = monotonic()
         request = self.transport.post(self.base_url + path, json=payload,
                                       headers=self._token_headers(), timeout=(10, 30),
                                       stream=True, allow_redirects=False)
@@ -477,10 +500,16 @@ class MuseAppClient:
             close = getattr(request, "close", None)
             if callable(close):
                 close()
+        self._har_record("POST", path, self._token_headers(),
+                         json.dumps(payload, ensure_ascii=False),
+                         getattr(request, "status_code", None),
+                         dict(getattr(request, "headers", {}) or {}),
+                         (getattr(request, "text", "") or ""), started)
         return getattr(request, "status_code", -1), body
 
     def raw_get(self, path: str, params: dict | None = None) -> tuple[int, dict]:
         """激活阶段读取状态用：GET + 当前 token（与 raw_post 同一套头部）。"""
+        started = monotonic()
         request = self.transport.get(self.base_url + path, params=params,
                                      headers=self._token_headers(), timeout=(10, 30),
                                      stream=True, allow_redirects=False)
@@ -492,6 +521,10 @@ class MuseAppClient:
             close = getattr(request, "close", None)
             if callable(close):
                 close()
+        self._har_record("GET", path, self._token_headers(), "",
+                         getattr(request, "status_code", None),
+                         dict(getattr(request, "headers", {}) or {}),
+                         (getattr(request, "text", "") or ""), started)
         return getattr(request, "status_code", -1), body
 
     def _token_headers(self) -> dict:
@@ -584,6 +617,9 @@ class MuseAppClient:
                                   proxies=dict(self._proxies), timeout=(10, 30),
                                   stream=True, allow_redirects=False) as response:
                 observation["http_status"] = response.status_code
+                self._har_record("GET", path, headers, "", response.status_code,
+                                 dict(getattr(response, "headers", {}) or {}),
+                                 "", started)
                 observation["response_received_at"] = datetime.now(timezone.utc).isoformat()
                 try:
                     observation["connection"] = connection_evidence(response)

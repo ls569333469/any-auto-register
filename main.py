@@ -83,6 +83,14 @@ async def lifespan(app: FastAPI):
         print(f"[WARN] 插件目录: {message}")
     from core.scheduler import scheduler
     scheduler.start()
+    # 批量注册续跑：上次未完成的 Muse 批次在重启后继续（进度在库里）
+    try:
+        from platforms.muse.batch import resume_running_batches
+        resumed = resume_running_batches()
+        if resumed:
+            print(f"[OK] Muse 批量续跑: {resumed} 个批次")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] Muse 批量续跑失败: {type(exc).__name__}")
     from services.solver_manager import start_async
     start_async()
     yield
