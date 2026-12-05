@@ -1,0 +1,204 @@
+# 38 Muse 邀请码批量兑换方案
+
+日期：2026-12-05。前置：[03 架构](03-MUSE-AUTO2-PLUGIN-EXECUTION-PLAN.md)（平台插件 + 协议层 + 存储 + 任务流水）、[26 激活链路](26-MUSE-ACTIVATION-CHAIN-RESULTS.md)、[35 状态模型](35-MUSE-LIMITS-ANALYSIS.md)。
+
+**目标**：输入邀请码（可批量），让指定账号完成兑换，兑换后自动进入后续激活链路（`admitted` → VM）。
+
+---
+
+## 1. 客户端证据（已从 APK 源码确认）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `POST /hatch/invite_code/redeem`（`StefiHatchPath` 与 `ConnectionsInvitesStefiPath` 同一路径） |
+| 请求模型 | `RedeemInviteCodeRequestJson` —— **只有一个字段 `code`** |
+| 响应模型 | `RedeemInviteCodeResponseJson` —— **只有一个字段 `waitlist_status`** |
+| 错误模型 | `{"type": "...", "detail": "..."}`，类型集合固定四种 |
+| 相关接口 | `POST /hatch/invite_code/generate`（生成码）、`GET /hatch/feature_invites/mine`（我发出的邀请） |
+| 客户端状态影响 | 兑换后 `updateHasRedeemedInviteCode(result)` → `has_redeemed_invite_code=true` |
+
+### 1.1 错误类型对照（`InviteCodeServerErrorKt.USER_FACING_ERROR_TYPES`）
+
+| 服务端 `type` | 客户端展示分类 | 含义 | 我们该怎么做 |
+| --- | --- | --- | --- |
+| `inviteCodeInvalid` | `invalid_code` | 码不存在/格式错 | 换码，不重试 |
+| `inviteCodeUsedUp` | `code_used_up` | 码已被用尽 | 标记该码作废，换号换码 |
+| `inviteCodeRevoked` | `code_revoked` | 码被撤销 | 标记作废 |
+| `inviteCodeWindowExpired` | `redemption_window_expired` | 兑换窗口过期 | 标记过期 |
+
+> 这四类都是**码本身的问题**，与账号无关 → 绝不重试同一码。
+
+---
+
+## 2. 与现有架构的衔接
+
+现有链路（已跑通，40+ 账号 `FULLY_ACTIVATED`）：
+
+```
+建号 → accept_tos(disclosure_text) → wearables/link → lease_vm(type=0) → admitted + vm
+                                                          ↑
+                                                  本方案插在这里
+```
+
+**邀请码兑换的位置**：在 `accept_tos` 之后、`lease_vm` 之前。
+
+兑换成功后服务端会改 `waitlist_status`（可能直接 `ADMITTED`），此时 `lease_vm` 就能拿到 VM。
+因此**兑换完成后必须立刻调用 `platforms/muse/advance.py::advance()`**，否则账号会停在候补态。
+
+```
+账号 → [兑换 redeem] → 成功 → advance()（刷新 + 补 lease_vm + 回写状态）
+                     → 失败 → 记录错误类型，不重试该码
+```
+
+---
+
+## 3. 数据模型（新增表）
+
+### 3.1 `muse_invite_codes`
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | int | 主键 |
+| `code` | str（唯一） | 邀请码原文 |
+| `status` | str | `available` / `used` / `invalid` / `expired` / `revoked` |
+| `bound_email` | str | 成功绑定到哪个账号（一码一账号） |
+| `bound_at` | datetime | 绑定时间 |
+| `attempts` | int | 尝试次数（失败也计） |
+| `last_error` | str | 最近一次错误类型 |
+
+**核心约束：一码一账号**（`used` 后不再分配给其它账号，避免 `code_used_up` 浪费）。
+
+### 3.2 `muse_invite_runs`
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` / `created_at` / `state` | 批次标识与状态 |
+| `params_json` | 全部参数（见 §4） |
+| `submitted` / `success` / `failed` / `codes_exhausted` | 计数 |
+| `csv_path` | 明细导出路径 |
+
+---
+
+## 4. 参数（全部可自定义，沿用 batch 的 schema 模式）
+
+| 参数 | 默认 | 说明 |
+| --- | --- | --- |
+| `codes` | — | 邀请码列表（多行粘贴 / 文件导入） |
+| `target_mode` | `auto` | `auto`=自动挑未兑换的候选账号；`emails`=指定邮箱；`recent`=最近 N 个 |
+| `target_emails` | [] | `target_mode=emails` 时使用 |
+| `target_limit` | 10 | 目标账号上限 |
+| `only_unredeemed` | true | 只对 `has_redeemed_invite_code != true` 的账号操作 |
+| `interval_seconds` | 30 | 两次兑换之间的间隔 |
+| `concurrency` | 1 | 固定 1（同一设备单会话） |
+| `max_failures` | 5 | 连续失败上限 |
+| `stop_when_codes_exhausted` | true | 码用尽即停 |
+| `auto_advance` | true | 兑换成功后立即走 `advance()` |
+
+---
+
+## 5. 接口设计（`api/muse.py` 追加）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/muse/invites/import` | 导入码：`{"codes": ["...", ...]}`，返回新增/重复/去重后数量 |
+| `GET` | `/api/muse/invites` | 码池统计：`available / used / invalid / expired` + 最近记录 |
+| `POST` | `/api/muse/invites/runs` | 创建兑换任务（参数见 §4），返回批次 |
+| `GET` | `/api/muse/invites/runs/{id}` | 进度：成功/失败/剩余码/下一个账号 |
+| `POST` | `/api/muse/invites/runs/{id}/stop` | 停止 |
+| `POST` | `/api/muse/invites/runs/{id}/resume` | 续跑（与批次的续跑同语义） |
+| `GET` | `/api/muse/invites/runs/{id}/csv` | 明细导出 |
+
+**执行器**：新增 `platforms/muse/invite.py`，与 `batch.py` 同构（线程 worker + 间隔闸门 + 进度落库 + CSV）。
+
+---
+
+## 6. 执行流程（单次兑换）
+
+```
+1. 取一个 available 码 + 一个候选账号（未兑换）
+2. 用账号凭证构造请求头（abra_access_token + device_identity）
+3. POST /hatch/invite_code/redeem  body={"code": "..."}
+4. 解析结果：
+   200 且 waitlist_status 存在 → 成功
+   4xx type ∈ 四类码错误    → 失败，码标记为 invalid/expired/revoked/used
+   其它（401/403/5xx）      → 账号侧问题，码回池，记录并跳过该账号
+5. 成功：把码标记 used + bound_email；回读 activation_statuses
+   → 若 auto_advance：调 advance()（补 lease_vm）
+6. 写 CSV 一行：时间/账号/码/结果/错误类型/兑换后 waitlist/是否拿到 VM
+```
+
+---
+
+## 7. 前端交互
+
+Muse 账号页新增 **「邀请码」** 入口（与「批量自动注册」并列）：
+
+| 控件 | 说明 |
+| --- | --- |
+| 邀请码输入 | 多行文本框（一行一个），显示去重后数量 |
+| 目标账号范围 | 自动 / 最近 N 个 / 指定邮箱 |
+| 间隔（秒） | 默认 30 |
+| 兑换后自动激活 | 开关，默认开 |
+| 启动按钮 | 创建并启动兑换任务 |
+| 进度区 | 成功 x / 失败 y / 剩余码 z / 当前账号 |
+| 结果表 | 账号 · 码 · 结果 · 错误类型 · 兑换后状态 |
+| 导出 | CSV |
+
+**颜色**：成功绿；`code_used_up` / `invalid_code` 红；`redemption_window_expired` 橙。
+
+---
+
+## 8. 实施步骤
+
+| 步 | 内容 | 产出 |
+| --- | --- | --- |
+| **0** | **请求形状探测**：拿 1 个码 + 1 个账号，验证 `{"code": x}` 是否被接受（客户端还有两个布尔参数，先用最小体探测） | 探测记录 + HAR |
+| 1 | `platforms/muse/invite.py`：码池 + worker + 结果解析 | 执行器 |
+| 2 | 建表 `muse_invite_codes` / `muse_invite_runs` | 迁移 |
+| 3 | `api/muse.py` 六个端点 | 接口 |
+| 4 | 前端「邀请码」面板 | UI |
+| 5 | 实跑：3 个码 × 3 个账号验证 | 验收数据 |
+| 6 | 回归测试 `pytest -k muse` | 全绿 |
+
+---
+
+## 9. 验收标准
+
+| # | 判据 |
+| --- | --- |
+| A1 | 导入去重正确（重复码不重复入库） |
+| A2 | 一码只成功绑定一个账号，重复使用会被服务端拒绝且码不回收 |
+| A3 | 四类码错误全部被正确分类并落库 |
+| A4 | 兑换成功后账号在 15 分钟内到达 `FULLY_ACTIVATED`（auto_advance 生效） |
+| A5 | 中断后 `resume` 能从中断处继续，不重复消耗码 |
+
+---
+
+## 10. 风险与边界
+
+| 风险 | 处理 |
+| --- | --- |
+| 码是一次性资源，试探会消耗 | **探测阶段用已作废码或单码单账号**；正式跑时一码一账号、不重试 |
+| 兑换接口可能有额外布尔参数（客户端传了 2 个） | 步骤 0 先探测；若必须，再补参数并写入 `muse_*` extra |
+| 兑换成功但服务端未立刻放行 | `auto_advance` + 后台 2 分钟循环兜底 |
+| 账号侧 401（凭证过期） | 跳过并标记 `no_token`，不消耗码 |
+| 码来源不明（无效/过期） | 全部标 `invalid/expired`，不再复用 |
+
+---
+
+## 11. 已确认的字段速查（实现时直接照抄）
+
+```jsonc
+// 请求
+POST /hatch/invite_code/redeem
+{"code": "ABC123"}
+
+// 成功响应
+{"waitlist_status": "admitted"}   // 也可能是 "waitlisted"
+
+// 失败响应
+{"type": "inviteCodeInvalid", "detail": "..."}
+// type 取值：inviteCodeInvalid | inviteCodeUsedUp | inviteCodeRevoked | inviteCodeWindowExpired
+```
+
+**请求头**：与其它 Muse 接口一致 —— `Authorization: Bearer <abra_access_token>` + 设备身份四件套（`X-FB-Device-ID` / `X-ANDROID-ID` / `X-FB-Integrity-Machine-Id` / `X-FB-Family-Device-Id`），经 tigon 模块 `/forward` 发出。
