@@ -27,6 +27,25 @@ from .app_terms import completion_itemized_terms, validate_confirmation
 from .attestation_client import AttestationClient, AttestationError, new_challenge
 
 
+def apply_ua_profile(user_agent: str, profile: dict | None) -> str:
+    """把 UA 里的 FBDV/FBMF/FBBD/FBCR 替换成 profile 指定的值（来源见 AuraUserAgent.java:108-111）。"""
+    if not user_agent or not profile:
+        return user_agent
+    import re
+
+    out = user_agent
+    for key in ("FBDV", "FBMF", "FBBD", "FBCR", "FBLC"):
+        value = str(profile.get(key) or "").strip()
+        if not value:
+            continue
+        pattern = re.compile(key + r"/([^;\]]*)")
+        if pattern.search(out):
+            out = pattern.sub(f"{key}/{value}", out, count=1)
+        else:
+            out = out.replace("[", f"[{key}/{value};", 1)
+    return out
+
+
 class MuseAppError(NonRetryableRegisterError):
     def __init__(self, stage: str, code: str, status: int | None = None, server_type=None,
                  required_interactions=(), interaction_details=()):
@@ -153,7 +172,8 @@ class MuseAppClient:
                  attestation_url: str | None = None,
                  attestation_mode: str = "local",
                  attestation_force: bool = False, har=None,
-                 send_region: bool = False):
+                 send_region: bool = False,
+                 ua_profile: dict | None = None):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
             proxies = {}
@@ -188,6 +208,16 @@ class MuseAppClient:
         self.attestation_force = bool(attestation_force)
         # 按 APK 行为可选地向服务端上送 region（AuthSendOtpRequestJson 有该字段）
         self.send_region = bool(send_region)
+        # UA 设备画像覆写（FBDV/FBMF/FBBD/FBCR），None 表示沿用设备真实 UA
+        if isinstance(ua_profile, str):
+            import json as _json
+            try:
+                self.ua_profile = dict(_json.loads(ua_profile or "{}"))
+            except Exception:  # noqa: BLE001
+                self.ua_profile = {}
+        else:
+            self.ua_profile = dict(ua_profile or {})
+        self.user_agent = apply_ua_profile(USER_AGENT, self.ua_profile)
         self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
         # 服务端在 confirm_otp 下发的证明参数（challenge / request_id / key_alias）。
         self._attestation_request: dict = {}
@@ -289,7 +319,7 @@ class MuseAppClient:
 
     def _post(self, stage: str, payload: dict, *, completion: bool = False) -> dict:
         self.checkpoint()  # 复用调用者的停止控制/代理 TTL，不在库中换 sid。
-        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": USER_AGENT,
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": self.user_agent,
                    "Content-Type": "application/json; charset=utf-8"}
         if self._token:
             headers["Authorization"] = "Bearer " + self._token
@@ -542,7 +572,7 @@ class MuseAppClient:
     def _token_headers(self) -> dict:
         return {"Accept": "application/json", "X-API-Version": "1.0.0",
                 "Content-Type": "application/json; charset=utf-8",
-                "User-Agent": USER_AGENT,
+                "User-Agent": self.user_agent,
                 **({"Authorization": "Bearer " + self._token} if self._token else {})}
 
     def terms_for_confirmation(self) -> dict:
@@ -626,7 +656,7 @@ class MuseAppClient:
         started = monotonic()
         # APK onLoginComplete -> buildLoginSession -> SessionSnapshot 使用 Abra。
         # FRL 凭证存在独立存储中，不能直接替代此 Bearer；现场已验证 401/200 差异。
-        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": USER_AGENT,
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": self.user_agent,
                    "Authorization": "Bearer " + self._credentials["abra_access_token"]}
         try:
             with self.transport.get(self.base_url + path, headers=headers, params=params,

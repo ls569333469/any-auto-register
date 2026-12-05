@@ -228,6 +228,7 @@ def _task_payload(params: dict) -> dict:
         "muse_otp_mode": params["otp_mode"],
         # 是否按 APK 行为把 region 上送进 send_otp / register_completion
         "muse_send_region": params.get("muse_send_region", 0),
+        "muse_ua_profile": params.get("muse_ua_profile"),
         "muse_auto_profile": params["auto_profile"],
         # 条款确认必须为真，否则 validate_profile 直接拒绝
         "muse_accept_terms": True,
