@@ -38,6 +38,45 @@ def protocol_enabled():
     return config_store.get("muse_app_protocol_enabled", False) in (True, "true", "1")
 
 
+
+def probe_device_exit(timeout: int = 30) -> dict:
+    """通过设备内模块探测**App 实际出网**的 IP 与国家。
+
+    为什么需要它：tigon 模式下 App 自己发请求，走的是设备网络栈
+    （可能挂着 VPN/代理），与我们代码里用的 Shifter HTTP 代理完全是两条链路。
+    之前用 shifter 探测来定 region，导致「设备走美国、region 却报 JP」的自相矛盾。
+
+    返回 {"ip","country","checked_at","source"}，失败返回 {}。
+    """
+    import json as _json
+    from datetime import datetime as _dt, timezone as _tz
+
+    import requests as _rq
+
+    from platforms.muse.module_endpoint import module_base_url as _module_url
+
+    try:
+        resp = _rq.post(
+            f"{_module_url()}/forward",
+            json={"url": "https://ipinfo.io/json", "method": "GET",
+                  "headers": {"Accept": "application/json"}, "body": ""},
+            timeout=timeout, proxies={"http": None, "https": None},
+        )
+        text = str(resp.json().get("result", ""))
+        if "|" not in text:
+            return {}
+        data = _json.loads(text.split("|", 1)[1])
+        country = str(data.get("country") or "").strip().upper()
+        ip = str(data.get("ip") or "").strip()
+        if not ip:
+            return {}
+        return {"ip": ip, "country": country,
+                "checked_at": _dt.now(_tz.utc).isoformat(),
+                "source": "device_module_probe"}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def registration_region(observed_exit):
     evidence = observed_exit if isinstance(observed_exit, dict) else {}
     country = str(evidence.get("country") or "").strip().upper()
@@ -531,6 +570,12 @@ class MuseAppRegistrationEngine:
         if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)
+        if transport == "tigon":
+            # tigon 由设备内 App 发请求，必须用设备真实出口判定 region，
+            # 否则 region 与实际 IP 国家不一致会被判异常。
+            device_exit = probe_device_exit()
+            if device_exit:
+                exit_evidence = device_exit
         region = registration_region(exit_evidence)
         storage_preflight()
         # tigon 依赖设备内模块。必须在领取邮箱之前就确认模块可达，
