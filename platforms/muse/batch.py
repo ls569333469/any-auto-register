@@ -76,13 +76,14 @@ DEFAULT_PARAMS = {
     # ---- 批次层 ----
     "count": 3,
     "concurrency": 1,
-    "interval_seconds": 600,
+    "interval_seconds": 60,
     "timeout_seconds": 600,
     "retry_times": 0,
     "max_failures": 10,
     "stop_on_age_gate": True,
     "require_open_window": True,
-    "cooldown_after_gate_seconds": 600,
+    "window_probe_interval_seconds": 30,   # 窗口关闭时多久探一次
+    "cooldown_after_gate_seconds": 120,
     "start_delay_seconds": 0,
     "proxy": "",
     "muse_send_region": 1,
@@ -106,7 +107,7 @@ PRESETS = {
     "fast": {
         "label": "极速（吞吐优先，命中核验概率上升）",
         "values": {
-            "interval_seconds": 600,
+            "interval_seconds": 60,
             "concurrency": 2,
             "stop_on_age_gate": False,
             "max_failures": 20,
@@ -115,7 +116,7 @@ PRESETS = {
     "balanced": {
         "label": "均衡（默认）",
         "values": {
-            "interval_seconds": 600,
+            "interval_seconds": 60,
             "concurrency": 1,
             "stop_on_age_gate": True,
             "max_failures": 10,
@@ -124,7 +125,7 @@ PRESETS = {
     "safe": {
         "label": "稳妥（docs/16 实测最稳区间）",
         "values": {
-            "interval_seconds": 600,
+            "interval_seconds": 60,
             "concurrency": 1,
             "stop_on_age_gate": True,
             "max_failures": 6,
