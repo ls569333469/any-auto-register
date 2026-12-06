@@ -1,7 +1,5 @@
 # 文档索引（按编号排序）
 
-本项目 docs 目录的编号顺序，便于按号查阅。
-
 | 编号 | 文件 |
 | --- | --- |
 | 01 | [01-YYDS-OTP-DIAGNOSTICS.md](01-YYDS-OTP-DIAGNOSTICS.md) |
@@ -50,14 +48,12 @@
 | 46 | [46-本次问题总结.md](46-本次问题总结.md) |
 | 47 | [47-本次排查经验总结.md](47-本次排查经验总结.md) |
 | 48 | [48-mail.td接入说明.md](48-mail.td接入说明.md) |
+| 49 | [49-年龄核验的官方规则.md](49-年龄核验的官方规则.md) |
 
-## 未编号文档
+## 未编号
 
 - [CLAWCLOUD_DEPLOY.md](CLAWCLOUD_DEPLOY.md)
 - [PAYMENT_CHANNELS.md](PAYMENT_CHANNELS.md)
 - [SERVER_DEPLOY.md](SERVER_DEPLOY.md)
 
-## 历史遗留
-
-编号缺口：27、33、34、35；重复：06（两篇）、17（两篇）。
-当前最大编号：48（mail.td 接入）。
+当前最大编号：49（年龄核验官方规则）。
