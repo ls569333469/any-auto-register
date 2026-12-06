@@ -4968,11 +4968,14 @@ class MailTdMailbox(BaseMailbox):
                         return code
             return None
 
+        # mail.td 免费/基础额度按请求计（100 ops/月），所以先等首封信到达再密集轮询：
+        # 首次等待 15s，之后每 8s 一轮，避免一次注册把额度刷光。
+        time.sleep(15)
         started = time.time()
         while time.time() - started < timeout:
             code = poll_once()
             if code:
                 self._log(f"[mail.td] 取到验证码: {code}")
                 return code
-            time.sleep(4)
+            time.sleep(8)
         return ""
