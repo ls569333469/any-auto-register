@@ -1,4 +1,4 @@
-﻿"""纯 Python 生成 Android Key Attestation（无需任何安卓设备）。
+"""纯 Python 生成 Android Key Attestation（无需任何安卓设备）。
 
 原理见 attest_assets/README.md：Android「软件证明」的中间 CA 私钥是 AOSP 公开
 编译进系统库的固定密钥，因此可以在任意机器上为任意 challenge 生成一条能验证到
@@ -101,6 +101,34 @@ def build_key_description(template: bytes, challenge: str) -> bytes:
     return _tlv(0x30, body)
 
 
+
+def build_key_description_enhanced(template: bytes, challenge: str,
+                                   enhance: bool = True) -> bytes:
+    """在原模板基础上补全真实设备属性（rootOfTrust / osVersion / 设备 ID 等）。
+
+    enhance=False 时与旧行为完全一致（便于回滚与对照）。
+    """
+    challenge_at, challenge_len, sw, tee = split_layout(template)
+    head = template[:challenge_at]
+    tail = template[challenge_at + challenge_len:sw[0]]
+    if not enhance:
+        body = (head + _tlv(0x04, challenge.encode("utf-8")) + tail
+                + template[sw[0]:sw[0] + sw[1]]
+                + template[tee[0]:tee[0] + tee[1]])
+        return _tlv(0x30, body)
+    try:
+        from platforms.muse.attestation_enhance import (
+            build_software_enforced, build_tee_enforced,
+        )
+
+        new_sw = build_software_enforced()
+        new_tee = build_tee_enforced()
+    except Exception:  # noqa: BLE001
+        new_sw = template[sw[0]:sw[0] + sw[1]]
+        new_tee = template[tee[0]:tee[0] + tee[1]]
+    body = (head + _tlv(0x04, challenge.encode("utf-8")) + tail + new_sw + new_tee)
+    return _tlv(0x30, body)
+
 def load_assets(asset_dir: Path | None = None):
     """读取并自检资产：中间证书必须由根签发，私钥必须与中间证书公钥一致。"""
     base = Path(asset_dir) if asset_dir is not None else ASSET_DIR
@@ -132,6 +160,12 @@ def build(challenge: str, message: str, asset_dir: Path | None = None) -> dict:
     if not isinstance(message, str) or not message:
         raise ValueError("message 不能为空")
     intermediate, root, intermediate_key, template = load_assets(asset_dir)
+    import os as _os
+
+    # 默认补全真实设备属性（rootOfTrust/osVersion/设备ID）；
+    # MUSE_ATTEST_ENHANCE=0 可回滚到旧的最简模板做对照。
+    enhance = str(_os.environ.get("MUSE_ATTEST_ENHANCE", "1")).strip().lower() not in (
+        "0", "false", "no", "off")
 
     leaf_key = ec.generate_private_key(ec.SECP256R1())
     now = dt.datetime.now(dt.UTC)
@@ -147,8 +181,9 @@ def build(challenge: str, message: str, asset_dir: Path | None = None) -> dict:
         .not_valid_after(now + dt.timedelta(days=365))
         .add_extension(_KEY_USAGE, critical=True)
         .add_extension(
-            x509.UnrecognizedExtension(ATTESTATION_OID,
-                                       build_key_description(template, challenge)),
+            x509.UnrecognizedExtension(
+                ATTESTATION_OID,
+                build_key_description_enhanced(template, challenge, enhance=enhance)),
             critical=False)
         .sign(intermediate_key, hashes.SHA256())
     )
