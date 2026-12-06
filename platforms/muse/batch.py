@@ -82,7 +82,7 @@ DEFAULT_PARAMS = {
     "stop_on_age_gate": False,
     "require_open_window": False,
     "window_probe_interval_seconds": 30,   # 窗口关闭时多久探一次
-    "max_gate_retries": 200,
+    "max_gate_retries": 15,                # 连续命中多少次才判定整批失败（docs/57：超过 15 易诱发升级）
     # 建号阶段被拒（registrationBlocked）= 风控升级信号，必须立即停
     "stop_on_registration_blocked": True,
     "blocked_cooldown_seconds": 3600,
