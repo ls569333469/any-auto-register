@@ -1,4 +1,5 @@
 """二代单账号 App 协议入口。每次尝试只提交一次，不回退浏览器。"""
+from platforms.muse.module_endpoint import module_base_url as _module_endpoint
 from copy import deepcopy
 import ipaddress
 import json
@@ -462,7 +463,8 @@ class MuseAppRegistrationEngine:
         请求照常发出（转发层仍会再注入一次）。
         """
         from .app_transport import TigonTransport
-        url = self.extra.get("muse_attest_provider_url") or "http://127.0.0.1:18081"
+        url = (self.extra.get("muse_attest_provider_url")
+               or _module_endpoint())
         host, _, port_text = url.rpartition(":")
         host = host.replace("http://", "").replace("https://", "") or "127.0.0.1"
         try:
@@ -484,7 +486,8 @@ class MuseAppRegistrationEngine:
         reported in client_context instead of the synthetic Python one.
         """
         from .app_transport import TigonTransport
-        url = self.extra.get("muse_attest_provider_url") or "http://127.0.0.1:18081"
+        url = (self.extra.get("muse_attest_provider_url")
+               or _module_endpoint())
         host, _, port_text = url.rpartition(":")
         host = host.replace("http://", "").replace("https://", "") or "127.0.0.1"
         try:
@@ -626,7 +629,12 @@ class MuseAppRegistrationEngine:
             if transport == "tigon":
                 try:
                     import requests as _rq
-                    dev = _rq.get("http://127.0.0.1:18081/device", timeout=8,
+
+                    from platforms.muse.module_endpoint import module_base_url as _module_url
+
+                    # 必须用当前线程绑定的设备地址（批次可指定），
+                    # 否则多设备并行时所有任务都会读同一台设备的身份。
+                    dev = _rq.get(f"{_module_url()}/device", timeout=8,
                                   proxies={"http": None, "https": None}).json()
                     override = dict(dev.get("headers") or {})
                     if dev.get("user_agent"):
