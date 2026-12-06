@@ -46,6 +46,29 @@ def apply_ua_profile(user_agent: str, profile: dict | None) -> str:
     return out
 
 
+def build_os_age_range(birthday) -> str:
+    """按生日构造与之一致的系统年龄段 JSON 字符串（Aura OsAgeRangeJson 形状）。"""
+    import json as _json
+    from datetime import date as _date
+
+    age = _date.today().year - birthday.year - (
+        (_date.today().month, _date.today().day) < (birthday.month, birthday.day)
+    )
+    buckets = [(18, 24), (25, 34), (35, 44), (45, 54), (55, 64), (65, 120)]
+    lower, upper = buckets[-1]
+    for low, high in buckets:
+        if low <= age <= high:
+            lower, upper = low, high
+            break
+    return _json.dumps({
+        "source": "os",
+        "age_range_type": "VERIFIED",
+        "age_lower": lower,
+        "age_upper": upper,
+        "significant_change_status": "approved",
+    }, ensure_ascii=False, separators=(",", ":"))
+
+
 class MuseAppError(NonRetryableRegisterError):
     def __init__(self, stage: str, code: str, status: int | None = None, server_type=None,
                  required_interactions=(), interaction_details=()):
@@ -173,7 +196,8 @@ class MuseAppClient:
                  attestation_mode: str = "local",
                  attestation_force: bool = False, har=None,
                  send_region: bool = False,
-                 ua_profile: dict | None = None):
+                 ua_profile: dict | None = None,
+                 os_age_range: bool = True):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
             proxies = {}
@@ -218,6 +242,8 @@ class MuseAppClient:
         else:
             self.ua_profile = dict(ua_profile or {})
         self.user_agent = apply_ua_profile(USER_AGENT, self.ua_profile)
+        # 是否按 APK 行为上送与生日自洽的 os_age_range（避免二次年龄核验）
+        self.os_age_range = bool(os_age_range)
         self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
         # 服务端在 confirm_otp 下发的证明参数（challenge / request_id / key_alias）。
         self._attestation_request: dict = {}
@@ -441,8 +467,16 @@ class MuseAppClient:
             "supports_ntp_upsell_account_choice": True,
             "supports_xapp_two_factor_ntp_upsell": True,
         }
-        if self.send_region and region:
-            payload["region"] = region
+        if self.send_region:
+            # region 是服务端必填字段（serializer optional=false），缺省会显著提高
+            # 被判定为异常注册的概率。取不到时按设备 locale 兜底。
+            value = (region or "").strip().upper()
+            if not value:
+                import re as _re
+
+                match = _re.search(r"FBLC/([a-zA-Z]{2})[_-]", USER_AGENT)
+                value = match.group(1).upper() if match else "US"
+            payload["region"] = value
         data = self._post("send_otp", payload)
         if data.get("flow") != "register" or data.get("has_muse_account") is not False:
             self.state = "requires_interaction"
@@ -608,9 +642,16 @@ class MuseAppClient:
         if attestation is not None:
             payload["attestation"] = attestation
         if self.send_region:
-            region = getattr(self, "region_value", "")
-            if region:
-                payload["region"] = region
+            value = str(getattr(self, "region_value", "") or "").strip().upper()
+            if not value:
+                payload["region"] = "US"
+            else:
+                payload["region"] = value
+        if self.os_age_range:
+            try:
+                payload["os_age_range"] = build_os_age_range(birthday)
+            except Exception:  # noqa: BLE001
+                pass
         # 该 APK 新用户分支 region=null + explicitNulls=false，故省略 region。
         data = self._post("register_completion", payload, completion=True)
         if not all(isinstance(data.get(key), str) and data[key].strip()

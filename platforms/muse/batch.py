@@ -85,7 +85,7 @@ DEFAULT_PARAMS = {
     "cooldown_after_gate_seconds": 600,
     "start_delay_seconds": 0,
     "proxy": "",
-    "muse_send_region": 0,
+    "muse_send_region": 1,
     # ---- 引擎层 ----
     "transport": "tigon",
     "attest_mode": "local",

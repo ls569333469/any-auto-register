@@ -4881,13 +4881,20 @@ class MailTdMailbox(BaseMailbox):
         if self.domain:
             return self.domain
         data = self._request_json("GET", "/api/domains", timeout=20)
-        domains = (data or {}).get("domains") or []
-        for item in domains:
-            if not isinstance(item, dict):
-                continue
-            if item.get("domain") and not item.get("pro_only") and item.get("is_active", True):
-                return str(item["domain"]).lower()
-        raise RuntimeError("mail.td 没有可用的免费收件域名")
+        domains = [
+            str(item["domain"]).lower()
+            for item in ((data or {}).get("domains") or [])
+            if isinstance(item, dict)
+            and item.get("domain")
+            and not item.get("pro_only")
+            and item.get("is_active", True)
+        ]
+        if not domains:
+            raise RuntimeError("mail.td 没有可用的免费收件域名")
+        # 在可用域名间随机，避免所有账号集中在同一个域名上累积风险
+        import secrets as _secrets
+
+        return _secrets.choice(domains)
 
     def _account_id(self, account: MailboxAccount) -> str:
         extra = account.extra or {}
