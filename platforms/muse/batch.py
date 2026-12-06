@@ -83,6 +83,9 @@ DEFAULT_PARAMS = {
     "require_open_window": False,
     "window_probe_interval_seconds": 30,   # 窗口关闭时多久探一次
     "max_gate_retries": 200,
+    # 建号阶段被拒（registrationBlocked）= 风控升级信号，必须立即停
+    "stop_on_registration_blocked": True,
+    "blocked_cooldown_seconds": 3600,
     "muse_module_url": "",                # 该批次使用的 App 模块地址（空=全局默认）                # 连续命中多少次才判定整批失败
     "cooldown_after_gate_seconds": 120,
     "start_delay_seconds": 0,
@@ -91,7 +94,8 @@ DEFAULT_PARAMS = {
     # ---- 引擎层 ----
     "transport": "tigon",
     "attest_mode": "local",
-    "attest_provider_url": module_base_url(),
+    # 留空 = 运行时按「线程绑定的设备地址」决定；填死会破坏多设备并行
+    "attest_provider_url": "",
     "otp_mode": "auto",
     "auto_profile": True,
     "birth_year_min": 1988,
@@ -611,6 +615,19 @@ class BatchRunner:
                 if refreshed is not None:
                     record = self._record(task_id, status, refreshed)
             self.completed += 1
+            # 开户被拒（registrationBlocked）= 风控升级，比年龄门更重，必须立即停
+            public = json.loads(getattr(row, "public_json", "") or "{}") if row is not None else {}
+            if str(public.get("result_code") or "") == "registrationBlocked":
+                self.failed += 1
+                self.consecutive_failures += 1
+                if self.params.get("stop_on_registration_blocked", True):
+                    self.stop_requested = True
+                    cooldown = int(self.params.get("blocked_cooldown_seconds") or 3600)
+                    self.last_error = (
+                        f"开户被拒 registrationBlocked —— 风控已升级，"
+                        f"建议空置 {cooldown} 秒后再试")
+                    self._save()
+                    return
             if record.get("age_state") == "REQUIRED":
                 self.gated += 1
                 self.consecutive_failures = 0
