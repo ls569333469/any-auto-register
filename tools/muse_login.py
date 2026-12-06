@@ -104,6 +104,8 @@ def main() -> int:
     if code >= 400:
         print("  ", json.dumps(body, ensure_ascii=False)[:200])
         return 1
+    session_token = (body or {}).get("access_token") or ""
+    print("  start 令牌:", "有" if session_token else "无")
 
     print("发码: ", end="", flush=True)
     code, body = post(headers, "/hatch/auth/send_otp",
@@ -111,7 +113,8 @@ def main() -> int:
                        "supported_landing_presentations": ["neutral"],
                        "supports_meta_two_factor": True,
                        "supports_ntp_upsell_account_choice": True,
-                       "supports_xapp_two_factor_ntp_upsell": True})
+                       "supports_xapp_two_factor_ntp_upsell": True},
+                      bearer=session_token)
     print(code, "| has_muse_account =", body.get("has_muse_account") if isinstance(body, dict) else "")
 
     otp = fetch_code(EMAIL)
@@ -125,7 +128,8 @@ def main() -> int:
                        "supports_account_selection": False,
                        "supports_muse_link_transparency": False,
                        "supports_reactivation": False,
-                       "supports_inactive_account_labels": False})
+                       "supports_inactive_account_labels": False},
+                      bearer=session_token)
     print(code)
     token = ""
     if isinstance(body, dict):
