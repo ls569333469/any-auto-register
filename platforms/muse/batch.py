@@ -432,6 +432,12 @@ class BatchRunner:
             self._stop_file.unlink()
 
     # ---------- 持久化 ----------
+    def _log(self, message: str) -> None:
+        """记录一条批次事件（写进 last_error 供页面/CLI 显示）。"""
+        stamp = time.strftime("%H:%M:%S")
+        self.last_error = f"[{stamp}] {message}"
+        self._save()
+
     def _save(self) -> None:
         with Session(db.engine) as session:
             row = session.get(MuseBatch, self.batch_id)
@@ -501,10 +507,10 @@ class BatchRunner:
             opened = window_probe()
             if opened is not False:
                 if announced:
-                    self.log("窗口已重开，继续投放")
+                    self._log("窗口已重开，继续投放")
                 return True
             if not announced:
-                self.log(f"窗口未开启，每 {probe_interval}s 探测一次，等待放行")
+                self._log(f"窗口未开启，每 {probe_interval}s 探测一次，等待放行")
                 announced = True
             if time.monotonic() >= deadline:
                 self.stop_requested = True
