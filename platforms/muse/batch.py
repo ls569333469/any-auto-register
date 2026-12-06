@@ -80,6 +80,7 @@ DEFAULT_PARAMS = {
     "retry_times": 0,
     "max_failures": 10,
     "stop_on_age_gate": True,
+    "require_open_window": True,
     "cooldown_after_gate_seconds": 600,
     "start_delay_seconds": 0,
     "proxy": "",
@@ -322,6 +323,43 @@ def _task_detail(task_id: str) -> dict:
         "activation_steps": len(activation.get("steps") or []),
     }
 
+def window_probe() -> bool | None:
+    """探测服务端「渠道清关」窗口是否开放。
+
+    用最近一次尝试记录的令牌读 activation_statuses：
+      True  = has_cleared_acquisition 为真（窗口开）
+      False = 明确为假（窗口关）
+      None  = 无可用令牌/读取失败（无法判定）
+    """
+    from sqlmodel import Session as _Session, select as _select
+
+    from core import db as _db
+    from core.db import MuseAttempt as _Attempt
+    from platforms.muse import app_storage as _storage
+    from platforms.muse import live_state as _live
+
+    try:
+        with _Session(_db.engine) as session:
+            row = sorted(session.exec(_select(_Attempt)).all(),
+                         key=lambda r: r.created_at or datetime.min.replace(tzinfo=timezone.utc),
+                         reverse=True)[0]
+        credentials = _storage.recoverable_credentials(row) or {}
+        token = credentials.get("abra_access_token") or ""
+        if not token:
+            return None
+        public = json.loads(row.public_json or "{}")
+        device_id = public.get("device_id") or row.device_id or ""
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0",
+                   "Authorization": "Bearer " + token, **(public.get("device_identity") or {})}
+        body = _live._call(headers, "/hatch/activation_statuses",
+                           f"?device_id={device_id}" if device_id else "")
+        if not body:
+            return None
+        return bool(body.get("has_cleared_acquisition")) if "has_cleared_acquisition" in body else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class BatchRunner:
     def __init__(self, batch_id: int, params: dict):
         self.batch_id = batch_id
@@ -380,6 +418,13 @@ class BatchRunner:
     def _should_stop(self) -> bool:
         if self.stop_requested or self.state != "running":
             return True
+        if self.params.get("require_open_window") and not self._checked_window:
+            opened = window_probe()
+            self._checked_window = True
+            if opened is False:
+                self.stop_requested = True
+                self.last_error = "服务端未放行（has_cleared_acquisition=false），按窗口门控暂停本批"
+                return True
         if self._stop_file.exists():
             self.stop_requested = True
             return True
