@@ -304,6 +304,14 @@ def create_mailbox(
             api_key=extra.get("moemail_api_key", ""),
             proxy=proxy,
         )
+    elif provider == "mailtd":
+        return MailTdMailbox(
+            api_url=extra.get("mailtd_base_url", "https://api.mail.td"),
+            api_token=extra.get("mailtd_api_token", ""),
+            domain=extra.get("mailtd_domain", ""),
+            password=extra.get("mailtd_password", ""),
+            proxy=proxy,
+        )
     elif provider == "maliapi":
         return MaliAPIMailbox(
             api_url=extra.get("maliapi_base_url", "https://maliapi.215.im/v1"),
@@ -4808,3 +4816,163 @@ def resolve_mailbox_account(mailbox: "BaseMailbox", email: str | None = None) ->
             "当前邮箱服务不支持指定已有地址，未创建新邮箱"
         )
     return mailbox.resolve_existing_address(specified)
+
+
+
+class MailTdMailbox(BaseMailbox):
+    """mail.td 收件服务（API: https://api.mail.td）。
+
+    - 需要 `td_` API Token（免费计划也有 API Token，额度 100 ops/月）。
+    - 邮獀创建时必须带密码（服务端只存派生密钥，密码不返回），因此密码随账号一起保存。
+    """
+
+    def __init__(
+        self,
+        api_url: str = "https://api.mail.td",
+        api_token: str = "",
+        domain: str = "",
+        password: str = "",
+        proxy: str = None,
+    ):
+        self.api = (api_url or "https://api.mail.td").rstrip("/")
+        self.api_token = str(api_token or "").strip()
+        self.domain = str(domain or "").strip().lower().lstrip("@")
+        self.password = str(password or "").strip()
+        self.proxy = build_requests_proxy_config(proxy)
+
+    # ---------- 基础 ----------
+    def _headers(self) -> dict:
+        headers = {"accept": "application/json", "content-type": "application/json"}
+        if self.api_token:
+            headers["authorization"] = f"Bearer {self.api_token}"
+        return headers
+
+    def _request_json(self, method: str, path: str, *, params=None, json_body=None,
+                      timeout: int = 20):
+        import requests
+
+        response = requests.request(
+            method, f"{self.api}{path}", params=params, json=json_body,
+            headers=self._headers(), proxies=self.proxy, timeout=timeout,
+        )
+        try:
+            payload = response.json()
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                f"mail.td API {path} 返回非 JSON: HTTP {response.status_code} "
+                f"{(response.text or '')[:200]}"
+            ) from exc
+        if response.status_code >= 400:
+            error = payload.get("error") if isinstance(payload, dict) else ""
+            message = str(error or response.text or f"HTTP {response.status_code}").strip()
+            if "proof of work required" in message:
+                message += "（需要 API Token；匿名建箱需 PoW）"
+            raise RuntimeError(f"mail.td API {path} 失败: {message}")
+        return payload
+
+    @staticmethod
+    def _gen_local() -> str:
+        import string
+        import secrets as _secrets
+
+        return "".join(_secrets.choice(string.ascii_lowercase + string.digits) for _ in range(10))
+
+    def _pick_domain(self) -> str:
+        if self.domain:
+            return self.domain
+        data = self._request_json("GET", "/api/domains", timeout=20)
+        domains = (data or {}).get("domains") or []
+        for item in domains:
+            if not isinstance(item, dict):
+                continue
+            if item.get("domain") and not item.get("pro_only") and item.get("is_active", True):
+                return str(item["domain"]).lower()
+        raise RuntimeError("mail.td 没有可用的免费收件域名")
+
+    def _account_id(self, account: MailboxAccount) -> str:
+        extra = account.extra or {}
+        return str(extra.get("account_id") or account.account_id or account.email)
+
+    def _mail_token(self, account: MailboxAccount) -> str:
+        return str((account.extra or {}).get("token") or "")
+
+    # ---------- 建号 ----------
+    def get_email(self) -> MailboxAccount:
+        if not self.api_token:
+            raise RuntimeError(
+                "mail.td 需要 API Token（td_ 开头，登录 mail.td 控制台创建后填入 mailtd_api_token）"
+            )
+        domain = self._pick_domain()
+        local = self._gen_local()
+        address = f"{local}@{domain}"
+        password = self.password or f"Td{local}Aa1!"
+        data = self._request_json("POST", "/api/accounts",
+                                  json_body={"address": address, "password": password})
+        account_id = str((data or {}).get("id") or address)
+        mail_token = str((data or {}).get("token") or "")
+        self._log(f"[mail.td] 已创建邮箱: {address}")
+        return MailboxAccount(
+            email=address,
+            account_id=account_id,
+            extra={"provider": "mailtd", "account_id": account_id,
+                   "token": mail_token, "password": password, "domain": domain},
+        )
+
+    def resolve_existing_address(self, email: str) -> MailboxAccount:
+        raise UnsupportedFixedMailboxAddressError(
+            "mail.td 邮箱受密码保护，无法仅凭地址恢复收件箱"
+        )
+
+    # ---------- 收件 ----------
+    def _list_messages(self, account: MailboxAccount) -> list:
+        data = self._request_json("GET", f"/api/accounts/{self._account_id(account)}/messages",
+                                  params={"page": 1}, timeout=20)
+        return [m for m in ((data or {}).get("messages") or []) if isinstance(m, dict)]
+
+    def _message_detail(self, account: MailboxAccount, message_id: str) -> dict:
+        data = self._request_json(
+            "GET", f"/api/accounts/{self._account_id(account)}/messages/{message_id}", timeout=20)
+        return data if isinstance(data, dict) else {}
+
+    def get_current_ids(self, account: MailboxAccount) -> set:
+        try:
+            return {str(m.get("id")) for m in self._list_messages(account) if m.get("id")}
+        except Exception:  # noqa: BLE001
+            return set()
+
+    def get_registration_message_ids(self, account: MailboxAccount) -> set:
+        return self.get_current_ids(account)
+
+    def wait_for_code(self, account: MailboxAccount, keyword: str = "", timeout: int = 180,
+                      before_ids: set = None, code_pattern: str = None, **kwargs) -> str:
+        import re
+        import time
+
+        seen = {str(mid) for mid in (before_ids or set())}
+        exclude = {str(c) for c in (kwargs.get("exclude_codes") or set()) if c}
+        pattern = code_pattern or r"\b([0-9]{6})\b"
+
+        def poll_once():
+            for summary in self._list_messages(account):
+                message_id = str(summary.get("id") or "")
+                if not message_id or message_id in seen:
+                    continue
+                seen.add(message_id)
+                detail = self._message_detail(account, message_id)
+                text = " ".join(str(detail.get(key) or "")
+                                for key in ("subject", "text_body", "html_body", "sender"))
+                if keyword and keyword.lower() not in text.lower():
+                    continue
+                for code in re.findall(pattern, text):
+                    if code and code not in exclude:
+                        return code
+            return None
+
+        started = time.time()
+        while time.time() - started < timeout:
+            code = poll_once()
+            if code:
+                self._log(f"[mail.td] 取到验证码: {code}")
+                return code
+            time.sleep(4)
+        return ""

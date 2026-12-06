@@ -39,6 +39,7 @@ const SELECT_FIELDS: Record<string, { label: string; value: string }[]> = {
     { label: 'DuckMail（自动生成）', value: 'duckmail' },
     { label: 'MoeMail (sall.cc)', value: 'moemail' },
     { label: 'YYDS Mail / MaliAPI', value: 'maliapi' },
+    { label: 'mail.td（需 API Token）', value: 'mailtd' },
     { label: 'GPTMail', value: 'gptmail' },
     { label: 'OpenTrashMail', value: 'opentrashmail' },
     { label: 'Freemail（自建 CF Worker）', value: 'freemail' },
@@ -179,6 +180,10 @@ const TAB_ITEMS = [
         fields: [
           { key: 'maliapi_base_url', label: 'API URL', placeholder: 'https://maliapi.215.im/v1' },
           { key: 'maliapi_api_key', label: 'API Key', secret: true },
+            { key: 'mailtd_base_url', label: 'mail.td API 地址', placeholder: 'https://api.mail.td' },
+            { key: 'mailtd_api_token', label: 'mail.td API Token（td_）', secret: true },
+            { key: 'mailtd_domain', label: 'mail.td 收件域名（留空自动选）' },
+            { key: 'mailtd_password', label: 'mail.td 邮箱密码（留空自动生成）', secret: true },
           { key: 'maliapi_domain', label: '邮箱域名（可选）', placeholder: 'example.com' },
           { key: 'maliapi_auto_domain_strategy', label: '自动域名策略', type: 'select' },
         ],
