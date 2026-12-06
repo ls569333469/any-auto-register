@@ -17,7 +17,6 @@ from core import db
 from core.db import MuseAttempt
 from platforms.muse import app_storage
 
-MODULE = module_base_url()
 BASE = "https://hatch-api.meta.ai"
 NO_PROXY = {"http": None, "https": None}
 
@@ -61,7 +60,7 @@ def _pending_reason(state: str, activation: dict) -> str:
 
 def _call(headers: dict, path: str, query: str = "") -> dict:
     try:
-        resp = requests.post(MODULE + "/forward",
+        resp = requests.post(module_base_url() + "/forward",
                              json={"url": BASE + path + query, "method": "GET",
                                    "headers": headers, "body": ""},
                              timeout=45, proxies=NO_PROXY)

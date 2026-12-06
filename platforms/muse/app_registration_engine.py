@@ -501,6 +501,17 @@ class MuseAppRegistrationEngine:
         return device_id, probe.app_user_agent
 
     def run(self, email=None):
+        module_override = str(self.extra.get("muse_module_url") or "").strip()
+        if module_override:
+            # 任务级设备绑定：本线程内所有模块调用都走这台设备，
+            # 从而一个后端进程可同时驱动多台设备（互不干扰）。
+            from platforms.muse.module_endpoint import use_module
+
+            with use_module(module_override):
+                return self._run_inner(email)
+        return self._run_inner(email)
+
+    def _run_inner(self, email=None):
         if not protocol_enabled():
             raise NonRetryableRegisterError("Muse App 协议开关未开启")
         if not self.task_id:

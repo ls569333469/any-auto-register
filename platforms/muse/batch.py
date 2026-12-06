@@ -30,7 +30,6 @@ from platforms.muse import app_storage
 PROJECT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = PROJECT / "outputs"
 API = "http://127.0.0.1:8000"
-MODULE = module_base_url()
 BASE = "https://hatch-api.meta.ai"
 
 BATCH_FIELDS = [
@@ -83,7 +82,8 @@ DEFAULT_PARAMS = {
     "stop_on_age_gate": False,
     "require_open_window": False,
     "window_probe_interval_seconds": 30,   # 窗口关闭时多久探一次
-    "max_gate_retries": 200,                # 连续命中多少次才判定整批失败
+    "max_gate_retries": 200,
+    "muse_module_url": "",                # 该批次使用的 App 模块地址（空=全局默认）                # 连续命中多少次才判定整批失败
     "cooldown_after_gate_seconds": 120,
     "start_delay_seconds": 0,
     "proxy": "",
@@ -150,6 +150,8 @@ PARAM_SCHEMA = [
      "min": 0, "max": 5, "help": "Muse App 首版建议 0"},
     {"key": "max_failures", "group": "节奏", "label": "连续失败上限", "type": "int",
      "min": 1, "max": 100, "help": "连续失败达到即停批"},
+    {"key": "muse_module_url", "group": "设备", "label": "模块地址（留空用全局）",
+     "type": "str", "help": "例如 http://127.0.0.1:18082；不同批次填不同地址即可多设备并行"},
     {"key": "stop_on_age_gate", "group": "策略", "label": "命中年龄核验即停", "type": "bool",
      "help": "对齐 docs/16 §16.4，命中就停批"},
     {"key": "cooldown_after_gate_seconds", "group": "策略", "label": "命中后冷却（秒）", "type": "int",
@@ -241,6 +243,8 @@ def _task_payload(params: dict) -> dict:
         "muse_auto_terms": params["auto_terms"],
         "muse_activate": params["activate"],
         "muse_set_assistant_name": params["set_assistant_name"],
+        # 任务级设备绑定：留空用全局；填端口即可让本批次独占那台设备
+        "muse_module_url": str(params.get("muse_module_url") or "").strip(),
     }
     if not params["auto_profile"]:
         import secrets as _secrets
@@ -275,7 +279,7 @@ def _read_state(row) -> dict:
 
     def call(path: str, query: str = "") -> dict:
         try:
-            resp = requests.post(MODULE + "/forward",
+            resp = requests.post(module_base_url() + "/forward",
                                  json={"url": BASE + path + query, "method": "GET",
                                        "headers": headers, "body": ""},
                                  timeout=45, proxies=_no_proxy())

@@ -15,7 +15,6 @@ from sqlmodel import Session, select
 
 from platforms.muse import live_state
 
-MODULE = module_base_url()
 BASE = "https://hatch-api.meta.ai"
 NO_PROXY = {"http": None, "https": None}
 
@@ -71,7 +70,7 @@ def _lease_with_attestation(headers: dict, device_id: str, first_body: dict) -> 
 def _call(headers: dict, method: str, path: str, payload: dict | None = None,
           query: str = "") -> tuple[int, dict]:
     try:
-        resp = requests.post(MODULE + "/forward",
+        resp = requests.post(module_base_url() + "/forward",
                              json={"url": BASE + path + query, "method": method,
                                    "headers": headers,
                                    "body": json.dumps(payload or {}, ensure_ascii=False)},
