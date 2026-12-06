@@ -87,6 +87,38 @@ def _call(headers: dict, method: str, path: str, payload: dict | None = None,
         return -1, {}
 
 
+def _persist_vms(attempt_id: int, vms) -> None:
+    """把租约返回的 VM 连接信息（vm_ws_url / vm_auth_token 等）持久化。
+
+    这些是后续跑 agent、起名、聊天的必需凭据；之前只用来判断「有没有 VM」就丢弃了，
+    导致账号虽然 has_provisioned_vm=true 却拿不到连接地址。
+    """
+    if not isinstance(vms, list) or not vms:
+        return
+    try:
+        from core import db
+        from core.db import MuseAttempt
+
+        with Session(db.engine) as session:
+            row = session.get(MuseAttempt, attempt_id)
+            if row is None:
+                return
+            public = json.loads(row.public_json or "{}")
+            public["vm_list"] = vms
+            first = vms[0] if isinstance(vms[0], dict) else {}
+            for key in ("vm_ws_url", "vm_auth_token", "vm_id", "vm_type", "expires_at"):
+                if first.get(key) is not None:
+                    public[key] = first[key]
+            import datetime as _dt
+
+            public["vm_captured_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+            row.public_json = json.dumps(public, ensure_ascii=False)
+            session.add(row)
+            session.commit()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def advance(attempt_id: int) -> dict:
     """对一个尝试记录执行完整推进，返回 {email, state, steps}。"""
     from core import db
@@ -145,6 +177,7 @@ def advance(attempt_id: int) -> dict:
                 steps.append(f"lease_vm(证明):{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
             else:
                 steps.append(f"lease_vm:{code}:{'vm' if vms else (body.get('error_title') or 'none')}")
+            _persist_vms(attempt_id, vms)
         else:
             steps.append("lease_vm:skip(冷却中)")
 
