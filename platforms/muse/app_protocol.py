@@ -195,7 +195,7 @@ class MuseAppClient:
                  attestation_url: str | None = None,
                  attestation_mode: str = "local",
                  attestation_force: bool = False, har=None,
-                 send_region: bool = False,
+                 send_region: bool = True,
                  ua_profile: dict | None = None,
                  os_age_range: bool = True):
         if transport == "tigon":

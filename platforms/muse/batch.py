@@ -106,7 +106,7 @@ PRESETS = {
     "fast": {
         "label": "极速（吞吐优先，命中核验概率上升）",
         "values": {
-            "interval_seconds": 5,
+            "interval_seconds": 600,
             "concurrency": 2,
             "stop_on_age_gate": False,
             "max_failures": 20,
@@ -115,7 +115,7 @@ PRESETS = {
     "balanced": {
         "label": "均衡（默认）",
         "values": {
-            "interval_seconds": 60,
+            "interval_seconds": 600,
             "concurrency": 1,
             "stop_on_age_gate": True,
             "max_failures": 10,

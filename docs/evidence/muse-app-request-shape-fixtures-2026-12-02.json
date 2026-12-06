@@ -1,51 +1,37 @@
 {
-  "scope": "Offline request-shape fixtures for the reviewed App branch only; placeholders are not credentials, not runnable registration inputs. Capabilities describe Android behavior, not unimplemented Python UI support.",
-  "apk_sha256": "076b644e92248b41c77b192422e5c73025642ff3acd2df1008c1f36348e78354",
-  "json_rules": {
-    "encodeDefaults": true,
-    "explicitNulls": false,
-    "ignoreUnknownKeys": true,
-    "coerceInputValues": true
-  },
-  "confirm_otp": {
-    "auth_state": "<current-response-auth-state>",
-    "otp_code": "<user-provided-current-code>",
-    "supports_account_selection": true,
-    "supports_muse_link_transparency": true,
-    "supports_reactivation": true,
-    "supports_inactive_account_labels": true,
-    "supported_disclosure_presentations": [
-      "dedicated_prose_screen",
-      "itemized_consent_screen"
-    ],
-    "supported_ntp_upsell_disclosure_presentations": [
-      "dedicated_prose_screen",
-      "itemized_consent_screen"
-    ],
-    "device_id": "<own-persisted-client-installation-id-uppercase>",
-    "waterfall_id": "<same-auth-flow-id>"
-  },
-  "register_completion": {
-    "completion_handle": "<current-confirm-response-handle>",
-    "contact_point": "<user-authorized-contact>",
-    "date_of_birth": "<user-authorized-ISO-date>",
-    "first_name": "<user-authorized-first-name>",
-    "last_name": "<user-authorized-last-name>",
-    "tos_content_version": "<current-response-terms-version>",
-    "device_id": "<same-own-installation-id-uppercase>",
-    "waterfall_id": "<same-auth-flow-id>"
-  },
-  "completion_conditional_fields": [
-    "password only when normal flow supplies encrypted password",
-    "attestation only when server supplies request and normal legitimate producer completes it",
-    "os_age_range only when real supported age collection returns value"
+  "send_otp": [
+    "contact_point",
+    "region",
+    "device_id",
+    "waterfall_id",
+    "supported_landing_presentations",
+    "supports_meta_two_factor",
+    "supports_ntp_upsell_account_choice",
+    "supports_xapp_two_factor_ntp_upsell"
   ],
-  "completion_region_note": "Omitted for reviewed normal new-user caller; do not propagate send_otp.region into completion.",
-  "unresolved": [
-    "final headers installed by native Tigon",
-    "normal family-device sync contract",
-    "actual USDID runtime enablement/domain scope",
-    "server explanation for registrationBlocked",
-    "post-registration activation and refresh"
+  "confirm_otp": [
+    "auth_state",
+    "device_id",
+    "otp_code",
+    "supported_disclosure_presentations",
+    "supported_ntp_upsell_disclosure_presentations",
+    "supports_account_selection",
+    "supports_inactive_account_labels",
+    "supports_muse_link_transparency",
+    "supports_reactivation",
+    "waterfall_id"
+  ],
+  "register_completion": [
+    "completion_handle",
+    "contact_point",
+    "region",
+    "date_of_birth",
+    "device_id",
+    "first_name",
+    "last_name",
+    "tos_content_version",
+    "waterfall_id",
+    "attestation",
+    "os_age_range"
   ]
 }

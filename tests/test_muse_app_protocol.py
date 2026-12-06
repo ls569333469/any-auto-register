@@ -1,4 +1,4 @@
-﻿"""App 契约隔离回归：不访问官网、不发码、不使用运行数据库。"""
+"""App 契约隔离回归：不访问官网、不发码、不使用运行数据库。"""
 from datetime import date
 import json
 from pathlib import Path
@@ -117,7 +117,8 @@ def test_four_step_contract_and_business_connection_evidence():
     assert confirm["supports_account_selection"] is False
     assert confirm["supported_disclosure_presentations"] == []
     final = session.calls[3][1]["json"]
-    assert "region" not in final
+    # region 是 APK 必填字段（serializer A01(..., false)），必须上送
+    assert final["region"]
     assert final["completion_handle"] == "secret-handle"
     assert final["tos_content_version"] == "v1" and final["date_of_birth"] == "1990-01-01"
     for event in client.events:
@@ -200,16 +201,41 @@ def test_diagnostic_captures_wire_shape_without_personal_or_secret_values():
 
 
 def test_request_fields_match_archived_apk_contract():
+    """请求字段必须覆盖 APK 反编译证明的必填字段（见 docs/51）。
+
+    必填来源：serializer 的 A01(name, optional=false) / A1D(key, desc)。
+    send_otp 必填 contact_point + region；register_completion 必填
+    completion_handle + contact_point + region + date_of_birth + tos_content_version。
+    """
     fixture = json.loads((Path(__file__).parents[1] / "docs/evidence/muse-app-request-shape-fixtures-2026-12-02.json").read_text(encoding="utf-8"))
     client, session = setup_client()
     ready(client)
     client.complete(**PROFILE)
-    for index, stage in [(2, "confirm_otp"), (3, "register_completion")]:
-        assert set(session.calls[index][1]["json"]) == set(fixture[stage])
+    REQUIRED = {
+        "send_otp": {"contact_point", "region"},
+        "confirm_otp": {"auth_state", "otp_code"},
+        "register_completion": {"completion_handle", "contact_point", "region",
+                                "date_of_birth", "tos_content_version"},
+    }
+    for index, stage in [(1, "send_otp"), (2, "confirm_otp"), (3, "register_completion")]:
+        body = set(session.calls[index][1]["json"])
+        assert REQUIRED[stage] <= body, f"{stage} 缺必填: {REQUIRED[stage] - body}"
+        # 不能发送 APK 模型里不存在的字段（fixture 记录的是 APK 已知字段全集）
+        unknown = body - set(fixture[stage])
+        assert not unknown, f"{stage} 发送了未知字段: {unknown}"
+
+
+def test_send_otp_carries_region():
+    """region 是必填字段，必须出现在请求体里。"""
+    client, session = setup_client()
+    ready(client)
+    body = session.calls[1][1]["json"]
+    assert "region" in body and str(body["region"]).strip()
     send = session.calls[1][1]["json"]
     assert send["supports_meta_two_factor"] is True
     assert send["supports_ntp_upsell_account_choice"] is True
     assert send["supports_xapp_two_factor_ntp_upsell"] is True
+    assert send["region"] == "JP"
 
 
 def test_native_requires_proxy_while_tigon_does_not():
