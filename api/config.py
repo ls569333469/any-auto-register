@@ -14,6 +14,8 @@ router = APIRouter(prefix="/config", tags=["config"])
 
 CONFIG_KEYS = [
     "muse_app_protocol_enabled",
+    # 全局默认的 App 模块地址（多设备场景：批次里填 muse_module_url 可覆盖它）
+    "muse_module_url",
     "email_domain_rule_enabled",
     "email_domain_level_count",
     "laoudo_auth",

@@ -4,7 +4,7 @@
 
 更新日期 2026-12-01 11:43，Asia/Shanghai。
 
-2026-12-02 补充：App 协议成功路径的二代接入与部署设计见 [08 方案](08-MUSE-APP-PROTOCOL-AUTO2-DEPLOYMENT-PLAN.md)，实施状态统一见 [05 清单](05-AUTO2-PLAN-CHECKLIST.md)。本文保留浏览器路径及其历史审核；08仍为待实施方案，本轮没有部署。
+2026-12-02 补充：App 协议成功路径的二代接入与部署设计见 [08 方案](08-协议二代部署方案.md)，实施状态统一见 [05 清单](05-AUTO2验收清单.md)。本文保留浏览器路径及其历史审核；08仍为待实施方案，本轮没有部署。
 
 ## 2026-12-01 Grok 实施：方案 A 已有材料保全与窗口缺口
 
@@ -31,7 +31,7 @@
 | `netlogs/chrome-netlog-5.json` | 31450400 | 2026-11-30 23:06:16 | `a19540261b58a5d3dfe8c6f3829df606463fd0427dee8324bd08e4d15bc8041a` |
 | `netlogs/chrome-netlog-5-snap.json` | 26726008 | 2026-11-30 21:58:44 | `4dc68f9841f2ee410376063da7ec874671ead9b369af464c8502677f3e376d73` |
 
-脱敏索引在采集目录的 `INDEX.md` / `INDEX.json`，项目副本为 [muse-existing-materials-preserve-index-2026-12-01-1143](evidence/muse-existing-materials-preserve-index-2026-12-01-1143.md)。索引只保留主机/路径/HTTP 状态、条目数、时间跨度和哈希，不含 query、正文、Cookie、Authorization、邮箱、Token、验证码或完整代理 URL。muse-shifter-capture 中的会话配置目录与密钥类文件只做只读清单，未复制、未摘录正文。
+脱敏索引在采集目录的 `INDEX.md` / `INDEX.json`，项目副本为 [muse-existing-materials-preserve-index-2026-12-01-1143](../../evidence/muse-existing-materials-preserve-index-2026-12-01-1143.md)。索引只保留主机/路径/HTTP 状态、条目数、时间跨度和哈希，不含 query、正文、Cookie、Authorization、邮箱、Token、验证码或完整代理 URL。muse-shifter-capture 中的会话配置目录与密钥类文件只做只读清单，未复制、未摘录正文。
 
 ### 脱敏覆盖范围
 
@@ -59,7 +59,7 @@
 
 补充：tests/test_muse_review_fixes.py:288 的 `assert row.status in {...} or True` 永远通过，应准确断言恢复的 Muse 状态为 waitlisted。
 
-详见 [二次复核材料](evidence/muse-grok-fix5-codex-review-2026-12-01.md)。先修两项 P1 和断言，再复验受影响路径；现场取证、真实任务与部署仍未执行。
+详见 [二次复核材料](../../evidence/muse-grok-fix5-codex-review-2026-12-01.md)。先修两项 P1 和断言，再复验受影响路径；现场取证、真实任务与部署仍未执行。
 
 ## 2026-12-01 Grok 实施：Codex 二次复核三项最小修正
 
@@ -184,7 +184,7 @@
 
 清单当前状态已与 01:00 写回对齐：开工门槛中的 P1/P2 代码与针对性隔离回归已完成；保全证据、YYDS 自动收码、Shifter 定向取证（含 TTL 现场首尾出口）、临时库公共全链、部署 5174/8011、页面真实任务与刷新验收仍未执行。无新增现场证据的项目一律保持未执行。
 
-下一执行顺序：保全证据 → YYDS + Shifter 定向取证 → 临时库公共全链 → 核对端口/进程/数据库后部署 5174/8011 → 页面真实任务与刷新验收。HTTPS 产品选项、Camoufox、补 RT、绑 2FA 和支付仍不在本轮。全局勾选与工作项状态以 [05 执行清单](05-AUTO2-PLAN-CHECKLIST.md) 为权威清单。
+下一执行顺序：保全证据 → YYDS + Shifter 定向取证 → 临时库公共全链 → 核对端口/进程/数据库后部署 5174/8011 → 页面真实任务与刷新验收。HTTPS 产品选项、Camoufox、补 RT、绑 2FA 和支付仍不在本轮。全局勾选与工作项状态以 [05 执行清单](05-AUTO2验收清单.md) 为权威清单。
 
 ## 最新执行基线（用户确认）
 
@@ -394,7 +394,7 @@ Camoufox 先解决本机启动故障，再评估是否作为可选执行器。�
 6. 官网明确进入候补后，核对账号为 `waitlisted`、成功数为 1，刷新历史和账号页再次确认。若返回 403，记录真实失败，继续调查当前失败点。
 7. Muse 协议层（HTTPS）取得完整依据后再单独实现和验收，并回归受影响的 GPT、iCloud 入口和公共任务路径。HTTPS、Camoufox、补 RT、绑 2FA 和支付仍不在本轮。
 
-用户已授权真实任务接入和部署。2026-12-01 约 01:15 明确本轮暂缓 Codex 审核、先对齐清单，不开始部署或定向取证。部署状态保持按现场事实记录。全局执行顺序和状态以文首「当前执行说明」和 [05 执行清单](05-AUTO2-PLAN-CHECKLIST.md) 为权威清单，Shifter 基线见 [06 验收材料](06-SHIFTER-TASK-EXIT-ACCEPTANCE.md)。
+用户已授权真实任务接入和部署。2026-12-01 约 01:15 明确本轮暂缓 Codex 审核、先对齐清单，不开始部署或定向取证。部署状态保持按现场事实记录。全局执行顺序和状态以文首「当前执行说明」和 [05 执行清单](05-AUTO2验收清单.md) 为权威清单，Shifter 基线见 [06 验收材料](../02-邮箱与代理/06-Shifter任务出口验收.md)。
 
 ## 当前代码架构核对与链路图（2026-11-30）
 
@@ -449,7 +449,7 @@ flowchart TD
 
 ### 材料与缺口
 
-三份文件已经在本机，无需重复下载，原件未修改。脱敏结构记录见 [HAR POST 取证清单](evidence/muse-har-post-inventory-2026-11-30.json)，包含 SHA-256、条目索引（从 0 开始）、状态码和字段类型，不含字段值和凭证。
+三份文件已经在本机，无需重复下载，原件未修改。脱敏结构记录见 [HAR POST 取证清单](../../evidence/muse-har-post-inventory-2026-11-30.json)，包含 SHA-256、条目索引（从 0 开始）、状态码和字段类型，不含字段值和凭证。
 
 | 文件 | 条目数 | 实际内容 |
 | --- | --- | --- |

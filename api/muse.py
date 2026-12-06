@@ -47,7 +47,7 @@ def deployment_status():
             "completion_itemized_terms": "text_only_no_runtime_resume",
             "post_registration_checks": ["activation", "age", "activation_device", "tos", "profile", "bounded_recheck", "same_proxy_final_probe"],
             "empty_object_interactions": True,
-            "client_transports": ["requests", "httpx_h2"],
+            "client_transports": ["native", "tigon"],
             "apk_interaction_classification": True,
             "profile_wire_comparison": True,
             "native_tigon": False, "android_runtime_integrations": False,

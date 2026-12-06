@@ -2,7 +2,7 @@
 
 日期：2026-12-02，Asia/Shanghai。承接07第三十三节、08部署基线、09公共服务边界。本文落实差异的解决路径，执行状态统一登记在05，不替代08。
 
-后续实施统一采用[10方案v1.1](../10-MUSE-GROK-SEVEN-POINT-IMPLEMENTATION-PLAN.md)。APK复核补充：os_age_collection是开户前系统年龄收集标记，与开户后REQUIRED分开；r4统一停止是保守处理，尚未复原原生osAgeRange/rangeJson/null路径。发码模型默认、调用方实参及首次/重发条件分别核对，不能由默认值直接推断实际请求。本文其余交付状态保留r4历史范围。
+后续实施统一采用[10方案v1.1](../archive/01-早期方案/10-七点差异整改方案.md)。APK复核补充：os_age_collection是开户前系统年龄收集标记，与开户后REQUIRED分开；r4统一停止是保守处理，尚未复原原生osAgeRange/rangeJson/null路径。发码模型默认、调用方实参及首次/重发条件分别核对，不能由默认值直接推断实际请求。本文其余交付状态保留r4历史范围。
 
 ## 1. User-Agent 与设备上下文
 

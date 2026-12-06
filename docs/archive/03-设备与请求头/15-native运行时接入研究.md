@@ -8,7 +8,7 @@
 
 已有官方App在MuMu中的运行环境可继续作为人工操作的正常客户端对照；这条路线需要保留App，不能当作已经满足“脱离App、纯协议执行”的原目标。如果坚持纯协议模式，下一项外部前置是Meta提供适用于该产品的SDK/接口、授权和正常设备证明流程；本轮没有发现这些资源。
 
-研究证据：[公开来源与APK清单](evidence/muse-native-integration-research-2026-12-03.json)，原始调查资料在`outputs/muse-native-integration-research-20261203/`。设备头完整静态绑定见[14](14-MUSE-DEVICE-HEADER-EVIDENCE.md)。
+研究证据：[公开来源与APK清单](../../evidence/muse-native-integration-research-2026-12-03.json)，原始调查资料在`outputs/muse-native-integration-research-20261203/`。设备头完整静态绑定见[14](14-设备请求头证据.md)。
 
 ## 已核实的事实
 

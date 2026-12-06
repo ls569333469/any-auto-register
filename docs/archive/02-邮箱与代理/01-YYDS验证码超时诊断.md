@@ -18,7 +18,7 @@
 
 **YYDS 已验证能创建邮箱、读取普通邮件；这两个动态地址能否收到 ChatGPT 验证邮件仍未确认。** 对照信在另一个收件箱，只证明该箱的普通邮件可读。要判断具体地址是否具备普通收件能力，需在确认地址仍有效后，使用同一个地址收取普通对照信。即使对照信到达，也仍需结合发码响应判断平台侧情况。只有平台明确返回邮箱或域名不支持，才能把该次失败归为平台拒绝该地址。
 
-**iCloud 隐私邮箱可作为独立的普通邮件对照。** 它使用已有 Apple ID 生成 Hide My Email 转发别名。别名管理使用 Apple 登录会话，二代读取转发邮件时使用已配置的 iCloud IMAP 凭据。当前版本将 iCloud 做成单独的平台功能，选它执行的是创建别名；ChatGPT 邮箱服务下拉框没有 iCloud 隐私邮箱。后续如果测试 iCloud，先确认已有别名能转发普通邮件且二代能读到。将它接成 ChatGPT 自动收码来源属于独立需求，本次方案不包含该集成。 [iCloud 说明](../README.md#icloud-隐私邮箱说明) · [注册页邮箱选项](../frontend/src/pages/RegisterTaskPage.tsx)
+**iCloud 隐私邮箱可作为独立的普通邮件对照。** 它使用已有 Apple ID 生成 Hide My Email 转发别名。别名管理使用 Apple 登录会话，二代读取转发邮件时使用已配置的 iCloud IMAP 凭据。当前版本将 iCloud 做成单独的平台功能，选它执行的是创建别名；ChatGPT 邮箱服务下拉框没有 iCloud 隐私邮箱。后续如果测试 iCloud，先确认已有别名能转发普通邮件且二代能读到。将它接成 ChatGPT 自动收码来源属于独立需求，本次方案不包含该集成。 [iCloud 说明`README.md`（文档不存在） · [注册页邮箱选项](../frontend/src/pages/RegisterTaskPage.tsx)
 
 ## 第一阶段：让同一轮任务能回答卡在哪里
 

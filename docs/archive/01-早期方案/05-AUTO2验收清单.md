@@ -15,21 +15,21 @@
 
 正式入口：<http://127.0.0.1:8000/accounts/muse>。唯一启动入口：`powershell -File scripts/start_local_service.ps1`；兼容旧启动脚本只转入8000，不再生成8011/临时库。
 
-后续整改基线：[10 Grok七点差异整改方案](10-MUSE-GROK-SEVEN-POINT-IMPLEMENTATION-PLAN.md)。r5已实施资料保障、真实UA、标准HTTP/2适配、交互分类及本轮代理策略调整；高级交互继续流程、原生Tigon和Android证明/年龄集成尚未完成。r4首尾观测继续有效。服务端年龄核验与拒绝根因未确证，不将本地整改完成等同免核验或准入通过。
+后续整改基线：[10 Grok七点差异整改方案](10-七点差异整改方案.md)。r5已实施资料保障、真实UA、标准HTTP/2适配、交互分类及本轮代理策略调整；高级交互继续流程、原生Tigon和Android证明/年龄集成尚未完成。r4首尾观测继续有效。服务端年龄核验与拒绝根因未确证，不将本地整改完成等同免核验或准入通过。
 
-10方案v1.1复核：**通过（文档/现有APK导出静态范围）**。18个所用文件与MANIFEST哈希一致，修正系统年龄收集与开户后核验混用、发码模型默认与入口实参、首次/重发差异、presentation wire值、内存输入槽恢复前置、分支句柄及年龄枚举；补family初始化等待链的证据边界。未重新反编译、未原生运行、未改产品代码或注册。见[复核证据](evidence/muse-grok-seven-point-plan-apk-review-2026-12-02.json)。
+10方案v1.1复核：**通过（文档/现有APK导出静态范围）**。18个所用文件与MANIFEST哈希一致，修正系统年龄收集与开户后核验混用、发码模型默认与入口实参、首次/重发差异、presentation wire值、内存输入槽恢复前置、分支句柄及年龄枚举；补family初始化等待链的证据边界。未重新反编译、未原生运行、未改产品代码或注册。见[复核证据](../../evidence/muse-grok-seven-point-plan-apk-review-2026-12-02.json)。
 
 当前数据库为项目`account_manager.db`，密钥为`.secrets/credential_key`，配置和已有账号保留。旧后端、孤立solver、18109预览、18111隔离服务已退出；8010/8011/5173/5174/18109/18111无监听。旧8011数据库原件归档，不覆盖当前配置。
 
 备份：`D:/systemCache/muse08-release-backup-20261202-175629`。保留代码、静态文件、当前库/旧库及密钥回退材料；回退不能直接覆盖发布后新增数据。原库没有既存恢复密文，真实凭证恢复不能据此标通过，故障恢复用例来自临时库。
 
-证据：`outputs/muse08-code-validation-2026-12-02/`中的`regression.xml`、`ui-validation.json`、`backup-validation.json`、`live-validation.json`、`cleanup.json`及[发布清单](evidence/muse08-unified-release-2026-12-02.json)。独立TOS/profile、已保存账号主动状态刷新、标准HAR等按08首期隐藏边界，不称完整激活/聊天能力。
+证据：`outputs/muse08-code-validation-2026-12-02/`中的`regression.xml`、`ui-validation.json`、`backup-validation.json`、`live-validation.json`、`cleanup.json`及[发布清单](../../evidence/muse08-unified-release-2026-12-02.json)。独立TOS/profile、已保存账号主动状态刷新、标准HAR等按08首期隐藏边界，不称完整激活/聊天能力。
 
 ## 最新现场增量：用户发起18:28注册（2026-12-02）
 
-通过：当前统一实例的公共YYDS自动收码、人工确认当前条款、四步201/201/200/201、Account ID2及凭证本地保存；任务done、success=1。需年龄核验：两个只读接口一致required，激活未完成、VM未分配、候补unknown。该轮经过额外条款确认，不代表无人工自动化全链通过；不得称完全可用。已完成与下午052729Z成功轮的离线原始正文对比、受限原文保全、脱敏HAR转换及ZIP校验；没有发现会话串用/漏字段，年龄根因未定位。本轮取证缺原始URL/method及精确请求耗时，已在转换件注明。详见[证据](evidence/muse-two-run-har-comparison-2026-12-02.json)。这属于发布后新增现场证据，不回写前一发布轮D7为当时已执行。
+通过：当前统一实例的公共YYDS自动收码、人工确认当前条款、四步201/201/200/201、Account ID2及凭证本地保存；任务done、success=1。需年龄核验：两个只读接口一致required，激活未完成、VM未分配、候补unknown。该轮经过额外条款确认，不代表无人工自动化全链通过；不得称完全可用。已完成与下午052729Z成功轮的离线原始正文对比、受限原文保全、脱敏HAR转换及ZIP校验；没有发现会话串用/漏字段，年龄根因未定位。本轮取证缺原始URL/method及精确请求耗时，已在转换件注明。详见[证据](../../evidence/muse-two-run-har-comparison-2026-12-02.json)。这属于发布后新增现场证据，不回写前一发布轮D7为当时已执行。
 
-**18:41后续只读复查：通过。** 同一账号两个状态接口均200，原文waitlist_status=waitlisted，年龄仍ccv_required/REQUIRED；更新当前判断为“已进入候补、仍需年龄核验、未激活”。原18:28候补unknown保留为历史；未发码/注册，未改账号快照。使用当前公共代理，未核验与注册时住宅IP相同。[查询证据](../outputs/muse-registration-compare-2026-12-02/current-status-query-20261202T104148Z.json)。
+**18:41后续只读复查：通过。** 同一账号两个状态接口均200，原文waitlist_status=waitlisted，年龄仍ccv_required/REQUIRED；更新当前判断为“已进入候补、仍需年龄核验、未激活”。原18:28候补unknown保留为历史；未发码/注册，未改账号快照。使用当前公共代理，未核验与注册时住宅IP相同。[查询证据`current-status-query-20261202T104148Z.json`（运行时产物，不入库）。
 
 ## POST/APK年龄状态追踪（2026-12-02，历史）
 
@@ -63,7 +63,7 @@
 
 **2026-12-02 年龄与状态增量：通过（静态核对/代码隔离）。** 07 第二十六节确认 APK 独立年龄核验与候补优先分支；新增 `account_status.py`，注册、凭证与多维准入快照分开，未知不推断可用。六文件 **91 passed**。用户换浏览器/IP 后的年龄页按页面观察记录，未认定 IP 唯一触发、生日填写错误或年龄核验失败；产品状态读取与页面接入仍待验收。新的 `…31` 邮箱单次实测已授权，进展另存证据，不复用 `…30` 会话。
 
-**2026-12-02 11:52（Asia/Shanghai）现场增量：通过，单账号独立 App 协议注册成功。** 新客户端依次取得 start 201 → send_otp 201（新用户）→ confirm_otp 200 → register_completion **201**，收到四个非空开户凭证及非空 refresh_token，安全保存于本机 DPAPI 文件。四次实际 POST 均记录 Shifter 网关和 Hatch CONNECT 目标。首部出口探测为日本 KDDI `222.7.79.11`，尾部探测因剩余 TTL 不足未执行，不能宣称全程住宅出口一致。没有使用 Chrome/MuMu 执行开户。产品接入、自动收码、凭证刷新、准入/激活/聊天及部署仍未验收；详见 [07 第二十五节](07-MUSE-REGISTRATION-ADMISSION-REVIEW.md#二十五新客户端单账号真实注册成功2026-12-02)。下段为该实测前的隔离阶段记录。
+**2026-12-02 11:52（Asia/Shanghai）现场增量：通过，单账号独立 App 协议注册成功。** 新客户端依次取得 start 201 → send_otp 201（新用户）→ confirm_otp 200 → register_completion **201**，收到四个非空开户凭证及非空 refresh_token，安全保存于本机 DPAPI 文件。四次实际 POST 均记录 Shifter 网关和 Hatch CONNECT 目标。首部出口探测为日本 KDDI `222.7.79.11`，尾部探测因剩余 TTL 不足未执行，不能宣称全程住宅出口一致。没有使用 Chrome/MuMu 执行开户。产品接入、自动收码、凭证刷新、准入/激活/聊天及部署仍未验收；详见 [07 第二十五节](../04-激活与准入/07-注册准入复核.md#二十五新客户端单账号真实注册成功2026-12-02)。下段为该实测前的隔离阶段记录。
 
 **2026-12-02 App 协议增量：通过（代码/隔离）。** 结合 07 第 20–23 节新增独立 `platforms/muse/app_protocol.py`，实现四步会话、开户省略 region、显式能力/default/null 语义、当前条款版本确认、显式代理与业务响应连接取证、拒绝/结果未知停止。五个相关文件回归 **64 passed，退出码 0**，其中新客户端 34 项；临时数据库隔离，无官网请求。**产品任务入口仍使用浏览器；App 协议接入、正常注册复验、凭证恢复、候补/激活和部署未执行。** 详见 07 第二十四节；下段 96 项是此前核对记录。
 
@@ -81,7 +81,7 @@
 
 ### 尚未完成
 
-- [ ] **受阻：Get started with Muse 完整链与欢迎页准入条件。** 已匹配文案、找到候选 /access/welcome 路由；具体组件、同次成功链、Continue 请求及准入邀请调用未确认。现有窗口已关闭，匿名入口 401。详见 [07 研究主文档](07-MUSE-REGISTRATION-ADMISSION-REVIEW.md)。
+- [ ] **受阻：Get started with Muse 完整链与欢迎页准入条件。** 已匹配文案、找到候选 /access/welcome 路由；具体组件、同次成功链、Continue 请求及准入邀请调用未确认。现有窗口已关闭，匿名入口 401。详见 [07 研究主文档](../04-激活与准入/07-注册准入复核.md)。
 - [ ] **未执行：YYDS 真实自动收码贯穿 Muse。** 已有供应商映射/普通读信与本轮注册验证码自动获取是不同验收项。
 - [ ] **未完成：Shifter 完整注册首尾住宅出口一致性。** 本次真实四步均使用显式代理，完成提交在原 180 秒期限内；仅有首部出口探测，尾部因剩余 TTL 不足未执行，TCP 网关变化不等于住宅出口变化。
 - [ ] **未执行：新一次完整取证及临时库公共全链。** 需要从导航前记录到明确终态；现场 1/1/0，同一邮箱与会话，保存与刷新结果相互对应。
@@ -94,7 +94,7 @@
 
 ## 最新：2026-12-01 Grok 方案 A 已有材料保全
 
-本节优先于下方历史进度，说明证据保全现状；不改写 Codex 二次复核与此前实施的历史原文。本轮只保全已有材料并记录窗口缺口，未开始方案 B，未部署，方案未正式收口。时间：2026-12-01 11:43 Asia/Shanghai。详情见 03 文首对应新节与 [脱敏索引](evidence/muse-existing-materials-preserve-index-2026-12-01-1143.md)。
+本节优先于下方历史进度，说明证据保全现状；不改写 Codex 二次复核与此前实施的历史原文。本轮只保全已有材料并记录窗口缺口，未开始方案 B，未部署，方案未正式收口。时间：2026-12-01 11:43 Asia/Shanghai。详情见 03 文首对应新节与 [脱敏索引](../../evidence/muse-existing-materials-preserve-index-2026-12-01-1143.md)。
 
 - [x] **已保全已有材料。** 三份 Downloads HAR 与 muse-shifter-capture 的 chrome-netlog-2/3/4/5 及对应 snap 已复制到 `D:\systemCache\muse-capture-20261201-1143-6a753ae4`，SHA-256 与源一致，HAR 可按 JSON 解析。源文件未移动、未覆盖。
 - [x] **窗口缺口已记录。** 约 11:40 Asia/Shanghai 现场核对：现有候补无痕窗口已不在桌面，第四份窗口现场 HAR 未能导出。未重开该窗口，未启动旧 Playwright 配置目录。
@@ -103,7 +103,7 @@
 
 ## 2026-12-01 Codex 二次复核（历史）
 
-本节优先于下方历史进度。本轮用户已重新要求审核，已完成；原 01:15 暂缓审核的记录仅保留为历史。结论：**88 项复跑通过，但两项 P1 仍未修正，不批准部署收口。** 详情见 [复核材料](evidence/muse-grok-fix5-codex-review-2026-12-01.md) 与 03 文首。
+本节优先于下方历史进度。本轮用户已重新要求审核，已完成；原 01:15 暂缓审核的记录仅保留为历史。结论：**88 项复跑通过，但两项 P1 仍未修正，不批准部署收口。** 详情见 [复核材料](../../evidence/muse-grok-fix5-codex-review-2026-12-01.md) 与 03 文首。
 
 - [x] ✔ **通过：Grok 九文件测试组合复跑。** 88 passed，退出码 0；独立临时库、临时测试密钥，无真实官网请求。
 - [x] ✔ **通过（隔离）：已有 HTTP 响应的 action_id 归因、单账号密文恢复、停止/跳过回收、诊断 URL 与字符串 failure。** 保留原有通过范围，不扩大为现场验收。
@@ -177,11 +177,11 @@
 
 - [x] **验收任务出口与 GPT 流程。** 复审复跑 35 项隔离测试通过。已有 GPT 替身任务与 Muse 模拟任务的现场启动探测记录。2026-11-29 23:14:26（Asia/Shanghai），8011 的 GPT 任务 `task_1795965147053` 使用 Shifter、API 协议及导入的 Outlook，Graph 读信后完成注册，成功 1、失败 0。上一轮 warmup 失败原因仍未确认。
 
-实施范围见 [06 Shifter 动态代理服务商方案](06-SHIFTER-PROXY-MANAGEMENT.md)，启动探测和隔离测试见 [06 首版验收说明](06-SHIFTER-TASK-EXIT-ACCEPTANCE.md)。补 RT、绑 2FA 和支付取代理留在 06「后续研究」。
+实施范围见 [06 Shifter 动态代理服务商方案](../02-邮箱与代理/06-Shifter代理管理.md)，启动探测和隔离测试见 [06 首版验收说明](../02-邮箱与代理/06-Shifter任务出口验收.md)。补 RT、绑 2FA 和支付取代理留在 06「后续研究」。
 
 ## 第二阶段 · Muse 真实任务接入
 
-2026-11-30，用户确认放弃产品中的 Muse 模拟入口，切换到 `POST /api/tasks/register`。详细实施和证据见 [03 执行方案](03-MUSE-AUTO2-PLUGIN-EXECUTION-PLAN.md)。
+2026-11-30，用户确认放弃产品中的 Muse 模拟入口，切换到 `POST /api/tasks/register`。详细实施和证据见 [03 执行方案](03-AUTO2插件执行方案.md)。
 
 | 工作项 | 状态 | 实际依据 |
 | --- | --- | --- |
@@ -220,7 +220,7 @@
 - 公共层复用邮箱、出口快照、任务调度、日志、历史和账号保存。Muse 的请求序列和会话处理独立实现。
 - 候补成功保存为 `waitlisted`。2FA、补 RT、支付、邀请、激活和外部上传适配按后续范围分别推进。
 - 模拟实现仅在 tests 隔离夹具中保留，Muse 产品插件不再导出模拟函数，正式 manifest 只声明真实 `register` 能力。
-- [03 当前执行方案](03-MUSE-AUTO2-PLUGIN-EXECUTION-PLAN.md) · [04 历史复核记录](04-MUSE-AUTO2-PLAN-REVIEW.md)。
+- [03 当前执行方案](03-AUTO2插件执行方案.md) · [04 历史复核记录](04-AUTO2方案复核.md)。
 
 
 2026-12-02 补充验收：MuMu 原 HAR 域名、时间线、Android CONNECT UA 与 aborted/status=0 逐条复核通过；详见07第三十节。业务解密、正常App与31账号对照仍未执行。
@@ -235,7 +235,7 @@
 
 ## 2026-12-02 App 成功路径接入二代：部署方案
 
-权威实施设计：[08 Muse App 协议接入二代与结果识别部署方案](08-MUSE-APP-PROTOCOL-AUTO2-DEPLOYMENT-PLAN.md)。依据YYDS成功轮052729Z，以及31年龄核验、35开户拒绝和离线POST调查；03保留原浏览器方案，07保留研究过程。2026-12-02已部署下表限定的单账号首版，08文首列明剩余扩展，目标设计不等于全部实现。
+权威实施设计：[08 Muse App 协议接入二代与结果识别部署方案](08-协议二代部署方案.md)。依据YYDS成功轮052729Z，以及31年龄核验、35开户拒绝和离线POST调查；03保留原浏览器方案，07保留研究过程。2026-12-02已部署下表限定的单账号首版，08文首列明剩余扩展，目标设计不等于全部实现。
 
 | 验收项 | 状态 | 依据/剩余工作 |
 | --- | --- | --- |
@@ -278,7 +278,7 @@
 
 ## 2026-12-02 r3 Shifter前置证书失败修复
 
-后续差异解决方案见[evidence/muse-app-gap-solutions-2026-12-02.md](evidence/muse-app-gap-solutions-2026-12-02.md)。下表已按后续r4发布更新；本节末保留r3历史记录。
+后续差异解决方案见[evidence/muse-app-gap-solutions-2026-12-02.md](../../evidence/muse-app-gap-solutions-2026-12-02.md)。下表已按后续r4发布更新；本节末保留r3历史记录。
 
 | 后续项目 | 状态 | 验收范围 |
 | --- | --- | --- |
@@ -294,7 +294,7 @@
 
 ## 2026-12-02 r4 APK空对象交互与出口观测修复
 
-当前版本与证据见[r4发布记录](evidence/muse-r4-apk-repair-release-2026-12-02.json)。234项相关回归及前端构建通过；只读账号详情与刷新通过，账号2/任务17/尝试4及密钥保持。备份目录.secrets/muse-r4-backup-20261202-214042包含发布前静态资源、数据库、密钥及激活前r4候选源码，不称其为r3源码备份。无新发码、注册或既有凭证重放；年龄核验及registrationBlocked根因修复仍受阻。
+当前版本与证据见[r4发布记录](../../evidence/muse-r4-apk-repair-release-2026-12-02.json)。234项相关回归及前端构建通过；只读账号详情与刷新通过，账号2/任务17/尝试4及密钥保持。备份目录.secrets/muse-r4-backup-20261202-214042包含发布前静态资源、数据库、密钥及激活前r4候选源码，不称其为r3源码备份。无新发码、注册或既有凭证重放；年龄核验及registrationBlocked根因修复仍受阻。
 
 ## 2026-12-02 r5 七点方案代码增量
 
@@ -302,7 +302,7 @@
 
 未执行：完整账号选择/NTP/恢复/双因素继续流程、认证进程重启恢复、多安装上下文、跨任务稳定代理会话、新账号现场实测。受阻：原生Tigon接入、Android系统年龄及平台设备证明机制、最终设备头注入证据；服务端年龄决定/registrationBlocked根因仍未确认。supports保持实际能力，没有伪造设备字段或证明。
 
-证据见[r5发布记录](evidence/muse-r5-seven-point-code-release-2026-12-02.json)。发布中启动脚本被PowerShell5按本地编码读取而解析失败，已恢复UTF-8 BOM，重启与HTTP检查通过；最终8000/PID36220，启动器27088。回退保留r4源快照、发布前static、数据库及密钥，不能用旧数据库覆盖后续新增账号。
+证据见[r5发布记录](../../evidence/muse-r5-seven-point-code-release-2026-12-02.json)。发布中启动脚本被PowerShell5按本地编码读取而解析失败，已恢复UTF-8 BOM，重启与HTTP检查通过；最终8000/PID36220，启动器27088。回退保留r4源快照、发布前static、数据库及密钥，不能用旧数据库覆盖后续新增账号。
 
 ## 2026-12-02 公共 MaliAPI 邮箱网络隔离与超时处理
 
@@ -321,7 +321,7 @@
 
 通过：两适配器最终UA及来源/一致性取证、密文与公开摘要隔离、四步和5次状态查询的本地TLS/CONNECT接收端比对、库默认与发送钩子改写识别；276项隔离回归通过。静态确认注册默认provider将AuraUserAgent.getInstance()传至ServiceHolder.initHybrid边界，CrudoNet独立拦截器会写UA。受阻：原生内部最终UA策略及CrudoNet接入注册链证明。未执行：生产部署、官网注册、能力声明/设备头/安装ID/代理会话策略调整。UA常量保持不变。
 
-详见[12 UA取证与native追查](12-MUSE-UA-EVIDENCE-AND-NATIVE-TRACE.md)，包含四项后续方案清单、证据位置与验证边界。
+详见[12 UA取证与native追查](../03-设备与请求头/12-UA取证与底层追踪.md)，包含四项后续方案清单、证据位置与验证边界。
 
 随后用户明确授权部署：通过。发布前276项回归通过；统一8000/PID19484在线返回ua-evidence-20261202-1，Muse页面200。发布前后账号5/任务23/日志22/配置117/尝试9/安装1，逐表内容、密钥、前端资源及候选源码哈希保持一致。没有现场注册或发码；新UA证据待用户后续任务产生。报告outputs/muse-ua-release-regression.xml，核对outputs/muse-ua-deployment-check.json，备份索引outputs/muse-ua-release-backup-path.txt。
 
@@ -340,8 +340,8 @@
 | 跨任务稳定sid策略、新账号现场验收 | 未执行 | 保持原任务代理策略，没有新发码/注册 |
 | 年龄核验与403根因修复 | 受阻 | 本轮条款增量不能作为服务端根因已修复的证据 |
 
-详细实施、测试、备份与回退索引见[12末节](12-MUSE-UA-EVIDENCE-AND-NATIVE-TRACE.md)；设备证据见[14](14-MUSE-DEVICE-HEADER-EVIDENCE.md)。备份仅作按需恢复源码/资源，不以旧数据库覆盖后续用户数据。
+详细实施、测试、备份与回退索引见[12末节](../03-设备与请求头/12-UA取证与底层追踪.md)；设备证据见[14](../03-设备与请求头/14-设备请求头证据.md)。备份仅作按需恢复源码/资源，不以旧数据库覆盖后续用户数据。
 
 ## 2026-12-03 用户连续实测验收
 
-失败（核心业务目标）：task_1796227239686已开户保存但年龄required；随后task_1796227386081在register_completion被403 registrationBlocked拒绝。两轮安装ID相同、流程ID不同、出口各自首尾一致且两轮不同；普通条款均已确认，提交资料与各自快照一致。未复现用户观察到的原生App连续注册表现，未解决年龄核验。只读复核，没有新增注册或设备/出口调整；见[12最新实测](12-MUSE-UA-EVIDENCE-AND-NATIVE-TRACE.md)及[evidence](evidence/muse-consecutive-user-tests-2026-12-03.json)。
+失败（核心业务目标）：task_1796227239686已开户保存但年龄required；随后task_1796227386081在register_completion被403 registrationBlocked拒绝。两轮安装ID相同、流程ID不同、出口各自首尾一致且两轮不同；普通条款均已确认，提交资料与各自快照一致。未复现用户观察到的原生App连续注册表现，未解决年龄核验。只读复核，没有新增注册或设备/出口调整；见[12最新实测](../03-设备与请求头/12-UA取证与底层追踪.md)及[evidence](../../evidence/muse-consecutive-user-tests-2026-12-03.json)。

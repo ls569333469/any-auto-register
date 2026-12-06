@@ -13,13 +13,13 @@
 ### Task 1: 为 Outlook OTP 轮询补充失败测试
 
 **Files:**
-- Create: `tests/test_outlook_mailbox.py`
-- Test: `tests/test_outlook_mailbox.py`
+- Create: `tests/test_outlook_mailbox.py`（对应测试已移除）
+- Test: `tests/test_outlook_mailbox.py`（对应测试已移除）
 - Verify against: `core/base_mailbox.py:3068-3405`
 
 - [ ] **Step 1: 写出失败测试文件，覆盖 Junk 回退、异常日志、exclude 日志**
 
-将 `tests/test_outlook_mailbox.py` 创建为以下内容：
+将 `tests/test_outlook_mailbox.py`（对应测试已移除） 创建为以下内容：
 
 ```python
 import unittest
@@ -237,7 +237,7 @@ Expected: 可以明确说明测试失败是因为功能尚未实现，不是测�
 - [ ] **Step 4: 提交（仅在用户明确要求提交 git 时执行）**
 
 ```bash
-git add tests/test_outlook_mailbox.py
+git add `tests/test_outlook_mailbox.py`（对应测试已移除）
 git commit -m "test: add outlook otp polling diagnostics coverage"
 ```
 
@@ -245,7 +245,7 @@ git commit -m "test: add outlook otp polling diagnostics coverage"
 
 **Files:**
 - Modify: `core/base_mailbox.py:3332-3405`
-- Test: `tests/test_outlook_mailbox.py`
+- Test: `tests/test_outlook_mailbox.py`（对应测试已移除）
 - Regression: `tests/test_chatgpt_plugin.py`
 
 - [ ] **Step 1: 读取当前 OutlookMailbox.wait_for_code 实现，锁定最小改动范围**
@@ -421,6 +421,6 @@ Expected:
 - [ ] **Step 5: 提交（仅在用户明确要求提交 git 时执行）**
 
 ```bash
-git add core/base_mailbox.py tests/test_outlook_mailbox.py
+git add core/base_mailbox.py `tests/test_outlook_mailbox.py`（对应测试已移除）
 git commit -m "fix: log outlook otp polling details"
 ```
