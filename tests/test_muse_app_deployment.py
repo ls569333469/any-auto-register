@@ -516,13 +516,18 @@ def test_global_mailbox_contract_not_vendor_specific(isolated, monkeypatch):
     assert account.email == "global@example.test" and len(wire.posts) == 4
 
 
-def test_send_otp_omits_region_like_the_app(isolated, monkeypatch):
+def test_send_otp_and_completion_carry_region(isolated, monkeypatch):
+    """region 是 APK 必填字段（docs/51），send_otp 与 register_completion 都必须带上。
+
+    历史背景：早期实现按「region=null 不发送」处理，但反编译 serializer 证明
+    `A01("region", false)` 即必填，故改为必发。
+    """
     platform, wire = execute(monkeypatch)
     platform.config.extra["muse_region"] = "JP"
     platform._registration_exit = {"ip": "192.0.2.100", "country": "DE", "source": "test-probe"}
     account = platform.register(email="germany@example.test")
-    assert "region" not in wire.posts[1][1]["json"]
-    assert "region" not in wire.posts[3][1]["json"]
+    assert wire.posts[1][1]["json"]["region"] == "DE"
+    assert wire.posts[3][1]["json"]["region"] == "DE"
     assert account.region == "DE"
     assert account.extra["muse_result"]["send_otp_region"] == "DE"
 
