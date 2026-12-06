@@ -180,12 +180,18 @@ const TAB_ITEMS = [
         fields: [
           { key: 'maliapi_base_url', label: 'API URL', placeholder: 'https://maliapi.215.im/v1' },
           { key: 'maliapi_api_key', label: 'API Key', secret: true },
-            { key: 'mailtd_base_url', label: 'mail.td API 地址', placeholder: 'https://api.mail.td' },
-            { key: 'mailtd_api_token', label: 'mail.td API Token（td_）', secret: true },
-            { key: 'mailtd_domain', label: 'mail.td 收件域名（留空自动选）' },
-            { key: 'mailtd_password', label: 'mail.td 邮箱密码（留空自动生成）', secret: true },
           { key: 'maliapi_domain', label: '邮箱域名（可选）', placeholder: 'example.com' },
           { key: 'maliapi_auto_domain_strategy', label: '自动域名策略', type: 'select' },
+        ],
+      },
+      {
+        title: 'mail.td',
+        desc: '收件型邮箱服务，需 td_ API Token；可在此创建邮箱、查看邮件与验证码',
+        fields: [
+          { key: 'mailtd_base_url', label: 'API 地址', placeholder: 'https://api.mail.td' },
+          { key: 'mailtd_api_token', label: 'API Token（td_）', secret: true },
+          { key: 'mailtd_domain', label: '收件域名（留空自动选）' },
+          { key: 'mailtd_password', label: '邮箱密码（留空自动生成）', secret: true },
         ],
       },
       {

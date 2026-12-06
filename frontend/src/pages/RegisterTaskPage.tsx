@@ -454,7 +454,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
                 { value: 'skymail', label: 'SkyMail (CloudMail)' },
                 { value: 'cloudmail', label: 'CloudMail (genToken)' },
                 { value: 'maliapi', label: 'YYDS Mail / MaliAPI' },
-              { value: 'mailtd', label: 'mail.td（需 API Token）' },
+              { value: 'mailtd', label: 'mail.td' },
                 { value: 'gptmail', label: 'GPTMail' },
                 { value: 'opentrashmail', label: 'OpenTrashMail' },
                 { value: 'duckmail', label: 'DuckMail' },
