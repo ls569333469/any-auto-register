@@ -29,6 +29,7 @@ from api.integrations import router as integrations_router
 from api.auth import PANEL_AUTH_HEADERS, router as auth_router
 from api.mail_imports import router as mail_imports_router
 from api.outlook import router as outlook_router
+from api.mailtd import router as mailtd_router
 from api.contribution import router as contribution_router
 from api.icloud import router as icloud_router
 from api.shared_mail import router as shared_mail_router
@@ -160,6 +161,7 @@ app.include_router(integrations_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(mail_imports_router, prefix="/api")
 app.include_router(outlook_router, prefix="/api")
+app.include_router(mailtd_router, prefix="/api")
 app.include_router(contribution_router, prefix="/api")
 app.include_router(icloud_router, prefix="/api")
 app.include_router(sms_router, prefix="/api")

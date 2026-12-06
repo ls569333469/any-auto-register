@@ -102,3 +102,48 @@ Base：`https://api.mail.td`
 | 实现 PoW | 前端 Worker 计算 `pow:{t,n,d}`，重试时服务端给 `required_difficulty`+`token`；算法未在文档公开，需从 worker 脚本逆向（本次未取到 worker 实际文件） |
 | 400 时的提示 | 已把 `proof of work required` 转成"需要 API Token"的中文提示 |
 | 邮件 1 小时保留 | 注册后需在 1 小时内取码，超时则码丢失（与 MaliAPI 的 1~3 天不同） |
+
+---
+
+## 8. 前后端「邮箱服务」页面（本次新增）
+
+### 8.1 后端接口（`api/mailtd.py`，已注册到 `/api`）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/mailtd/status` | 连接状态：`token_set`、可用域名、`/api/user/me` 套餐用量 |
+| GET | `/api/mailtd/accounts` | 列出我已创建的邮箱（透传 mail.td `/api/user/accounts`） |
+| POST | `/api/mailtd/accounts` | 创建邮箱：`{local?, domain?, password?, token?}` → 返回地址/密码/account_id |
+| GET | `/api/mailtd/accounts/{id}/messages` | 邮件列表 |
+| GET | `/api/mailtd/accounts/{id}/messages/{mid}` | 邮件详情 + **自动提取验证码**（`codes`） |
+
+说明：
+- Token 优先取请求参数 `token`，否则用全局配置 `mailtd_api_token`。
+- 未配置 Token 时，创建/列信接口返回 `400 未配置 mailtd_api_token`，`/status` 仍可用（域名列表是公开接口）。
+
+### 8.2 前端页面（`frontend/src/pages/MailTdPage.tsx`）
+
+- 路由：`/tools/mailtd`
+- 侧边菜单：**「邮箱服务」**
+- 功能：
+  1. 输入 `td_` Token → 「保存到配置」写入全局配置；「测试连接」显示域名与套餐用量
+  2. 填写本地名/域名 → 「创建」→ 展示地址、密码（可复制）、account_id
+  3. 输入 account_id 或完整地址 → 「拉取邮件」→ 列表（时间/发件人/主题）
+  4. 点「查看」→ 显示正文，并**高亮识别到的 6 位验证码**
+
+### 8.3 实测
+
+| 接口 | 结果 |
+| --- | --- |
+| `GET /api/mailtd/status` | `200`，返回域名列表（`nqmo.com`、`end.tw`、`uuf.me` …），`token_set=false` |
+| `GET /api/mailtd/accounts` | `400 {"detail":"未配置 mailtd_api_token"}` |
+| 前端构建 | ✅ `✓ built` |
+| 菜单/路由 | ✅ 已加入（`/tools/mailtd`） |
+
+### 8.4 使用顺序
+
+1. 打开面板 → 侧边栏 **「邮箱服务」**
+2. 粘贴 mail.td 控制台生成的 `td_` Token → **保存到配置**
+3. 点 **测试连接**（能看到域名和套餐用量即成功）
+4. 创建邮箱 → 复制地址/密码备用
+5. 注册任务里把 `mail_provider` 选成 `mail.td（需 API Token）`
