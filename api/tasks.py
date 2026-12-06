@@ -596,6 +596,18 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
                 raise HTTPException(400, str(exc)) from None
         # 自动注册模式下，姓名与生日由引擎按账号随机生成，
         # 因此这里不能强制要求填写；只有显式关闭自动资料时才校验。
+        # 与「自动批量注册」保持一致：手动单条注册若未显式指定，也走同一套激活链。
+        # 依据 tools/registration_path_diff.py：此前手动缺 muse_activate / muse_set_assistant_name，
+        # 导致只建号不激活（accept_tos / waitlist/join / wearables / lease_vm 全都不执行）。
+        muse_extra = prepared.extra
+        muse_extra.setdefault("muse_activate", True)
+        muse_extra.setdefault("muse_set_assistant_name", True)
+        muse_extra.setdefault("muse_auto_terms", True)
+        muse_extra.setdefault("muse_auto_profile", True)
+        muse_extra.setdefault("muse_send_region", 0)
+        muse_extra.setdefault("muse_birth_year_min", 1988)
+        muse_extra.setdefault("muse_birth_year_max", 1999)
+        prepared.extra = muse_extra
         auto_profile = prepared.extra.get("muse_auto_profile", True)
         if isinstance(auto_profile, str):
             auto_profile = auto_profile.strip().lower() in ("1", "true", "yes", "on")
