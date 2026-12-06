@@ -716,6 +716,13 @@ class MuseAppRegistrationEngine:
             credentials = client.complete(first_name=first, last_name=last, birthday=birthday,
                                           accepted_terms_version=accepted)
             self.public["profile_validation"].update(client.profile_validation)
+            # 建号成功后才落盘完整资料（失败场景不写，避免敏感参数残留到结果里）
+            birth_iso = birthday.isoformat() if hasattr(birthday, "isoformat") else str(birthday)
+            self.public["muse_profile"] = {"first_name": first, "last_name": last,
+                                           "birthdate": birth_iso}
+            self.public["muse_first_name"] = first
+            self.public["muse_last_name"] = last
+            self.public["muse_birthdate"] = birth_iso
             # 如实记录证明的 challenge 由谁产生：server 表示用了下发值，client 表示自造。
             self.public["attestation_challenge_source"] = getattr(client, "challenge_source", None)
             # 持久化建号身份：save_account / dbl_provision 必须用「注册时那套」设备身份
