@@ -371,6 +371,8 @@ class BatchRunner:
         self.gated = 0
         self.failed = 0
         self.consecutive_failures = 0
+        # 窗口门控只探测一次，避免每轮都打接口
+        self._checked_window = False
         self.stop_requested = False
         self.last_error = ""
         self._gate_lock = threading.Lock()
