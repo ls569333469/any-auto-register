@@ -79,11 +79,11 @@ DEFAULT_PARAMS = {
     "interval_seconds": 60,
     "timeout_seconds": 600,
     "retry_times": 0,
-    "max_failures": 10,
-    "stop_on_age_gate": True,
-    "require_open_window": True,
+    "max_failures": 200,
+    "stop_on_age_gate": False,
+    "require_open_window": False,
     "window_probe_interval_seconds": 30,   # 窗口关闭时多久探一次
-    "max_gate_retries": 12,                # 连续命中多少次才判定整批失败
+    "max_gate_retries": 200,                # 连续命中多少次才判定整批失败
     "cooldown_after_gate_seconds": 120,
     "start_delay_seconds": 0,
     "proxy": "",
@@ -119,8 +119,8 @@ PRESETS = {
         "values": {
             "interval_seconds": 60,
             "concurrency": 1,
-            "stop_on_age_gate": True,
-            "max_failures": 10,
+            "stop_on_age_gate": False,
+            "max_failures": 200,
         },
     },
     "safe": {
@@ -128,7 +128,7 @@ PRESETS = {
         "values": {
             "interval_seconds": 60,
             "concurrency": 1,
-            "stop_on_age_gate": True,
+            "stop_on_age_gate": False,
             "max_failures": 6,
         },
     },
