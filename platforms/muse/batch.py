@@ -750,10 +750,33 @@ def stop_batch(batch_id: int) -> bool:
     return True
 
 
+def force_stop_all_running() -> int:
+    """把所有 state=='running' 的批次强制标记为 stopped（清掉重启后复活的僵尸批次）。"""
+    count = 0
+    with Session(db.engine) as session:
+        rows = session.exec(select(MuseBatch)).all()
+    for batch in rows:
+        if batch.state != "running":
+            continue
+        batch.state = "stopped"
+        batch.stop_requested = True
+        batch.last_error = "启动时清理：进程重启不再自动恢复，避免多批并发投放过快"
+        with Session(db.engine) as session:
+            session.add(batch)
+            session.commit()
+        count += 1
+    return count
+
+
 def resume_running_batches() -> int:
     resumed = 0
     with Session(db.engine) as session:
         rows = session.exec(select(MuseBatch)).all()
+    # 默认不自动恢复：每次后端重启都 resume 会导致同一批被多次启动，
+    # 多批并发投放在一起，等效速率翻几倍 → 持续触发 registrationBlocked。
+    import os as _os
+    if str(_os.environ.get("MUSE_RESUME_BATCHES", "")).strip().lower() not in ("1", "true", "yes"):
+        return 0
     for batch in rows:
         if batch.state == "running":
             params = _merge_params(json.loads(batch.params_json or "{}"))
