@@ -5,6 +5,7 @@ from sqlmodel import Session, select
 from typing import Callable, Optional
 from copy import deepcopy
 from datetime import datetime, timezone
+import secrets
 from core.db import TaskLog, TaskRunModel, engine
 from core.task_runtime import (
     AttemptOutcome,
@@ -661,7 +662,7 @@ def enqueue_register_task(
     meta: dict | None = None,
 ) -> str:
     prepared = _prepare_register_request(req)
-    task_id = f"task_{int(time.time() * 1000)}"
+    task_id = f"task_{int(time.time() * 1000)}_{secrets.token_hex(3)}"
     _create_task_record(task_id, prepared, source, meta)
     if background_tasks is None:
         thread = threading.Thread(
@@ -1740,7 +1741,7 @@ def create_backfill_rt_task(req: BackfillRtTaskRequest, background_tasks: Backgr
             detail = "没有匹配的账号"
         raise HTTPException(400, detail)
 
-    task_id = f"backfill_rt_{int(time.time() * 1000)}"
+    task_id = f"backfill_rt_{int(time.time() * 1000)}_{secrets.token_hex(3)}"
     _task_store.create(
         task_id,
         platform="chatgpt",
@@ -1792,7 +1793,7 @@ def create_bind_2fa_task(req: Bind2faTaskRequest, background_tasks: BackgroundTa
             detail = "没有匹配的账号"
         raise HTTPException(400, detail)
 
-    task_id = f"bind_2fa_{int(time.time() * 1000)}"
+    task_id = f"bind_2fa_{int(time.time() * 1000)}_{secrets.token_hex(3)}"
     _task_store.create(
         task_id,
         platform="chatgpt",
@@ -2084,7 +2085,7 @@ def enqueue_simulate_registration_task(
             reason = "模拟能力未启用或入口不可用"
         raise HTTPException(400, reason)
 
-    task_id = f"task_{int(time.time() * 1000)}"
+    task_id = f"task_{int(time.time() * 1000)}_{secrets.token_hex(3)}"
     _task_store.create(
         task_id,
         platform=normalized_id,

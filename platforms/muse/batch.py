@@ -10,7 +10,7 @@
 批量的“多单”由本模块的 worker 循环发起，不改公共任务层语义。
 """
 from __future__ import annotations
-from platforms.muse.module_endpoint import module_base_url
+from platforms.muse.module_endpoint import module_base_url, use_module
 
 import csv
 import json
@@ -579,6 +579,12 @@ class BatchRunner:
         return record
 
     def _worker(self, worker_index: int) -> None:
+        # 整轮都在本批次的设备上下文里：注册、状态回读、补激活都用同一台设备
+        module_override = str(self.params.get("muse_module_url") or "").strip()
+        with use_module(module_override):
+            self._worker_loop(worker_index)
+
+    def _worker_loop(self, worker_index: int) -> None:
         while True:
             if not self._acquire_slot():
                 return
@@ -600,6 +606,10 @@ class BatchRunner:
                     _advance(row.id)
                 except Exception:  # noqa: BLE001
                     pass
+                # 补激活后重新回读一次，成功判定要看真实状态而不是「有没有邮箱」
+                refreshed = self._latest_attempt(task_id)
+                if refreshed is not None:
+                    record = self._record(task_id, status, refreshed)
             self.completed += 1
             if record.get("age_state") == "REQUIRED":
                 self.gated += 1
@@ -620,9 +630,18 @@ class BatchRunner:
                                            f"等待窗口重开")
                         time.sleep(int(self.params.get("cooldown_after_gate_seconds") or 120))
             elif status == "done" and record.get("email"):
-                self.success += 1
-                self.consecutive_failures = 0
-                self._gate_streak = 0
+                # 成功判定必须看真实状态，不能只看「有没有邮箱」：
+                #   有 VM           → 成功
+                #   admitted 待激活 → 成功
+                #   waitlisted      → 失效（docs/56：候补永久不放行）
+                if record.get("vm") or record.get("waitlist") == "admitted":
+                    self.success += 1
+                    self.consecutive_failures = 0
+                    self._gate_streak = 0
+                else:
+                    self.gated += 1
+                    self.consecutive_failures = 0
+                    self._gate_streak = getattr(self, "_gate_streak", 0) + 1
             else:
                 self.failed += 1
                 self.consecutive_failures += 1
