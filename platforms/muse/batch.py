@@ -83,6 +83,7 @@ DEFAULT_PARAMS = {
     "stop_on_age_gate": True,
     "require_open_window": True,
     "window_probe_interval_seconds": 30,   # 窗口关闭时多久探一次
+    "max_gate_retries": 12,                # 连续命中多少次才判定整批失败
     "cooldown_after_gate_seconds": 120,
     "start_delay_seconds": 0,
     "proxy": "",
@@ -325,14 +326,58 @@ def _task_detail(task_id: str) -> dict:
         "activation_steps": len(activation.get("steps") or []),
     }
 
-def window_probe() -> bool | None:
-    """探测服务端「渠道清关」窗口是否开放。
+def window_signal(recent: int = 3) -> bool | None:
+    """基于最近几次**实际投放结果**判断窗口状态。
 
-    用最近一次尝试记录的令牌读 activation_statuses：
-      True  = has_cleared_acquisition 为真（窗口开）
-      False = 明确为假（窗口关）
-      None  = 无可用令牌/读取失败（无法判定）
+    为什么不用 has_cleared_acquisition：那是「渠道清关」门，与真正拦我们的
+    `ccv_status`（年龄核验）无关 —— 实测存在 cleared=True 却 ccv_required 的账号，
+    所以读它无法预测本单会不会被拦。
+
+    返回：
+      True  = 最近 recent 次里有成功（窗口大概率开着，可继续投放）
+      False = 最近 recent 次全部命中年龄核验（窗口关，应等待）
+      None  = 数据不足（少于 recent 条或最近记录无状态）
     """
+    from sqlmodel import Session as _Session, select as _select
+
+    from core import db as _db
+    from core.db import MuseAttempt as _Attempt
+
+    try:
+        with _Session(_db.engine) as session:
+            rows = sorted(session.exec(_select(_Attempt)).all(),
+                          key=lambda r: r.created_at or datetime.min.replace(tzinfo=timezone.utc),
+                          reverse=True)[:recent]
+    except Exception:  # noqa: BLE001
+        return None
+    if len(rows) < recent:
+        return None
+
+    ok = False
+    gated = 0
+    for row in rows:
+        public = json.loads(row.public_json or "{}")
+        snapshot = public.get("activation_snapshot") or {}
+        if snapshot.get("has_provisioned_vm") is True:
+            ok = True
+        elif str(snapshot.get("ccv_status") or "").lower() == "ccv_required":
+            gated += 1
+    if ok:
+        return True
+    if gated == recent:
+        return False
+    return None
+
+
+def window_probe() -> bool | None:
+    """兼容旧名：优先用实际投放结果判断，退化时才查 activation_statuses。
+
+    返回 True（可继续）/ False（窗口关，等待）/ None（无法判定，按可继续处理）。
+    """
+    signal = window_signal()
+    if signal is not None:
+        return signal
+
     from sqlmodel import Session as _Session, select as _select
 
     from core import db as _db
@@ -422,12 +467,12 @@ class BatchRunner:
     def _should_stop(self) -> bool:
         if self.stop_requested or self.state != "running":
             return True
-        if self.params.get("require_open_window") and not self._checked_window:
-            opened = window_probe()
-            self._checked_window = True
-            if opened is False:
-                self.stop_requested = True
-                self.last_error = "服务端未放行（has_cleared_acquisition=false），按窗口门控暂停本批"
+        if self.params.get("require_open_window"):
+            # 窗口额度模型（docs/55 §11）：窗口关闭不等于本批失败，
+            # 而是「等待窗口重开后再继续投放」。
+            if not self._checked_window:
+                self._checked_window = True
+            if not self._wait_for_window():
                 return True
         if self._stop_file.exists():
             self.stop_requested = True
@@ -439,6 +484,33 @@ class BatchRunner:
             self.last_error = f"连续失败达到上限 {self.params['max_failures']}"
             return True
         return False
+
+    def _wait_for_window(self, max_wait_seconds: int = 7200) -> bool:
+        """窗口关闭时阻塞等待（每 window_probe_interval_seconds 探一次）。
+
+        返回 True 表示可以继续投放；返回 False 表示已停止或等待超时。
+        """
+        probe_interval = int(self.params.get("window_probe_interval_seconds") or 30)
+        deadline = time.monotonic() + max_wait_seconds
+        announced = False
+        while True:
+            if self.stop_requested or self.state != "running" or self._stop_file.exists():
+                return False
+            if self.success >= self.params["count"]:
+                return True
+            opened = window_probe()
+            if opened is not False:
+                if announced:
+                    self.log("窗口已重开，继续投放")
+                return True
+            if not announced:
+                self.log(f"窗口未开启，每 {probe_interval}s 探测一次，等待放行")
+                announced = True
+            if time.monotonic() >= deadline:
+                self.stop_requested = True
+                self.last_error = f"等待窗口超过 {max_wait_seconds}s 仍未放行，暂停本批"
+                return False
+            time.sleep(probe_interval)
 
     # ---------- 单任务 ----------
     def _submit_once(self) -> tuple[str, str]:
@@ -523,11 +595,24 @@ class BatchRunner:
                 self.gated += 1
                 self.consecutive_failures = 0
                 if self.params["stop_on_age_gate"]:
-                    self.stop_requested = True
-                    self.last_error = "命中年龄核验，按 stop_on_age_gate 停止整批"
+                    # 窗口额度模型（docs/55 §11）：命中说明本窗口额度已用尽，
+                    # 不是整批失败。等 window_probe_interval_seconds 后由
+                    # _wait_for_window() 重新探测，窗口开则继续投。
+                    # 只有连续命中达到 max_gate_retries 才真正停批。
+                    self._gate_streak = getattr(self, "_gate_streak", 0) + 1
+                    limit = int(self.params.get("max_gate_retries") or 12)
+                    if self._gate_streak >= limit:
+                        self.stop_requested = True
+                        self.last_error = (f"连续 {self._gate_streak} 次命中年龄核验，"
+                                           f"达到 max_gate_retries={limit}，停止整批")
+                    else:
+                        self.last_error = (f"本窗口额度用尽（第 {self._gate_streak} 次命中），"
+                                           f"等待窗口重开")
+                        time.sleep(int(self.params.get("cooldown_after_gate_seconds") or 120))
             elif status == "done" and record.get("email"):
                 self.success += 1
                 self.consecutive_failures = 0
+                self._gate_streak = 0
             else:
                 self.failed += 1
                 self.consecutive_failures += 1
