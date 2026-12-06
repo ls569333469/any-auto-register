@@ -10,6 +10,7 @@
 批量的“多单”由本模块的 worker 循环发起，不改公共任务层语义。
 """
 from __future__ import annotations
+from platforms.muse.module_endpoint import module_base_url
 
 import csv
 import json
@@ -29,7 +30,7 @@ from platforms.muse import app_storage
 PROJECT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = PROJECT / "outputs"
 API = "http://127.0.0.1:8000"
-MODULE = "http://127.0.0.1:18081"
+MODULE = module_base_url()
 BASE = "https://hatch-api.meta.ai"
 
 BATCH_FIELDS = [
@@ -88,7 +89,7 @@ DEFAULT_PARAMS = {
     # ---- 引擎层 ----
     "transport": "tigon",
     "attest_mode": "local",
-    "attest_provider_url": "http://127.0.0.1:18081",
+    "attest_provider_url": module_base_url(),
     "otp_mode": "auto",
     "auto_profile": True,
     "birth_year_min": 1988,

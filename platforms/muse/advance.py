@@ -6,6 +6,7 @@
 并把 activation_state / label 写回数据库，供前端显示。
 """
 from __future__ import annotations
+from platforms.muse.module_endpoint import module_base_url
 
 import json
 
@@ -14,7 +15,7 @@ from sqlmodel import Session, select
 
 from platforms.muse import live_state
 
-MODULE = "http://127.0.0.1:18081"
+MODULE = module_base_url()
 BASE = "https://hatch-api.meta.ai"
 NO_PROXY = {"http": None, "https": None}
 

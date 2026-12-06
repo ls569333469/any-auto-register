@@ -5,6 +5,7 @@ wearables 关联、lease_vm 交付）不会自动改它，于是前端一直显�
 本模块负责：读真实状态 → 复算 ActivationState → 回写 access，让页面与事实一致。
 """
 from __future__ import annotations
+from platforms.muse.module_endpoint import module_base_url
 
 import json
 from datetime import datetime, timezone
@@ -16,7 +17,7 @@ from core import db
 from core.db import MuseAttempt
 from platforms.muse import app_storage
 
-MODULE = "http://127.0.0.1:18081"
+MODULE = module_base_url()
 BASE = "https://hatch-api.meta.ai"
 NO_PROXY = {"http": None, "https": None}
 
