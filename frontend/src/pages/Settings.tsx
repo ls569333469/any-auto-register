@@ -186,7 +186,7 @@ const TAB_ITEMS = [
       },
       {
         title: 'mail.td',
-        desc: '收件型邮箱服务，需 td_ API Token；可在此创建邮箱、查看邮件与验证码',
+        desc: '收件型邮箱服务（mail.td），需 td_ API Token；建箱与取码由后端自动完成',
         fields: [
           { key: 'mailtd_base_url', label: 'API 地址', placeholder: 'https://api.mail.td' },
           { key: 'mailtd_api_token', label: 'API Token（td_）', secret: true },

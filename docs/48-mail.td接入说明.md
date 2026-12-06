@@ -121,7 +121,23 @@ Base：`https://api.mail.td`
 - Token 优先取请求参数 `token`，否则用全局配置 `mailtd_api_token`。
 - 未配置 Token 时，创建/列信接口返回 `400 未配置 mailtd_api_token`，`/status` 仍可用（域名列表是公开接口）。
 
-### 8.2 前端页面（`frontend/src/pages/MailTdPage.tsx`）
+### 8.2 前端位置（**已按用户要求修正**）
+
+> 初版误把 mail.td 做成了侧边栏一级菜单「邮箱服务」（`/tools/mailtd`）+ 独立页面。
+> 现已撤销：**mail.td 只作为「全局配置 → 邮箱服务」里的一个独立区块**，
+> 与 YYDS / Laoudo / Freemail / MoeMail 等并列，不再新增任何侧边栏入口。
+
+配置区块字段（`frontend/src/pages/Settings.tsx`，section title = `mail.td`）：
+
+| 键 | 标签 |
+| --- | --- |
+| `mailtd_base_url` | API 地址（默认 `https://api.mail.td`） |
+| `mailtd_api_token` | API Token（`td_`） |
+| `mailtd_domain` | 收件域名（留空自动选） |
+| `mailtd_password` | 邮箱密码（留空自动生成） |
+
+后端 `api/mailtd.py` 的接口保留（供后续脚本或自建页面使用，不影响配置流程）。
+
 
 - 路由：`/tools/mailtd`
 - 侧边菜单：**「邮箱服务」**

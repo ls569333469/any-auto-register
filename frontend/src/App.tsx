@@ -4,7 +4,7 @@ import { App as AntdApp, ConfigProvider, Layout, Menu, Button, Spin } from 'antd
 import {
   DashboardOutlined,
   UserOutlined,
-  GlobalOutlined, MailOutlined,
+  GlobalOutlined,
   HistoryOutlined,
   SettingOutlined,
   SunOutlined,
@@ -26,7 +26,6 @@ import Payments from '@/pages/Payments'
 import Login from '@/pages/Login'
 import MusePlatformPage from '@/pages/MusePlatformPage'
 import MuseAccounts from '@/pages/MuseAccounts'
-import MailTdPage from '@/pages/MailTdPage'
 import PlatformPlaceholderPage from '@/pages/PlatformPlaceholderPage'
 import { applyThemeVars, darkTheme, lightTheme } from './theme'
 import { apiFetch, clearToken, getToken } from '@/lib/utils'
@@ -155,11 +154,6 @@ function AppContent() {
       label: '代理管理',
     },
     {
-      key: '/tools/mailtd',
-      icon: <MailOutlined />,
-      label: '邮箱服务',
-    },
-    {
       key: '/settings',
       icon: <SettingOutlined />,
       label: '全局配置',
@@ -264,7 +258,6 @@ function AppContent() {
             <Route path="/payments" element={<Payments />} />
             <Route path="/history" element={<TaskHistory />} />
             <Route path="/proxies" element={<Proxies />} />
-          <Route path="/tools/mailtd" element={<MailTdPage />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </Content>
