@@ -86,7 +86,10 @@ def execute(monkeypatch, final=None, status_failure=False):
     # 预检发生在 journal 创建之前，因此桩不能引用 self.journal。
     monkeypatch.setattr(implementation.MuseAppRegistrationEngine, "_tigon_identity",
                         lambda self: ("TEST-DEVICE-ID", None), raising=False)
-    platform = MusePlatform(config=RegisterConfig(executor_type="protocol", proxy="http://proxy.test:8080", extra=PROFILE.copy()))
+    _extra = PROFILE.copy()
+    # 单测不连真实设备：跳过设备出口探测，改用下面注入的 _registration_exit
+    _extra["muse_skip_device_exit_probe"] = True
+    platform = MusePlatform(config=RegisterConfig(executor_type="protocol", proxy="http://proxy.test:8080", extra=_extra))
     platform._task_id = "task-" + str(uuid4())
     platform._registration_exit = {"ip": "192.0.2.100", "country": "JP", "source": "test-probe"}
     return platform, wire

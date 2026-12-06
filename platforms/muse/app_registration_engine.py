@@ -570,9 +570,10 @@ class MuseAppRegistrationEngine:
         if not self.platform.config.proxy and transport != "tigon":
             raise NonRetryableRegisterError("App 协议需要显式代理，未配置时不申请邮箱或回退直连")
         exit_evidence = getattr(self.platform, "_registration_exit", None)
-        if transport == "tigon":
+        if transport == "tigon" and not self.extra.get("muse_skip_device_exit_probe"):
             # tigon 由设备内 App 发请求，必须用设备真实出口判定 region，
             # 否则 region 与实际 IP 国家不一致会被判异常。
+            # 单测环境通过 muse_skip_device_exit_probe 跳过（否则会连真实设备）。
             device_exit = probe_device_exit()
             if device_exit:
                 exit_evidence = device_exit
