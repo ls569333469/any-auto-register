@@ -697,8 +697,14 @@ class MuseAppRegistrationEngine:
                                checkpoint=self.checkpoint, before_request=self.journal.before_request,
                                capture=self.journal.capture, transport=transport,
                                identity=identity, attestation_mode=attest_mode,
+                               # 这个值同时也是 tigon 转发（/forward）的目标地址。
+                               # 之前只在 attest_mode=="module" 时才填，导致：
+                               #   /device 走批次绑定的模块（如 18082）取身份，
+                               #   /forward 却因 endpoint=None 回退默认 18081 发请求，
+                               # 身份与链路不是同一台设备 → 服务端 registrationBlocked。
+                               # 现在无论 attest_mode 如何，都用当前绑定的模块地址。
                                attestation_url=(self.extra.get("muse_attest_provider_url")
-                                                if attest_mode == "module" else None),
+                                                or _module_url()),
                                har=har_recorder,
                                send_region=bool(self.extra.get("muse_send_region", True)),
                                ua_profile=self.extra.get("muse_ua_profile"),

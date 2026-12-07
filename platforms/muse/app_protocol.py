@@ -54,10 +54,12 @@ def build_os_age_range(birthday) -> str:
                       BaseAmazonStrategy 的硬编码，验证于 19.0.0.18.147）
       age_range_type  VERIFIED / SUPERVISED / UNSPECIFIED / UNKNOWN / TIER_A..D
       significant_change_status  approved / pending / declined / unspecified
-      most_recent_approval_date  毫秒时间戳；APK 从 Google Age Signals 的
-                      date 转换而来，缺失时服务端可能视为未审核通过
+      most_recent_approval_date  毫秒时间戳。取过去 30~180 天的稳定值：
+                      真实 Age Signals 记录的是「年龄范围被确认的时间」，
+                      若填当前时刻，等于声称刚审核完就注册，反而不合常理。
     """
     import json as _json
+    import random as _random
     import time as _time
     from datetime import date as _date
 
@@ -70,12 +72,15 @@ def build_os_age_range(birthday) -> str:
         if low <= age <= high:
             lower, upper = low, high
             break
+    # 审核时间落在 30~180 天前，且同一次进程内保持稳定（按设备无关的固定天数）
+    days_ago = _random.Random(f"{lower}-{upper}").randint(30, 180)
+    approved_at = int(_time.time() * 1000) - days_ago * 86400 * 1000
     return _json.dumps({
         "source": "google",
         "age_range_type": "VERIFIED",
         "age_lower": lower,
         "age_upper": upper,
-        "most_recent_approval_date": int(_time.time() * 1000),
+        "most_recent_approval_date": approved_at,
         "significant_change_status": "approved",
     }, ensure_ascii=False, separators=(",", ":"))
 
