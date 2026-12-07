@@ -47,8 +47,18 @@ def apply_ua_profile(user_agent: str, profile: dict | None) -> str:
 
 
 def build_os_age_range(birthday) -> str:
-    """按生日构造与之一致的系统年龄段 JSON 字符串（Aura OsAgeRangeJson 形状）。"""
+    """按生日构造与之一致的系统年龄段 JSON 字符串（Aura OsAgeRangeJson 形状）。
+
+    字段值必须与 APK 反编译一致，否则服务端会整个丢弃该字段、等于没上报年龄信号：
+      source          只能是 "google" 或 "amazon"（来自 GoogleSystemStrategy /
+                      BaseAmazonStrategy 的硬编码，验证于 19.0.0.18.147）
+      age_range_type  VERIFIED / SUPERVISED / UNSPECIFIED / UNKNOWN / TIER_A..D
+      significant_change_status  approved / pending / declined / unspecified
+      most_recent_approval_date  毫秒时间戳；APK 从 Google Age Signals 的
+                      date 转换而来，缺失时服务端可能视为未审核通过
+    """
     import json as _json
+    import time as _time
     from datetime import date as _date
 
     age = _date.today().year - birthday.year - (
@@ -61,10 +71,11 @@ def build_os_age_range(birthday) -> str:
             lower, upper = low, high
             break
     return _json.dumps({
-        "source": "os",
+        "source": "google",
         "age_range_type": "VERIFIED",
         "age_lower": lower,
         "age_upper": upper,
+        "most_recent_approval_date": int(_time.time() * 1000),
         "significant_change_status": "approved",
     }, ensure_ascii=False, separators=(",", ":"))
 

@@ -164,7 +164,8 @@ PARAM_SCHEMA = [
      "help": "留空则使用配置里的 Shifter 代理"},
     # 引擎
     {"key": "transport", "group": "引擎", "label": "传输", "type": "enum",
-     "options": ["tigon"], "help": "Muse 只走 tigon（设备内 App 发送）"},
+     "options": ["tigon", "native"],
+     "help": "tigon=设备内 App 发送（推荐）；native=本机发送，需显式代理、不依赖设备"},
     {"key": "attest_mode", "group": "引擎", "label": "Attestation", "type": "enum",
      "options": ["local", "module"], "help": "local=本机生成软件链；module=设备内服务"},
     {"key": "attest_provider_url", "group": "引擎", "label": "Attestation 服务地址", "type": "str",
