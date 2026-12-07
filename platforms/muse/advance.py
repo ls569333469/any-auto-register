@@ -14,6 +14,7 @@ import requests
 from sqlmodel import Session, select
 
 from platforms.muse import live_state
+from platforms.muse.account_guard import guarded_account
 
 BASE = "https://hatch-api.meta.ai"
 NO_PROXY = {"http": None, "https": None}
@@ -119,6 +120,7 @@ def _persist_vms(attempt_id: int, vms) -> None:
         pass
 
 
+@guarded_account
 def advance(attempt_id: int) -> dict:
     """对一个尝试记录执行完整推进，返回 {email, state, steps}。"""
     from core import db

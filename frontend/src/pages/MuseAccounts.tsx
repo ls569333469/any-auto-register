@@ -64,17 +64,24 @@ export default function MuseAccounts() {
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [selected, setSelected] = useState<React.Key[]>([])
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshProgress, setRefreshProgress] = useState('')
+  const [refreshErrors, setRefreshErrors] = useState<string[]>([])
+  const refreshLock = useRef(false)
+  const stopRefresh = useRef(false)
   const [loading, setLoading] = useState(false)
   const [registerOpen, setRegisterOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [taskId, setTaskId] = useState<string | null>(null)
   const [detail, setDetail] = useState<MuseResult | null>(null)
+  const [repairPreview, setRepairPreview] = useState<{ accountId: number; email: string; result: { before?: string; after?: string; planned_actions?: string[]; preflight?: { ok?: boolean; error?: string }; error?: string; outcome?: string; ok?: boolean; steps?: { ok?: boolean; error?: string }[] } } | null>(null)
+  const [repairWorking, setRepairWorking] = useState(false)
   const [error, setError] = useState('')
   const generation = useRef(0)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
-    return () => { mounted.current = false; generation.current++ }
+    return () => { mounted.current = false; generation.current++; stopRefresh.current = true }
   }, [])
   const load = useCallback(async () => {
     const version = ++generation.current
@@ -110,12 +117,65 @@ export default function MuseAccounts() {
       message.success('原账号已补存'); await load()
     } catch (e) { message.error(e instanceof Error ? e.message : '补存失败') }
   }
+  const refreshSelected = async () => {
+    if (refreshLock.current || !selected.length) return
+    const ids = [...new Set(selected.map(Number))]
+    if (ids.length > 200) { message.error('每次最多刷新 200 个账号'); return }
+    refreshLock.current = true; stopRefresh.current = false
+    setRefreshing(true); setRefreshErrors([])
+    let completed = 0, updated = 0, failed = 0, skipped = 0
+    try {
+      for (const id of ids) {
+        if (stopRefresh.current || !mounted.current) break
+        setRefreshProgress(`正在查询 ${completed + 1}/${ids.length}：${accounts.find(row => row.id === id)?.email || `账号 #${id}`}（单账号可能需要约 2 分钟）`)
+        try {
+          const result = await apiFetch('/muse/accounts/refresh', { method: 'POST', body: JSON.stringify({ account_ids: [id] }) })
+          updated += result.updated; failed += result.failed; skipped += result.skipped
+          if (mounted.current) setRefreshErrors(previous => [...previous, ...result.details
+            .filter((item: { outcome: string }) => item.outcome !== 'updated')
+            .map((item: { account_id: number; error?: string }) => `账号 #${item.account_id}：${item.error || '查询未完成'}`)])
+        } catch (e) {
+          failed++
+          if (mounted.current) setRefreshErrors(previous => [...previous, `账号 #${id}：${e instanceof Error ? e.message : '查询失败'}`])
+        }
+        completed++
+        if (mounted.current) await load()
+      }
+    } finally {
+      refreshLock.current = false
+      if (mounted.current) {
+        setRefreshing(false)
+        setRefreshProgress(`${stopRefresh.current ? '已停止后续查询' : '刷新完成'}：已处理 ${completed}/${ids.length}，更新 ${updated}，失败 ${failed}，跳过 ${skipped}`)
+      }
+    }
+  }
   const showAccount = async (row: AccountRow) => {
     try {
       const account = await apiFetch(`/accounts/${row.id}?platform=muse`)
       if (account.platform !== 'muse') throw new Error('账号不属于Muse')
       setDetail(resultOf(account) || { schema_version: 1, email: account.email, task_id: '', attempt_id: '', registration: 'unknown' })
     } catch (e) { message.error(e instanceof Error ? e.message : '读取失败') }
+  }
+  const previewRepair = async (row: AccountRow) => {
+    if (repairWorking || refreshing) return
+    setRepairWorking(true)
+    try {
+      const result = await apiFetch(`/muse/accounts/${row.id}/repair`, { method: 'POST', body: JSON.stringify({ dry_run: true }) })
+      setRepairPreview({ accountId: row.id, email: row.email, result })
+    } catch (e) { message.error(e instanceof Error ? e.message : '修复预演失败') }
+    finally { setRepairWorking(false) }
+  }
+  const executeRepair = async () => {
+    if (!repairPreview || repairWorking) return
+    setRepairWorking(true)
+    try {
+      const result = await apiFetch(`/muse/accounts/${repairPreview.accountId}/repair`, { method: 'POST', body: JSON.stringify({
+        dry_run: false, confirmed_account_id: repairPreview.accountId, actions: ['refresh_token'],
+      }) })
+      setRepairPreview(previous => previous ? { ...previous, result } : previous)
+      await load()
+    } catch (e) { message.error(e instanceof Error ? e.message : '凭据修复失败，请先核对执行记录，勿重复提交') }
+    finally { setRepairWorking(false) }
   }
   const exportRecords = async () => {
     try {
@@ -163,7 +223,8 @@ export default function MuseAccounts() {
     { title: '注册出口', width: 150, render: (_: unknown, row: AccountRow) => <Space direction="vertical" size={0}>
       <span>{resultOf(row)?.registration_exit?.country || '未记录'}</span>{textCopy(resultOf(row)?.registration_exit?.ip)}</Space> },
     { title: '创建时间', dataIndex: 'created_at', width: 160, render: (time: string) => new Date(time).toLocaleString() },
-    { title: '操作', width: 80, render: (_: unknown, row: AccountRow) => <Button type="link" onClick={() => void showAccount(row)}>详情</Button> },
+    { title: '操作', width: 165, render: (_: unknown, row: AccountRow) => <Space><Button type="link" onClick={() => void showAccount(row)}>详情</Button>
+      <Button type="link" disabled={repairWorking || refreshing} onClick={() => void previewRepair(row)}>修复预演</Button></Space> },
   ]
   const filteredTasks = tasks.filter(task => {
     const result = task.meta?.muse_attempts?.[0]
@@ -174,13 +235,16 @@ export default function MuseAccounts() {
       <div><Typography.Title level={3} style={{ margin: 0 }}>Muse {view === 'tasks' ? '注册任务' : '账号管理'}</Typography.Title>
         <Typography.Text type="secondary">{view === 'tasks' ? '查看执行过程、开户结果和保存状态' : '管理账号、注册记录与准入状态'}</Typography.Text></div>
       <Space><Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
-        <Button onClick={async () => { await apiFetch('/muse/accounts/refresh?limit=200', { method: 'POST' }).catch(() => undefined); await load() }}>刷新真实状态</Button>
+        <Button loading={refreshing} disabled={!selected.length || view !== 'accounts' || list !== 'saved'} onClick={() => void refreshSelected()}>刷新真实状态{selected.length ? `（${selected.length}）` : ''}</Button>
+        {refreshing && <Button onClick={() => { stopRefresh.current = true; setRefreshProgress('正在停止：当前账号查询结束后停止后续查询') }}>停止后续查询</Button>}
         {view === 'accounts' && list === 'saved' && <Button icon={<DownloadOutlined />} onClick={() => void exportRecords()}>导出</Button>}
         {view === 'tasks' && <Button icon={<DownloadOutlined />} onClick={exportTasks}>导出任务记录</Button>}
         <Button type="primary" icon={<PlusOutlined />} disabled={!ready} onClick={() => { form.resetFields(); setRegisterOpen(true) }}>注册账号</Button>
         <Button onClick={() => navigate('/register?platform=muse')}>批量自动注册</Button></Space>
     </Space>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+    {refreshProgress && <Alert type={refreshing ? 'info' : refreshErrors.length ? 'warning' : 'success'} showIcon message={refreshProgress}
+      description={refreshErrors.length ? <div style={{ maxHeight: 180, overflow: 'auto' }}>{refreshErrors.map((item, index) => <div key={index}>{item}</div>)}</div> : undefined} style={{ marginBottom: 16 }} />}
     {protocol && !ready && <Alert type="warning" showIcon message="Muse App协议当前不可用，请核对后端版本与功能开关" style={{ marginBottom: 16 }} />}
     <Tabs activeKey={view} onChange={switchView} items={[{ key: 'accounts', label: '账号管理' }, { key: 'tasks', label: '注册任务' }]} />
     {view === 'accounts' ? <>
@@ -195,7 +259,7 @@ export default function MuseAccounts() {
           {list === 'saved' && <Select aria-label="Muse账号状态" value={stateFilter} onChange={setStateFilter} style={{ width: 170 }} options={[{ value: '', label: '全部状态' }, { value: 'age', label: '需要年龄核验' }, { value: 'waitlist', label: '候补中' }]} />}
           {!!selected.length && <Typography.Text type="secondary">已选择 {selected.length} 个账号</Typography.Text>}</Space>
         {list === 'saved' ? <Table rowKey="id" loading={loading} dataSource={accounts} columns={accountColumns} scroll={{ x: 1210 }}
-          rowSelection={{ selectedRowKeys: selected, onChange: setSelected }} pagination={{ current: page, total, pageSize: 20, showSizeChanger: false, onChange: setPage }} /> :
+          rowSelection={{ selectedRowKeys: selected, onChange: setSelected, preserveSelectedRowKeys: true, getCheckboxProps: () => ({ disabled: refreshing }) }} pagination={{ current: page, total, pageSize: 20, showSizeChanger: false, onChange: setPage }} /> :
           <Table rowKey="attempt_id" loading={loading} dataSource={recovery} scroll={{ x: 960 }} columns={[
             { title: '序号', width: 64, align: 'center' as const,
               render: (_: unknown, __: unknown, index: number) => index + 1 },
@@ -222,6 +286,18 @@ export default function MuseAccounts() {
       { title: '操作', render: (_: unknown, t: TaskRow) => <Button type="link" onClick={() => setTaskId(t.id)}>查看记录</Button> },
     ]} /></Card>}
     <Space style={{ marginTop: 18 }}><Button type="link" onClick={() => navigate('/settings')}>公共邮箱服务</Button><Button type="link" onClick={() => navigate('/proxies')}>公共代理服务</Button></Space>
+    <Modal title="账号凭据修复" open={!!repairPreview} onCancel={() => { if (!repairWorking) setRepairPreview(null) }}
+      footer={<Space><Button disabled={repairWorking} onClick={() => setRepairPreview(null)}>关闭</Button>
+        <Button type="primary" loading={repairWorking} disabled={!repairPreview?.result.planned_actions?.includes('refresh_token') || !repairPreview.result.preflight?.ok}
+          onClick={() => void executeRepair()}>确认刷新本账号凭据</Button></Space>}>
+      {repairPreview && <Space direction="vertical" style={{ width: '100%' }}>
+        <Typography.Text>{repairPreview.email}（账号 #{repairPreview.accountId}）</Typography.Text>
+        <Typography.Text>当前状态：{museLabel(repairPreview.result.after || repairPreview.result.before || 'unknown')}</Typography.Text>
+        <Alert showIcon type={repairPreview.result.planned_actions ? 'info' : repairPreview.result.ok ? 'success' : 'warning'}
+          message={repairPreview.result.planned_actions?.includes('refresh_token') ? '预演：使用已有 refresh_token 刷新凭据，不发送验证码。' : repairPreview.result.steps?.length ? '执行已结束，已重新查询账号状态。' : '当前没有可执行的凭据刷新动作。'}
+          description={repairPreview.result.error || repairPreview.result.preflight?.error || repairPreview.result.steps?.find(step => step.error)?.error || '凭据刷新不代表年龄核验、准入或激活完成。'} />
+      </Space>}
+    </Modal>
     <Modal title="注册 Muse 账号" open={registerOpen} onCancel={() => setRegisterOpen(false)} onOk={() => void register()} confirmLoading={submitting} okText="创建注册任务" width={660} destroyOnHidden>
       <Form form={form} layout="vertical" initialValues={initialProfile} preserve={false}>
         <Form.Item label="注册方式"><Input value="Muse App 协议" readOnly /></Form.Item>

@@ -39,7 +39,10 @@ def _validate_task(task_id: str, *, mutation=False, require_active=False):
 @router.get("/status")
 def deployment_status():
     from platforms.muse.app_registration_engine import protocol_enabled
+    from platforms.muse.runtime_policy import STATE_DIAGNOSTICS_REVISION, background_jobs_enabled
     return {"build": "muse-app-v2-20261202-r5", "app_protocol_enabled": protocol_enabled(),
+            "state_diagnostics_revision": STATE_DIAGNOSTICS_REVISION,
+            "muse_background_jobs_enabled": background_jobs_enabled(),
             "capture_schema_version": 2,
             "mailbox_network_revision": "maliapi-20261202-1",
             "user_agent_evidence_revision": "ua-evidence-20261202-1",
@@ -247,12 +250,59 @@ def batch_csv(batch_id: int):
     return FileResponse(path, media_type="text/csv",
                         filename=f"muse-batch-{batch_id}.csv")
 
+class SelectedRefreshRequest(BaseModel):
+    account_ids: list[int] = Field(min_length=1, max_length=200)
+
+
 @router.post("/accounts/refresh")
-def refresh_accounts(limit: int = 200):
-    """按真实状态刷新所有账号的激活标记（解决「已放行仍显示候补中」）。"""
+def refresh_accounts(request: SelectedRefreshRequest | None = None, limit: int = 200, repair: bool = False):
+    """只查询明确选中的 Muse 账号，不执行账号变更。"""
     from platforms.muse import live_state
-    counts = live_state.refresh_all(limit=limit)
-    return {"counts": counts, "labels": live_state.STATE_LABELS}
+    if request is None:
+        if limit != 0:
+            raise HTTPException(status_code=400, detail="请刷新页面并先勾选要查询的 Muse 账号")
+        result = live_state.refresh_all(limit=0, repair=False)
+    else:
+        if repair:
+            raise HTTPException(status_code=400, detail="刷新真实状态只查询，不执行账号变更")
+        try:
+            result = live_state.refresh_selected(request.account_ids)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+    return {**result, "labels": live_state.STATE_LABELS}
+
+
+class AccountRepairRequest(BaseModel):
+    dry_run: bool = True
+    confirmed_account_id: int | None = None
+    actions: list[str] = Field(default_factory=list, max_length=1)
+
+
+@router.post("/accounts/{account_id}/repair")
+def repair_selected_account(account_id: int, request: AccountRepairRequest):
+    """Separate single-account maintenance; refresh never dispatches mutations."""
+    from platforms.muse import repair
+    from core.db import AccountModel, MuseAttempt
+    if any(action != "refresh_token" for action in request.actions):
+        raise HTTPException(400, "当前修复入口仅支持已有凭据刷新")
+    if not request.dry_run and (request.confirmed_account_id != account_id
+                               or request.actions != ["refresh_token"]):
+        raise HTTPException(400, "执行前须明确确认本账号及 refresh_token 动作")
+    with Session(db.engine) as session:
+        account = session.get(AccountModel, account_id)
+        if account is None or account.platform != "muse":
+            raise HTTPException(404, "Muse账号不存在")
+        extra = account.get_extra()
+        attempt_id = extra.get("muse_attempt_id") or (extra.get("muse_result") or {}).get("attempt_id")
+        attempt = session.get(MuseAttempt, attempt_id) if isinstance(attempt_id, str) else None
+        public = json.loads(attempt.public_json or "{}") if attempt else {}
+        if not attempt or attempt.email != account.email or public.get("account_id") not in (None, account_id):
+            raise HTTPException(409, "账号缺少一致的原始凭据关联")
+        task = session.get(db.TaskRunModel, attempt.task_id)
+        if task and task.status in {"pending", "running"}:
+            raise HTTPException(409, "账号任务仍在运行，请等待结束")
+    return repair.repair_account(attempt_id, dry_run=request.dry_run,
+                                  allowed_actions=tuple(request.actions))
 
 @router.post("/batches/{batch_id}/resume")
 def batch_resume(batch_id: int):

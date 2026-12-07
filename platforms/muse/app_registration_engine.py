@@ -181,6 +181,7 @@ class MuseAppRegistrationEngine:
             final.update(outcome="failed", reason="probe_failed")
 
     def observe_access(self, client):
+        client.begin_status_observation()
         def observe(stage, path, read):
             self.publish(stage)
             try:
@@ -264,6 +265,8 @@ class MuseAppRegistrationEngine:
         record: dict = {"steps": []}
         try:
             terms = (client.read_terms_status() or {}).get("snapshot") or {}
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             terms = {}
         version = (terms.get("disclosure_version")
@@ -277,6 +280,8 @@ class MuseAppRegistrationEngine:
                     version = probe_body.get("disclosure_version") or ""
                     record["tos_probe"] = {"status": probe_status, "version": version,
                                            "accepted": probe_body.get("has_accepted_tos")}
+            except (TaskInterruption, ProxySessionExpiredError):
+                raise
             except Exception:  # noqa: BLE001
                 pass
         if not version:
@@ -292,6 +297,8 @@ class MuseAppRegistrationEngine:
                 if isinstance(probe, dict):
                     text = probe.get("disclosure_text") or ""
                     record.setdefault("tos_probe", {})["text_length"] = len(text)
+            except (TaskInterruption, ProxySessionExpiredError):
+                raise
             except Exception:  # noqa: BLE001
                 pass
 
@@ -323,6 +330,8 @@ class MuseAppRegistrationEngine:
             if isinstance(reread, dict):
                 record["after_accept"] = {"has_accepted_tos": reread.get("has_accepted_tos"),
                                           "disclosure_version": reread.get("disclosure_version")}
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             pass
 
@@ -363,6 +372,8 @@ class MuseAppRegistrationEngine:
         try:
             activation = (client.read_activation_status() or {}).get("snapshot") or {}
             record["after_abra"] = {k: activation.get(k) for k in keys}
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             record["after_abra"] = {}
         try:
@@ -380,6 +391,8 @@ class MuseAppRegistrationEngine:
             # 全字段快照：判定真正依赖的 12 个字段分散在 26 个键里，必须整包留下
             if isinstance(body, dict):
                 self.public["activation_snapshot"] = body
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             record["after_session"] = {}
         # 条款二次补偿：实测 accept_tos 是否记账受年龄/CCV 状态前置控制。
@@ -405,6 +418,8 @@ class MuseAppRegistrationEngine:
                             "has_accepted_tos": tos_after.get("has_accepted_tos"),
                             "disclosure_version": tos_after.get("disclosure_version"),
                         }
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             record["tos_reconcile"] = {"error": "exception"}
 
@@ -415,6 +430,8 @@ class MuseAppRegistrationEngine:
             status, body = client.raw_post("/hatch/wearables/link", {})
             record["wearables_linked"] = {"status": status,
                                           "body": json.dumps(body, ensure_ascii=False)[:120]}
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             record["wearables_linked"] = {"error": "exception"}
 
@@ -435,6 +452,8 @@ class MuseAppRegistrationEngine:
             if first_vm:
                 self.public["vm"] = {"vm_ws_url": first_vm.get("vm_ws_url", ""),
                                      "vm_name": first_vm.get("vm_name", "")}
+        except (TaskInterruption, ProxySessionExpiredError):
+            raise
         except Exception:  # noqa: BLE001
             record["lease_vm"] = {"error": "exception"}
 
@@ -442,8 +461,8 @@ class MuseAppRegistrationEngine:
         return record
 
     def _want_activation(self) -> bool:
-        """是否在开户后执行激活步骤（默认开启：激活是正常注册流程的一部分）。"""
-        value = self.extra.get("muse_activate", True)
+        """仅在显式开启时执行远端变更；缺省保持只读收尾。"""
+        value = self.extra.get("muse_activate", False)
         if isinstance(value, str):
             return value.strip().lower() in ("1", "true", "yes", "on")
         return bool(value)
@@ -781,11 +800,6 @@ class MuseAppRegistrationEngine:
             # 加上 start 响应下发的 id_for_aymh，否则服务端返回 500 saveFailed。
             self.public["device_identity"] = deepcopy(identity) if identity else None
             self.public["id_for_aymh"] = getattr(client, "id_for_aymh", "") or ""
-            # 开户后激活默认关闭：既有「开户后停止控制」语义必须保持不变，
-            # 需要激活时用 muse_activate=1 显式开启。
-            if self._want_activation():
-                self.public["activation"] = self._activate(client, first, credentials, last)
-                self.publish("activated")
             self.public.update(client.registration_result)
             self.public.update(stage="credentials_received", result_code="created",
                                persistence="pending", http_status=next((event.get("http_status") for event in
@@ -803,10 +817,36 @@ class MuseAppRegistrationEngine:
             self.public["credentials"] = "stored"
             self.publish("credentials_received")
             self.finalize_mailbox(mailbox_account, "used")
+            # The executor default is read-only; an explicit activation option
+            # must not bypass stop/skip/expiry or the durable credential save.
+            if self._want_activation():
+                # Preserve credentials/account result before optional remote operations.
+                self.publish("activation_status")
+                self.public["activation"] = self._activate(client, first, credentials, last)
+                self.publish("activated")
             observations = self.observe_access(client)
             self.public["access_observations"] = observations
             self.public["evidence_storage"] = "incomplete" if client.capture_failed else "saved"
             access = aggregate_access(observations)
+            # 注册收尾就把「真实结束状态」写进去，字段名与前端读取的一致
+            # （MuseAccounts.tsx 读 access.activation_state / activation_label）。
+            from platforms.muse import account_state as _st
+            snapshot = client.diagnostic_snapshot()
+            self.public["activation_snapshot"] = snapshot["activation"]
+            self.public["diagnostic_snapshot"] = snapshot
+            access = {**snapshot["access"], "waitlist_device": access.get("waitlist_device", "unknown")}
+            decision = _st.from_public(self.public)
+            self.public["activation_verdict"] = decision
+            final_state = decision["state"]
+            _meta = _st.meta(final_state)
+            access["activation_state"] = final_state
+            access["activation_label"] = _meta.label
+            access["reason"] = _meta.reason
+            access["next_action"] = _meta.action
+            access["repair"] = _meta.repair
+            access["repair_steps"] = _st.plan(final_state)
+            access["terminal"] = _st.is_terminal(final_state)
+            access["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             self.public["access"] = access
             # 三种服务端判定必须分开：年龄核验 / 候补 / 正常可用。
             if access["age_verification"] == "required":
@@ -814,9 +854,20 @@ class MuseAppRegistrationEngine:
             elif access["waitlist"] == "joined":
                 account.status = AccountStatus.WAITLISTED
             self.observe_final_exit()
-            self.publish("finished", execution="completed", result_code=(
-                "created_age_verification_required" if access["age_verification"] == "required" else
-                "created_waitlisted" if access["waitlist"] == "joined" else "created"))
+            # result_code 必须反映真实结束状态，不能所有情况都叫 created
+            if final_state == "FULLY_ACTIVATED":
+                _code = "created_with_vm"
+            elif final_state == "AGE_VERIFICATION":
+                _code = "created_age_verification_required"
+            elif final_state in ("DISCLOSURE_ToS", "WEARABLES_LINKING", "VM_PROVISIONING", "NAME_REQUIRED"):
+                _code = "created_pending_activation"
+            elif access["waitlist"] == "joined":
+                _code = "created_waitlisted"
+            else:
+                _code = "created"
+            self.publish("finished", execution="completed", result_code=_code,
+                         activation_state=final_state,
+                         activation_label=_meta.label)
             account.extra["muse_result"] = deepcopy(self.public)
             self.log("Muse App 已确认开户；准入与年龄状态请查看独立结果")
             return account

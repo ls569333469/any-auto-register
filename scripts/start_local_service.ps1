@@ -14,7 +14,7 @@ $listener = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction Sile
 if ($listener) {
     try { $status = Invoke-RestMethod 'http://127.0.0.1:8000/api/muse/status' -TimeoutSec 5 }
     catch { throw '8000已占用且无法确认实例身份，未启动重复服务' }
-    if ($status.build -ne 'muse-app-v2-20261202-r5') { throw '8000仍为其他版本，请按部署记录更新；未启动重复服务' }
+    if ($status.build -ne 'muse-app-v2-20261202-r5' -or $status.state_diagnostics_revision -ne 'p64-20261208-r5' -or $status.muse_background_jobs_enabled -ne $false) { throw '8000版本或后台任务配置与本机部署不一致；未启动重复服务' }
     Write-Output ('当前版本已运行: http://127.0.0.1:8000，PID ' + $listener.OwningProcess)
     return
 }
@@ -23,6 +23,7 @@ New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
 $env:HOST = '127.0.0.1'
 $env:PORT = '8000'
 $env:APP_RELOAD = '0'
+$env:MUSE_BACKGROUND_JOBS = '0'
 $env:PYTHONUTF8 = '1'
 $env:DATABASE_URL = 'sqlite:///' + ($database -replace '\\', '/')
 $env:CREDENTIAL_ENCRYPTION_KEY_FILE = $keyFile
@@ -31,5 +32,5 @@ $env:SOLVER_BROWSER_TYPE = 'chrome'
 $env:SOLVER_BIND_HOST = '127.0.0.1'
 $env:SOLVER_PORT = '8889'
 $process = Start-Process -FilePath $python -ArgumentList @('-u', 'main.py') -WorkingDirectory $projectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logRoot 'service.stdout.log') -RedirectStandardError (Join-Path $logRoot 'service.stderr.log') -PassThru
-@{launcher_pid=$process.Id;port=8000;database=$database;build='muse-app-v2-20261202-r5'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $logRoot 'launch.json') -Encoding utf8
+@{launcher_pid=$process.Id;port=8000;database=$database;build='muse-app-v2-20261202-r5';muse_background_jobs=$false;state_diagnostics_revision='p64-20261208-r5'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $logRoot 'launch.json') -Encoding utf8
 Write-Output ('已启动统一实例: http://127.0.0.1:8000，launcher PID ' + $process.Id)

@@ -707,6 +707,22 @@ class MuseAppClient:
     def read_age_verification_status(self) -> dict:
         return self._read_status("/hatch/age_verification/status", classify_age_verification_status)
 
+    def begin_status_observation(self):
+        self._diagnostic_responses = {}
+
+    def diagnostic_snapshot(self) -> dict:
+        """Only this observation round; installation scope is kept separate."""
+        from .account_state import build_snapshot
+        responses = getattr(self, "_diagnostic_responses", {})
+        code, activation = responses.get(("/hatch/activation_statuses", "session"),
+                                         (-1, {"__error__": "activation_missing"}))
+        _, tos = responses.get(("/hatch/tos_status", "session"),
+                               (-1, {"__error__": "terms_missing"}))
+        _, age = responses.get(("/hatch/age_verification/status", "session"),
+                               (-1, {"__error__": "age_missing"}))
+        return build_snapshot(activation, tos, age, http_status=code,
+                              tos_supplied=True, age_supplied=True, registration="created")
+
     def _read_status(self, path: str, classify, *, params=None) -> dict:
         self._require("credentials_received")
         self.checkpoint()
@@ -715,6 +731,7 @@ class MuseAppClient:
                        "query_context": "installation" if params else "session",
                        "time_utc": datetime.now(timezone.utc).isoformat()}
         started = monotonic()
+        data = None
         # APK onLoginComplete -> buildLoginSession -> SessionSnapshot 使用 Abra。
         # FRL 凭证存在独立存储中，不能直接替代此 Bearer；现场已验证 401/200 差异。
         headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": self.user_agent,
@@ -760,6 +777,13 @@ class MuseAppClient:
                 "connection": deepcopy(observation["connection"]), "error_type": type(exc).__name__,
                 "user_agent_evidence": deepcopy(getattr(self.transport, "last_user_agent_evidence", None)),
                 "request_headers": deepcopy(getattr(self.transport, "last_request_headers", None))})
+        if not hasattr(self, "_diagnostic_responses"):
+            self._diagnostic_responses = {}
+        good = observation["outcome"] == "received"
+        self._diagnostic_responses[(path, observation["query_context"])] = (
+            observation["http_status"] or -1,
+            deepcopy(data) if good else {"__error__": observation["outcome"],
+                **({"type": data.get("type")} if isinstance(data, dict) else {})})
         # 查询失败不覆盖开户结论，也不驱动重新开户；每次观察独立保存。
         self.registration_result.setdefault("access_observations", []).append(deepcopy(observation))
         return observation
@@ -771,4 +795,5 @@ class MuseAppClient:
             self._token = self._auth_state = self._email = ""
             self._confirmed.clear()
             self._credentials.clear()
+            self._diagnostic_responses = {}
             self.state = "closed"

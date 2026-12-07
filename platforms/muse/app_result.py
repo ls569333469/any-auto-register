@@ -4,6 +4,9 @@ from copy import deepcopy
 DIMENSIONS = ("age_verification", "waitlist", "geo_access", "terms", "activation",
               "hatch_access", "vm", "chat")
 ACTIVE_EXECUTIONS = {"queued", "running", "waiting_input"}
+ACCESS_METADATA = ("activation_state", "activation_label", "reason", "next_action",
+                   "repair", "repair_steps", "terminal", "checked_at",
+                   "pending_reason", "query_error")
 
 
 def normalize_result(value: dict, **updates) -> dict:
@@ -22,8 +25,12 @@ def normalize_result(value: dict, **updates) -> dict:
     result.setdefault("error", None)
     result.setdefault("evidence_storage", "unknown")
     result.setdefault("access_observations", [])
-    source_access = result.get("access") or {}
+    source_access = result.get("access")
+    source_access = source_access if isinstance(source_access, dict) else {}
     result["access"] = {key: source_access.get(key, "unknown") for key in DIMENSIONS}
+    for key in ACCESS_METADATA:
+        if key in source_access:
+            result["access"][key] = deepcopy(source_access[key])
     # 设备作用域的候补单独保留：它不是账号维度，但丢弃它就看不到设备真实状态。
     if isinstance(source_access.get("waitlist_device"), str):
         result["access"]["waitlist_device"] = source_access["waitlist_device"]

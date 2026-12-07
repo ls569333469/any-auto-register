@@ -615,6 +615,29 @@ def test_post_creation_control_stops_further_get_and_preserves_account(isolated,
     assert len(wire.posts) == 4
 
 
+@pytest.mark.parametrize("control", ["stop", "skip", "ttl"])
+def test_explicit_activation_interruption_preserves_credentials(isolated, monkeypatch, control):
+    from core.task_runtime import (LocalPostSuccessError, StopTaskRequested,
+                                  SkipCurrentAttemptRequested, ProxySessionExpiredError)
+    platform, wire = execute(monkeypatch)
+    platform.config.extra["muse_activate"] = True
+    exception = {"stop": StopTaskRequested, "skip": SkipCurrentAttemptRequested,
+                 "ttl": ProxySessionExpiredError}[control]
+    calls = []
+    def interrupted_get(url, **kwargs):
+        calls.append(url)
+        raise exception("control")
+    wire.get = interrupted_get
+    with pytest.raises(LocalPostSuccessError) as error:
+        platform.register(email=f"activation-{control}@example.test")
+    assert len(calls) == 1
+    assert len(wire.posts) == 4
+    assert error.value.account.extra["muse_result"]["registration"] == "created"
+    with Session(isolated) as session:
+        attempt = session.exec(select(db.MuseAttempt)).one()
+        assert secret_box.decrypt_json(attempt.credentials_cipher)["abra_user_id"] == "uid"
+
+
 def test_restart_coordinated_by_public_task_layer(isolated, monkeypatch):
     from api import tasks
     monkeypatch.setattr(tasks, "engine", isolated)

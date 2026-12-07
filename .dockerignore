@@ -17,3 +17,13 @@ build/
 backend.stdout.log
 backend.stderr.log
 .env
+.env.*
+.secrets/
+outputs/
+logs/
+*.har
+*.apk
+*.dex
+*.dpapi
+*.db-wal
+*.db-shm

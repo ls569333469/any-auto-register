@@ -85,13 +85,18 @@ async def lifespan(app: FastAPI):
     from core.scheduler import scheduler
     scheduler.start()
     # 批量注册续跑：上次未完成的 Muse 批次在重启后继续（进度在库里）
-    try:
-        from platforms.muse.batch import resume_running_batches
-        resumed = resume_running_batches()
-        if resumed:
-            print(f"[OK] Muse 批量续跑: {resumed} 个批次")
-    except Exception as exc:  # noqa: BLE001
-        print(f"[WARN] Muse 批量续跑失败: {type(exc).__name__}")
+    from platforms.muse.runtime_policy import background_jobs_enabled
+    muse_jobs = background_jobs_enabled()
+    if muse_jobs:
+        try:
+            from platforms.muse.batch import resume_running_batches
+            resumed = resume_running_batches()
+            if resumed:
+                print(f"[OK] Muse 批量续跑: {resumed} 个批次")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[WARN] Muse 批量续跑失败: {type(exc).__name__}")
+    else:
+        print("[MUSE] 自动续跑与定时推进已关闭；保留手动状态查询")
     # Muse 账号推进循环：每 2 分钟补齐条款/穿戴/VM，并回写真实状态
     def muse_advance_loop():
         import time as _time
@@ -106,7 +111,8 @@ async def lifespan(app: FastAPI):
                 print(f"[WARN] Muse 定时推进失败: {type(exc).__name__}")
 
     import threading as _threading
-    _threading.Thread(target=muse_advance_loop, name="muse_advance_loop", daemon=True).start()
+    if muse_jobs:
+        _threading.Thread(target=muse_advance_loop, name="muse_advance_loop", daemon=True).start()
     from services.solver_manager import start_async
     start_async()
     yield
