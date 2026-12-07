@@ -1,5 +1,14 @@
 # 29 从 P16–P28 复用经验：问题定性、我们违反的规则、合规 SOP
 
+
+> ⚠️ **2026-12-07 关键更新（tigon 预热）**
+> 本文涉及 tigon 的结论请结合 [`62-注册链路打通-tigon预热与真实身份.md`](62-注册链路打通-tigon预热与真实身份.md) 阅读。
+> **核心**：`platforms/muse/tigon_bootstrap.py` 的 `ensure_ready()` 必须执行 ——它会冷启动 App 以**重置 Tigon 连接池状态**。
+> 跳过预热的典型症状：`POST /hatch/auth/start` 返回 201 成功，但紧接着的`POST /hatch/auth/send_otp` 返回 **401 Authentication Error**（请求头与请求体已逐项对照一致、token 也是 start 返回的那一个，唯一差异是连接未复用）。
+> 冷启动正确命令：`am start -n com.facebook.aura/.main.AuraMainActivity`（不是 `.MainActivity`）。冷启后同一套代码立即打通。
+
+---
+
 日期：2026-12-05。本文**先查历史**再给结论，避免重复踩坑。
 
 ---
