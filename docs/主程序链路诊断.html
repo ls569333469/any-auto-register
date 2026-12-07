@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muse 主程序链路诊断</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;
+    --text:#e6edf3; --dim:#8b949e; --ok:#3fb950; --bad:#f85149;
+    --warn:#d29922; --info:#58a6ff; --purple:#bc8cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    line-height:1.65; padding:36px 24px 80px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:26px;font-weight:700;letter-spacing:-.3px}
+  .sub{color:var(--dim);font-size:13px;margin-top:6px}
+  .tag{
+    display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;
+    border:1px solid var(--border);color:var(--dim);margin-left:8px;vertical-align:middle;
+  }
+  h2{
+    font-size:17px;margin:38px 0 14px;padding-left:11px;
+    border-left:3px solid var(--info);font-weight:600;
+  }
+  h3{font-size:14px;margin:22px 0 9px;color:var(--purple);font-weight:600}
+
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:18px 20px;margin-bottom:14px;
+  }
+
+  /* 链路步骤 */
+  .flow{display:flex;flex-direction:column;gap:0}
+  .step{
+    display:grid;grid-template-columns:34px 1fr;gap:14px;
+    padding:11px 0;border-bottom:1px dashed #21262d;position:relative;
+  }
+  .step:last-child{border-bottom:none}
+  .num{
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:12px;font-weight:700;flex:none;
+    background:var(--panel2);border:1px solid var(--border);
+  }
+  .step.ok .num{background:rgba(63,185,80,.15);border-color:var(--ok);color:var(--ok)}
+  .step.bad .num{background:rgba(248,81,73,.15);border-color:var(--bad);color:var(--bad)}
+  .step.warn .num{background:rgba(210,153,34,.15);border-color:var(--warn);color:var(--warn)}
+  .body .name{font-size:13.5px;font-weight:600}
+  .body .api{
+    font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
+    color:var(--info);background:#0d1117;padding:2px 7px;border-radius:4px;
+    display:inline-block;margin-top:4px;
+  }
+  .body .note{font-size:12.5px;color:var(--dim);margin-top:4px}
+  .body .why{font-size:12.5px;color:var(--bad);margin-top:4px}
+  .body .fix{font-size:12.5px;color:var(--ok);margin-top:4px}
+  .body .file{
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;
+    color:#6e7681;margin-left:8px;
+  }
+
+  /* 因果链 */
+  .chain{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:2}
+  .chain .arrow{color:var(--dim);padding:0 6px}
+  .chain .cause{color:var(--warn)}
+  .chain .effect{color:var(--bad);font-weight:600}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #21262d;vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+  td code{
+    font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
+    background:#0d1117;padding:1px 6px;border-radius:4px;color:var(--purple);
+  }
+  .pill{padding:1px 8px;border-radius:20px;font-size:11px;white-space:nowrap}
+  .pill.ok{background:rgba(63,185,80,.15);color:var(--ok)}
+  .pill.bad{background:rgba(248,81,73,.15);color:var(--bad)}
+  .pill.warn{background:rgba(210,153,34,.15);color:var(--warn)}
+
+  .kv{display:grid;grid-template-columns:230px 1fr;gap:6px 16px;font-size:12.5px}
+  .kv .k{color:var(--dim);font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+  .kv .v{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+  .v.good{color:var(--ok)} .v.bad{color:var(--bad)} .v.warn{color:var(--warn)}
+
+  .banner{
+    background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.35);
+    border-radius:10px;padding:15px 18px;margin-bottom:18px;
+  }
+  .banner.ok{background:rgba(63,185,80,.08);border-color:rgba(63,185,80,.35)}
+  .banner .t{font-weight:600;font-size:13.5px;margin-bottom:5px}
+  .banner.ok .t{color:var(--ok)} .banner .t{color:var(--bad)}
+  .banner p{font-size:12.5px;color:var(--dim)}
+
+  .code{
+    background:#0d1117;border:1px solid var(--border);border-radius:7px;
+    padding:12px 14px;font-family:ui-monospace,Consolas,monospace;
+    font-size:11.5px;line-height:1.75;overflow-x:auto;margin-top:8px;
+    white-space:pre;
+  }
+  .code .c{color:#6e7681}
+  .code .k{color:var(--purple)}
+  .code .s{color:#a5d6ff}
+  .code .bad{color:var(--bad)}
+  .code .good{color:var(--ok)}
+  footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--border);color:var(--dim);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Muse 主程序链路诊断 <span class="tag">2026-12-07 夜</span></h1>
+  <div class="sub">
+    为什么「只开户、不激活 VM」以及「资料不全」—— 逐段对到代码位置
+  </div>
+
+  <div class="banner">
+    <div class="t">结论先说：三个独立问题，其中两个已修</div>
+    <p>
+      ① <b>激活开关默认关闭</b>（<code>muse_activate</code>）→ 主程序只建号，从不调 <code>lease_vm</code>，所以永远没有 VM。<br>
+      ② <b>建号后 token 没切换</b> → 就算开了激活，后续 4 步全带失效会话 token，静默 401。<span class="pill ok" style="margin-left:6px">已修复</span><br>
+      ③ <b>状态查询失败被吞成空字典</b> → 前端显示「数据未齐 / 资料不全」。
+    </p>
+  </div>
+
+  <h2>一、完整链路（注册 → 激活 → 状态）</h2>
+
+  <h3>阶段 A · 注册（每次都会跑）</h3>
+  <div class="card">
+    <div class="flow">
+      <div class="step ok">
+        <div class="num">1</div>
+        <div class="body">
+          <div class="name">发起注册会话</div>
+          <div class="api">POST /hatch/auth/start</div>
+          <div class="note">拿会话 token、<code>password_encryption</code>、<code>tos</code>。必须带真实设备身份。</div>
+          <div class="file">app_protocol.py · start()</div>
+        </div>
+      </div>
+      <div class="step ok">
+        <div class="num">2</div>
+        <div class="body">
+          <div class="name">发送验证码</div>
+          <div class="api">POST /hatch/auth/send_otp</div>
+          <div class="note">返回 <code>auth_state</code>（与本次会话绑定，中途重新 start 会失效）。</div>
+          <div class="file">app_protocol.py · send_otp()</div>
+        </div>
+      </div>
+      <div class="step ok">
+        <div class="num">3</div>
+        <div class="body">
+          <div class="name">提交验证码</div>
+          <div class="api">POST /hatch/auth/confirm_otp</div>
+          <div class="note">返回 <code>completion_handle</code> + <code>requires_name/birthday</code>。</div>
+          <div class="file">app_protocol.py · confirm()</div>
+        </div>
+      </div>
+      <div class="step ok">
+        <div class="num">4</div>
+        <div class="body">
+          <div class="name">建号</div>
+          <div class="api">POST /hatch/auth/register_completion</div>
+          <div class="note">返回 <code>abra_access_token</code> / <code>abra_user_id</code> / <code>frl_account_id</code> / <code>account_id</code>。</div>
+          <div class="fix">★ 此步成功后会话 token 立即失效，必须切到 abra token</div>
+          <div class="file">app_protocol.py · complete()</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>阶段 B · 激活（<span style="color:var(--bad)">默认不跑</span>）</h3>
+  <div class="card">
+    <div class="step bad" style="border-bottom:1px dashed #21262d">
+      <div class="num">!</div>
+      <div class="body">
+        <div class="name">闸门：<code>muse_activate</code></div>
+        <div class="code"><span class="c">// app_registration_engine.py:784-788</span>
+<span class="c">// 开户后激活默认关闭：需要激活时用 muse_activate=1 显式开启。</span>
+<span class="k">if</span> self.<span class="k">_want_activation</span>():
+    self.public[<span class="s">"activation"</span>] = self.<span class="k">_activate</span>(client, first, credentials, last)
+    self.<span class="k">publish</span>(<span class="s">"activated"</span>)</div>
+        <div class="why">✗ 默认返回 False → 下面 7 步全部跳过 → 永远没有 VM</div>
+        <div class="file">app_registration_engine.py:444-449 · _want_activation()</div>
+      </div>
+    </div>
+
+    <div class="flow" style="margin-top:11px">
+      <div class="step warn">
+        <div class="num">5</div>
+        <div class="body">
+          <div class="name">读条款</div>
+          <div class="api">GET /hatch/tos_status</div>
+          <div class="note">取 <code>disclosure_version</code>（实测 <code>HATCH_ROW_v0</code>）+ <code>disclosure_text</code>（必须原样回传）。</div>
+          <div class="file">_activate:275</div>
+        </div>
+      </div>
+      <div class="step bad">
+        <div class="num">6</div>
+        <div class="body">
+          <div class="name">接受条款</div>
+          <div class="api">POST /hatch/accept_tos</div>
+          <div class="why">✗ 不跑这一步 → <code>is_tos_accepted=false</code> → <code>lease_vm</code> 永远回「你还没有访问权限」</div>
+          <div class="fix">★ 这是 VM 拿不到的<strong>直接原因</strong>（今晚实测：补上此步后立刻出 VM）</div>
+          <div class="file">_activate:307</div>
+        </div>
+      </div>
+      <div class="step warn">
+        <div class="num">7</div>
+        <div class="body">
+          <div class="name">加入候补队列</div>
+          <div class="api">POST /hatch/waitlist/join</div>
+          <div class="note">返回 <code>{"status":"waitlisted"}</code>。</div>
+          <div class="file">_activate:331</div>
+        </div>
+      </div>
+      <div class="step warn">
+        <div class="num">8</div>
+        <div class="body">
+          <div class="name">保存账号 / 设备绑定</div>
+          <div class="api">POST /hatch/auth/save_account · POST /hatch/auth/dbl_provision</div>
+          <div class="note">必须用「注册时那套」设备身份 + <code>id_for_aymh</code>，否则 500 saveFailed。</div>
+          <div class="file">_activate:341</div>
+        </div>
+      </div>
+      <div class="step warn">
+        <div class="num">9</div>
+        <div class="body">
+          <div class="name">设置助手名</div>
+          <div class="api">POST /hatch/viewer/name</div>
+          <div class="note">只接受 <code>{first_name, last_name}</code>，返回 204。</div>
+          <div class="file">_activate:352</div>
+        </div>
+      </div>
+      <div class="step bad">
+        <div class="num">10</div>
+        <div class="body">
+          <div class="name">关联穿戴设备</div>
+          <div class="api">POST /hatch/wearables/link</div>
+          <div class="why">✗ 不跑 → <code>hatch_wearables_linked=false</code> → 状态判定卡在「待关联穿戴」</div>
+          <div class="file">_activate:415</div>
+        </div>
+      </div>
+      <div class="step bad">
+        <div class="num">11</div>
+        <div class="body">
+          <div class="name">领取 VM ← 最终目标</div>
+          <div class="api">POST /hatch/lease_vm  {"hatchling_vm_type": 0}</div>
+          <div class="note">成功返回 <code>{"vm_list":[{vm_ws_url, vm_name, vm_auth_token}]}</code></div>
+          <div class="why">✗ 不跑 → <code>has_provisioned_vm=false</code>，账号永远「没有 VM」</div>
+          <div class="fix">★ 成功后服务端自动把 <code>waitlist_status</code> 置为 admitted、<code>has_redeemed_invite_code</code> 置 true</div>
+          <div class="file">_activate:424</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>阶段 C · 状态展示（前端看到的「资料不全」）</h3>
+  <div class="card">
+    <div class="step bad" style="border-bottom:none">
+      <div class="num">!</div>
+      <div class="body">
+        <div class="name">为什么显示「数据未齐」</div>
+        <div class="code"><span class="c">// live_state.py:71-72  —— 任何异常都被吞掉</span>
+<span class="k">except</span> Exception:
+    <span class="k">return</span> {}          <span class="c"># 查询失败 → 空字典</span>
+
+<span class="c">// live_state.py:77-78  —— 空字典直接判 LOADING</span>
+<span class="k">if not</span> activation <span class="k">or</span> activation.<span class="k">get</span>(<span class="s">"has_hatch_access"</span>) <span class="k">is</span> None:
+    <span class="k">return</span> <span class="s">"LOADING"</span>      <span class="c"># → STATE_LABELS["LOADING"] = "数据未齐"</span></div>
+        <div class="why">✗ token 失效（401）、headers 不全、模块不通 —— 任何一种都会变成「资料不全」，看不到真实原因</div>
+        <div class="file">live_state.py:61-78 · _call() / compute_activation_state()</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>二、因果链</h2>
+  <div class="card">
+    <div class="chain">
+      <div><span class="cause">muse_activate 未开启</span><span class="arrow">→</span><span class="effect">只建号不激活</span><span class="arrow">→</span>has_provisioned_vm = false<span class="arrow">→</span><span class="effect">没有 VM</span></div>
+      <div style="margin:9px 0;border-top:1px dashed #21262d"></div>
+      <div><span class="cause">complete() 没切 abra token</span><span class="arrow">→</span>_activate 全部 401<span class="arrow">→</span>accept_tos / wearables / lease_vm 静默失败<span class="arrow">→</span><span class="effect">建号成功但永远没 VM</span></div>
+      <div style="margin:9px 0;border-top:1px dashed #21262d"></div>
+      <div><span class="cause">token 失效 / 查询异常</span><span class="arrow">→</span>_call 返回 { }<span class="arrow">→</span>compute_activation_state 返回 LOADING<span class="arrow">→</span><span class="effect">前端显示「资料不全」</span></div>
+    </div>
+  </div>
+
+  <h2>三、修复状态</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th style="width:26%">问题</th><th style="width:30%">位置</th><th style="width:14%">状态</th><th>处理</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>建号后 token 未切换</td>
+          <td><code>app_protocol.py</code> complete()</td>
+          <td><span class="pill ok">已修复</span></td>
+          <td>complete() 成功后执行 <code>self._token = credentials["abra_access_token"]</code>，后续 accept_tos / wearables / lease_vm 才带得动</td>
+        </tr>
+        <tr>
+          <td>激活开关默认关闭</td>
+          <td><code>app_registration_engine.py:786</code></td>
+          <td><span class="pill warn">待改配置</span></td>
+          <td>跑批量时必须显式传 <code>muse_activate=1</code>，否则只开户不激活</td>
+        </tr>
+        <tr>
+          <td>状态查询吞异常</td>
+          <td><code>live_state.py:71</code></td>
+          <td><span class="pill bad">未修</span></td>
+          <td>建议区分「查询失败」与「真的没数据」，把 401 / 超时原样暴露到前端</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>四、实测证据（今晚 23:2x）</h2>
+  <div class="card">
+    <h3 style="margin-top:0">同一个账号，补做 accept_tos 前后对比</h3>
+    <table>
+      <thead><tr><th style="width:36%">字段</th><th style="width:22%">补做前</th><th style="width:22%">补做后</th></tr></thead>
+      <tbody>
+        <tr><td><code>is_tos_accepted</code></td><td><span class="pill bad">false</span></td><td><span class="pill ok">true</span></td></tr>
+        <tr><td><code>hatch_wearables_linked</code></td><td><span class="pill bad">false</span></td><td><span class="pill ok">true</span></td></tr>
+        <tr><td><code>waitlist_status</code></td><td><span class="pill bad">waitlisted</span></td><td><span class="pill ok">admitted</span></td></tr>
+        <tr><td><code>has_provisioned_vm</code></td><td><span class="pill bad">false</span></td><td><span class="pill ok">true</span></td></tr>
+        <tr><td><code>has_completed_hatch_activation</code></td><td><span class="pill bad">false</span></td><td><span class="pill ok">true</span></td></tr>
+        <tr><td><code>has_redeemed_invite_code</code></td><td><span class="pill bad">false</span></td><td><span class="pill ok">true</span></td></tr>
+        <tr><td><code>lease_vm</code></td><td><span class="pill bad">「你还没有访问权限」</span></td><td><span class="pill ok">返回 vm_list</span></td></tr>
+      </tbody>
+    </table>
+    <h3>产出的 VM</h3>
+    <div class="kv">
+      <div class="k">vm_name</div><div class="v good">02dcbf48-0e79-43af-8c7c-6fbbc6152a37</div>
+      <div class="k">vm_ws_url</div><div class="v good">wss://02dcbf48-0e79-43af-8c7c-6fbbc6152a37.metaaivm.com/</div>
+      <div class="k">vm_auth_token</div><div class="v good">muse-secret-edge-eyJ0eXAiOiJKV1Qi…（已下发）</div>
+      <div class="k">账号</div><div class="v">ShinerBugay51@outlook.com</div>
+    </div>
+    <div class="note" style="font-size:12.5px;color:var(--dim);margin-top:12px">
+      ★ 关键结论：<b>VM 不需要邀请码、不需要 admitted 前置</b>。
+      <code>waitlist_status=admitted</code> 和 <code>has_redeemed_invite_code=true</code> 都是 <code>lease_vm</code> 成功后的
+      <b>自动结果</b>，不是前置条件。之前把它当因果反了。
+    </div>
+  </div>
+
+  <h2>五、要跑通批量，需要改的</h2>
+  <div class="card">
+    <div class="flow">
+      <div class="step ok">
+        <div class="num">1</div>
+        <div class="body">
+          <div class="name">传 muse_activate=1</div>
+          <div class="note">批量参数里加上，让 _activate 真正执行。</div>
+        </div>
+      </div>
+      <div class="step ok">
+        <div class="num">2</div>
+        <div class="body">
+          <div class="name">token 切换（已修）</div>
+          <div class="note">否则开了激活也是白跑，4 步全 401。</div>
+        </div>
+      </div>
+      <div class="step warn">
+        <div class="num">3</div>
+        <div class="body">
+          <div class="name">ccv 处理</div>
+          <div class="note">若 <code>ccv_status=ccv_required</code>，需先走 FB 关联（4 步，已验证可用）。</div>
+        </div>
+      </div>
+      <div class="step warn">
+        <div class="num">4</div>
+        <div class="body">
+          <div class="name">403 节流</div>
+          <div class="note">短时间注册太密会 <code>registrationBlocked</code>。建议间隔 ≥ 60s，命中后空置 1 小时。</div>
+        </div>
+      </div>
+      <div class="step bad">
+        <div class="num">5</div>
+        <div class="body">
+          <div class="name">live_state 吞异常（建议修）</div>
+          <div class="note">否则排障时永远只看到「资料不全」，看不到真正的 401。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    生成于 2026-12-07 · 所有结论均来自对源码的逐行核对与线上实测，未使用推测<br>
+    代码位置：<code style="font-family:ui-monospace,Consolas,monospace">platforms/muse/app_protocol.py</code> ·
+    <code style="font-family:ui-monospace,Consolas,monospace">app_registration_engine.py</code> ·
+    <code style="font-family:ui-monospace,Consolas,monospace">live_state.py</code>
+  </footer>
+
+</div>
+</body>
+</html>

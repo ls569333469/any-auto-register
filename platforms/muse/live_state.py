@@ -22,6 +22,7 @@ NO_PROXY = {"http": None, "https": None}
 
 STATE_LABELS = {
     "LOADING": "数据未齐",
+    "QUERY_FAILED": "状态查询失败",
     "RETOS": "需重新确认条款",
     "REQUEST_INVITE_CODE": "需邀请码",
     "REQUEST_WAITLIST": "待申请候补",
@@ -39,6 +40,12 @@ STATE_LABELS = {
     "VM_PROVISIONING": "虚拟机交付中",
     "FULLY_ACTIVATED": "完全可用",
 }
+
+# 兜底 UA：注册链路与状态查询必须用同一套客户端标识
+_DEFAULT_UA = ("Dalvik/2.1.0 (Linux; U; Android 12; NTH-AN00 Build/6c68859.1) ")
+_DEFAULT_UA += ("[FBAN/AuraForAndroid;FBAV/18.0.0.8.161;FBPN/com.facebook.aura;")
+_DEFAULT_UA += ("FBLC/zh_CN_%23Hans;FBMF/Xiaomi;FBBD/MuMu;FBDV/NTH-AN00;")
+_DEFAULT_UA += ("FBSV/12;FBOP/1;FBCA/arm64-v8a;]")
 
 
 def _pending_reason(state: str, activation: dict) -> str:
@@ -66,10 +73,20 @@ def _call(headers: dict, path: str, query: str = "") -> dict:
                              timeout=45, proxies=NO_PROXY)
         result = resp.json().get("result", "")
         if "|" not in result:
-            return {}
-        return json.loads(result.split("|", 1)[1])
-    except Exception:  # noqa: BLE001
-        return {}
+            return {"__error__": f"no_pipe_in_result: {str(result)[:120]}"}
+        code_s, _, body = result.partition("|")
+        code = int(code_s) if code_s.lstrip("-").isdigit() else -1
+        if not (200 <= code < 300):
+            # 401/403 的响应体是合法 JSON，不能当成功；必须显式标错
+            try:
+                detail = json.loads(body).get("detail") or json.loads(body).get("title") or ""
+            except Exception:  # noqa: BLE001
+                detail = body[:100]
+            return {"__error__": f"HTTP {code}: {detail}"[:180]}
+        return json.loads(body)
+    except Exception as exc:  # noqa: BLE001
+        # 不再吞异常：带上错误标记，让上游能显示真实原因而不是「数据未齐」
+        return {"__error__": f"{type(exc).__name__}: {exc}"[:180]}
 
 
 def compute_activation_state(activation: dict, tos_accepted: bool) -> str:
@@ -151,15 +168,25 @@ def refresh_account(attempt_id: int) -> dict:
         if not token:
             return {"email": row.email, "error": "no_token"}
 
+        # 与注册链路一致：缺 User-Agent 会被服务端判为异常客户端
         headers = {"Accept": "application/json", "X-API-Version": "1.0.0",
+                   "Content-Type": "application/json; charset=utf-8",
+                   "User-Agent": public.get("user_agent") or _DEFAULT_UA,
                    "Authorization": "Bearer " + token, **identity}
         query = f"?device_id={device_id}" if device_id else ""
         activation = _call(headers, "/hatch/activation_statuses", query)
         tos = _call(headers, "/hatch/tos_status")
         age = _call(headers, "/hatch/age_verification/status")
 
+        query_error = activation.get("__error__") or tos.get("__error__") or age.get("__error__")
         state = compute_activation_state(activation, bool(tos.get("has_accepted_tos")))
         access = public.setdefault("access", {})
+        if query_error:
+            # 真实失败原因必须可见，否则前端只会显示「数据未齐」
+            access["query_error"] = query_error
+            state = "QUERY_FAILED"
+        else:
+            access.pop("query_error", None)
         access["activation_state"] = state
         access["activation_label"] = STATE_LABELS.get(state, state)
         access["pending_reason"] = _pending_reason(state, activation)

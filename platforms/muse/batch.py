@@ -145,7 +145,8 @@ PARAM_SCHEMA = [
     {"key": "concurrency", "group": "批次", "label": "并发数", "type": "int",
      "min": 1, "max": 8, "help": "Muse App 单实例建议 1；>1 会争抢 tigon 连接"},
     {"key": "interval_seconds", "group": "节奏", "label": "提交间隔（秒）", "type": "int",
-     "min": 0, "max": 86400, "help": "任意两次提交的最小间隔；docs/16 实测 600 秒最稳"},
+     "min": 60, "max": 86400,
+     "help": "任意两次提交的最小间隔，下限 60 秒（禁止 0）；docs/16 实测 600 秒最稳"},
     {"key": "timeout_seconds", "group": "节奏", "label": "单任务超时（秒）", "type": "int",
      "min": 120, "max": 3600, "help": "等待单任务结束的上限"},
     {"key": "start_delay_seconds", "group": "节奏", "label": "批次启动延迟（秒）", "type": "int",
@@ -218,7 +219,7 @@ def _merge_params(raw: dict | None) -> dict:
             params[key] = DEFAULT_PARAMS[key]
     params["count"] = max(1, params["count"])
     params["concurrency"] = max(1, min(8, params["concurrency"]))
-    params["interval_seconds"] = max(0, params["interval_seconds"])
+    params["interval_seconds"] = max(60, params["interval_seconds"])  # 硬下限：禁止 0 秒连打
     params["timeout_seconds"] = max(120, params["timeout_seconds"])
     for key in ("stop_on_age_gate", "auto_profile", "auto_terms", "activate",
                 "set_assistant_name"):

@@ -442,8 +442,8 @@ class MuseAppRegistrationEngine:
         return record
 
     def _want_activation(self) -> bool:
-        """是否在开户后执行激活步骤（默认关闭）。"""
-        value = self.extra.get("muse_activate", False)
+        """是否在开户后执行激活步骤（默认开启：激活是正常注册流程的一部分）。"""
+        value = self.extra.get("muse_activate", True)
         if isinstance(value, str):
             return value.strip().lower() in ("1", "true", "yes", "on")
         return bool(value)

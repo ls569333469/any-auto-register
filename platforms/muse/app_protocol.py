@@ -677,6 +677,10 @@ class MuseAppClient:
         refresh = data.get("refresh_token")
         self._credentials = deepcopy(data)
         self._credentials["refresh_token"] = refresh if isinstance(refresh, str) and refresh.strip() else None
+        # 建号成功后会话 token 立即失效：真实 App 用 abra_access_token 做后续所有调用
+        # （accept_tos / waitlist/join / viewer/name / wearables / lease_vm）。
+        # 若不切换，这些调用会带着失效的会话 token → 401 session_invalid。
+        self._token = self._credentials["abra_access_token"]
         self.registration_result = classify_completion_response(
             data, http_status=self.events[-1]["http_status"])
         self.state = "credentials_received"  # 不表示候补/激活/聊天已验证。

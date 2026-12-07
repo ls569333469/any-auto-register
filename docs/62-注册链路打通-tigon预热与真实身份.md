@@ -248,6 +248,8 @@ Authorization: Bearer <start 的 access_token>
 **缺陷**：`live_state._call()` 用 `except Exception: return {}` 静默吞掉错误，
 所以前端只能显示笼统的「数据未齐」，看不到真实原因。
 
+**修复（2026-12-07 已落地）**：`_call()` 改为按 `状态码|body` 拆分，非 2xx 返回 `{"__error__": "HTTP 401: 你的会话已过期，请重试。"}`；`refresh_account()` 把错误写入 `access.query_error` 并把状态置为 `QUERY_FAILED`（标签「状态查询失败」），不再冒充「数据未齐」。同时补齐此前缺失的 `User-Agent` / `Content-Type` 请求头。
+
 ### 5.4 自查工具
 
 ```bash
@@ -269,6 +271,55 @@ waitlist   : admitted
 有 VM      : True
 判定       : ✅ 可用（能进 agent 页面）
 ```
+
+---
+
+### 5.5 建号后必须把 token 切到 abra（否则激活全废）
+
+这是**主程序「只开户、不激活」的第二层原因**，也是本文早前没有记录的一条。
+
+`register_completion` 返回 201 的那一刻，**`start` 下发的会话 token 立即失效**。
+真实 App 此后所有调用都改用响应里的 `abra_access_token`：
+
+```
+POST /hatch/auth/register_completion  → 201
+   返回 abra_access_token / abra_user_id / frl_account_id / account_id
+   ↓ 从这一刻起，会话 token 作废
+后续全部改用 abra_access_token：
+   POST /hatch/accept_tos
+   POST /hatch/waitlist/join
+   POST /hatch/auth/save_account
+   POST /hatch/viewer/name
+   POST /hatch/wearables/link
+   POST /hatch/lease_vm          ← VM 就从这里来
+   GET  /hatch/activation_statuses
+```
+
+**代码位置**：`platforms/muse/app_protocol.py`
+
+- `_token_headers()`（`raw_post` / `raw_get` 都用它）取的是 `self._token`
+- `_read_status()`（只读查询）取的是 `self._credentials["abra_access_token"]`
+
+两条路径用的**不是同一个 token**。如果 `complete()` 之后不把 `self._token`
+换成 abra，那么 `_activate` 里所有 `raw_post` 都会带着失效的会话 token：
+
+```
+症状：register_completion 201（建号成功）
+      之后 accept_tos / wearables / lease_vm 全部静默 401 session_invalid
+      最终 has_provisioned_vm = false，账号「只开户不激活」
+```
+
+**修复**（2026-12-07 已写入 `complete()`）：
+
+```python
+self._credentials["refresh_token"] = refresh if isinstance(refresh, str) and refresh.strip() else None
+# 建号成功后会话 token 立即失效：真实 App 用 abra_access_token 做后续所有调用
+self._token = self._credentials["abra_access_token"]
+```
+
+**验证方法**：修复后 `has_provisioned_vm` 才能由 `lease_vm` 置为 true；
+修复前 `activation_statuses` 会对**刚建出来的号**直接返回
+`401 {"type":"session_invalid"}`。
 
 ---
 
