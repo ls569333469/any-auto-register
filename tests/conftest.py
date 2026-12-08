@@ -24,6 +24,24 @@ from core.db import init_db  # noqa: E402  必须在 DATABASE_URL 设好之后�
 init_db()
 
 
+import pytest
+
+
+@pytest.fixture
+def muse_bound_runtime(monkeypatch, tmp_path):
+    """旧维护用例显式采用假节点；真实缺绑定/冲突由P72专用用例验证。"""
+    from platforms.muse import runtime_binding as runtime
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'control'))
+    binding = runtime.RuntimeBinding(node_key='mumu:fixture', endpoint='http://127.0.0.1:18081',
+        adb_serial='127.0.0.1:16416', installation_id='APP-INSTALLATION', android_user_id=0,
+        app_version='18.0.0.8.161', identity_observed_at='2026-12-08T00:00:00Z')
+    monkeypatch.setattr(runtime, 'load_attempt_binding', lambda _: binding)
+    monkeypatch.setattr(runtime, 'locate_node', lambda _: ({'node_key': binding.node_key}, binding.adb_serial))
+    monkeypatch.setattr(runtime, 'collect_binding', lambda _: binding)
+    monkeypatch.setattr(runtime, '_read', lambda *_: pytest.fail('unexpected real ADB call'))
+    return binding
+
+
 def pytest_sessionfinish(session, exitstatus):
     from core.db import engine
 

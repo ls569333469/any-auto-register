@@ -10,8 +10,9 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from .evidence_redaction import redact_body, redact_headers, redact_url
 
 
 def _headers_list(headers: dict | None) -> list[dict]:
@@ -33,58 +34,102 @@ def _query_list(url: str) -> list[dict]:
 
 class HarRecorder:
     def __init__(self, directory: str | Path, name: str, creator: str = "snow-muse",
-                 override_headers: dict | None = None):
+                 override_headers: dict | None = None, evidence_sink=None):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / f"{name}.har"
         self.entries: list[dict] = []
         self.creator = creator
-        # 设备侧最终生效的头（tigon 模块注入的 UA / X-FB-*），覆盖同名项
+        self.evidence_sink = evidence_sink
+        # 兼容旧调用参数：仅保存设备快照，不能覆盖本次请求头。
         self.override_headers = dict(override_headers or {})
 
     def add(self, *, method: str, url: str, request_headers: dict | None,
             request_body: str | None, status: int | None,
             response_headers: dict | None, response_text: str | None,
-            started: datetime | None = None, elapsed_ms: float = 0) -> None:
-        started_at = started or datetime.now(timezone.utc)
-        merged_headers = dict(request_headers or {})
-        merged_headers.update(self.override_headers)
-        text = (response_text or "")[:20000]
+            started: datetime | None = None, elapsed_ms: float = 0,
+            http_version: str | None = None,
+            request_source: str = "client_prepared",
+            response_source: str = "unknown") -> None:
+        duration = max(0.0, float(elapsed_ms))
+        started_at = started or (datetime.now(timezone.utc) - timedelta(milliseconds=duration))
+        # 先持久化完整材料，再形成脱敏投影；密文写入失败时不落明文回退。
+        evidence_reference = None
+        if self.evidence_sink is not None:
+            evidence_reference = self.evidence_sink({
+                "stage": "har_exchange", "method": method, "url": url,
+                "request_headers": dict(request_headers or {}), "request_text": request_body,
+                "response_headers": dict(response_headers or {}), "response_text": response_text,
+                "device_header_snapshot": self.override_headers, "http_status": status,
+                "http_version": http_version, "request_source": request_source,
+                "response_source": response_source,
+            })
+        merged_headers = redact_headers(request_headers)
+        request_full = request_body or ""
+        request_projection = redact_body(request_full)
+        request_text = request_projection[:20000]
+        response_full = response_text or ""
+        response_projection = redact_body(response_full)
+        text = response_projection[:20000]
+        safe_response_headers = redact_headers(response_headers)
+        safe_url = redact_url(url)
+        protocol = http_version if http_version in ("HTTP/1.0", "HTTP/1.1", "HTTP/2", "HTTP/3") else ""
+        def mime(headers):
+            return next((str(v) for k, v in (headers or {}).items() if k.lower() == "content-type"), "")
         entry = {
             "startedDateTime": started_at.isoformat(),
-            "time": round(float(elapsed_ms), 1),
+            "_startedDateTimeSource": "provided" if started else "estimated_from_elapsed",
+            "time": round(duration, 1),
+            "_evidenceReference": evidence_reference,
+            "_rawEvidenceStored": evidence_reference is not None,
+            "_observation": {"request_source": request_source, "response_source": response_source,
+                             "http_version_available": bool(protocol),
+                             "http_version_source": response_source if protocol else "unknown"},
             "request": {
                 "method": method.upper(),
-                "url": url,
-                "httpVersion": "HTTP/1.1",
+                "url": safe_url,
+                "httpVersion": protocol,
                 "headers": _headers_list(merged_headers),
-                "queryString": _query_list(url),
+                "queryString": _query_list(safe_url),
                 "cookies": [],
                 "headersSize": -1,
-                "bodySize": len(request_body or ""),
+                "bodySize": len(request_text.encode("utf-8")),
+                "_bodySizeSource": "utf8_text_representation",
+                "_originalBodySize": len(request_full.encode("utf-8")),
+                "_bodyTruncated": len(request_text) < len(request_projection),
+                "_redactedBodySize": len(request_projection.encode("utf-8")),
+                "_redacted": True,
             },
             "response": {
                 "status": status if status is not None else 0,
                 "statusText": "",
-                "httpVersion": "HTTP/1.1",
-                "headers": _headers_list(response_headers),
+                "httpVersion": protocol,
+                "headers": _headers_list(safe_response_headers),
                 "cookies": [],
                 "content": {
-                    "size": len(text),
-                    "mimeType": (response_headers or {}).get("Content-Type", "application/json"),
+                    "size": len(text.encode("utf-8")),
+                    "mimeType": mime(response_headers),
                     "text": text,
                 },
                 "redirectURL": "",
                 "headersSize": -1,
-                "bodySize": len(text),
+                "bodySize": len(text.encode("utf-8")),
+                "_bodySizeSource": "utf8_text_representation",
+                "_originalBodySize": len(response_full.encode("utf-8")),
+                "_bodyTruncated": len(text) < len(response_projection),
+                "_redactedBodySize": len(response_projection.encode("utf-8")),
+                "_redacted": True,
             },
             "cache": {},
-            "timings": {"send": 0, "wait": round(float(elapsed_ms), 1), "receive": 0},
+            "timings": {"send": -1, "wait": round(duration, 1), "receive": -1},
         }
+        if self.override_headers:
+            entry["_deviceHeaderSnapshot"] = {"source": "device_snapshot", "headers": _headers_list(redact_headers(self.override_headers)),
+                                              "native_request_observed": False}
         if request_body:
             entry["request"]["postData"] = {
-                "mimeType": merged_headers.get("Content-Type", "application/json"),
-                "text": request_body[:20000],
+                "mimeType": mime(merged_headers),
+                "text": request_text,
             }
         self.entries.append(entry)
         self.save()

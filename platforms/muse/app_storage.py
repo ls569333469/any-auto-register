@@ -14,6 +14,77 @@ from core import db
 from core.secret_box import secret_box
 from core.task_runtime import NonRetryableRegisterError
 from .app_result import normalize_result, ACTIVE_EXECUTIONS
+from .evidence_redaction import public_projection
+
+
+def private_result(row):
+    """内部读取私有摘要，兼容尚未迁移的历史行；不用于API返回。"""
+    public = json.loads(row.public_json or "{}")
+    records = secret_box.decrypt_json(row.evidence_cipher) if row.evidence_cipher else []
+    for record in reversed(records):
+        if record.get("stage") == "private_result_snapshot":
+            # 当前公共状态优先；密文只补回被公开投影删除的字段。
+            original = record.get("result") or {}
+            return _restore_private(original, public, public_projection(original))
+    return public
+
+
+def _restore_private(original, public, visible):
+    if isinstance(original, dict) and isinstance(public, dict):
+        restored = dict(public)
+        for key, value in original.items():
+            if key not in visible:
+                restored[key] = value
+            elif key in public:
+                restored[key] = _restore_private(value, public[key], visible[key])
+        return restored
+    if isinstance(original, list) and isinstance(public, list) and len(original) == len(public):
+        return [_restore_private(left, right, safe) for left, right, safe in zip(original, public, visible)]
+    return public
+
+
+def seal_public_result(row, public, *, private_original=None):
+    """同一事务保全敏感摘要并移除公开副本，调用者负责提交。"""
+    safe = public_projection(public)
+    original = public if private_original is None else private_original
+    if public_projection(original) != original:
+        records = secret_box.decrypt_json(row.evidence_cipher) if row.evidence_cipher else []
+        records.append({"stage": "private_result_snapshot", "result": original})
+        sealed = secret_box.encrypt_json(records)
+        if secret_box.decrypt_json(sealed) != records:
+            raise RuntimeError("Muse私有摘要加密验证失败")
+        row.evidence_cipher = sealed
+    row.public_json = json.dumps(safe, ensure_ascii=False)
+
+
+def archive_account_extra(row, account_id, extra_json):
+    """移除历史账号公开摘要前在关联attempt中保全原值；调用者同事务提交。"""
+    records = secret_box.decrypt_json(row.evidence_cipher) if row.evidence_cipher else []
+    records.append({'stage': 'legacy_account_extra_snapshot', 'account_id': account_id,
+                    'extra_json': extra_json})
+    sealed = secret_box.encrypt_json(records)
+    if secret_box.decrypt_json(sealed) != records:
+        raise RuntimeError('账号历史摘要加密验证失败')
+    row.evidence_cipher = sealed
+
+
+def append_evidence(attempt_id, record):
+    from .runtime_binding import current_binding
+    binding = current_binding()
+    if binding is not None:
+        record = {**record, 'runtime_binding': binding.public(),
+                  'module_endpoint': binding.endpoint}
+    with Session(db.engine) as session:
+        row = session.get(db.MuseAttempt, attempt_id)
+        if row is None:
+            raise ValueError("Muse取证记录不存在")
+        records = secret_box.decrypt_json(row.evidence_cipher) if row.evidence_cipher else []
+        records.append(record)
+        row.evidence_cipher = secret_box.encrypt_json(records)
+        session.add(row)
+        session.commit()
+        return {"attempt_id": attempt_id, "record_index": len(records) - 1,
+                "container": "evidence_cipher"}
 
 
 def storage_preflight():
@@ -74,7 +145,17 @@ class AppJournal:
     def save(self, public: dict, *, credentials: dict | None = None):
         with Session(db.engine) as session:
             row = session.get(db.MuseAttempt, self.id)
-            row.public_json = json.dumps(normalize_result(public), ensure_ascii=False)
+            # 后续动作独立短事务提交；旧engine内存快照不能抹掉已保存的意图。
+            latest = private_result(row)
+            if 'action_intents' in latest:
+                public['action_intents'] = latest['action_intents']
+            # 共用动作执行器独立保存的VM凭据也不能被旧engine快照覆盖。
+            if latest.get('vm_captured_at'):
+                for key in ('vm_list', 'vm_count', 'vm_id', 'vm_type', 'vm_ws_url',
+                            'vm_auth_token', 'expires_at', 'vm_captured_at', 'vm_name'):
+                    if key in latest:
+                        public[key] = latest[key]
+            seal_public_result(row, normalize_result(public), private_original=public)
             row.stage = public.get("stage", row.stage)
             if credentials is not None:
                 row.credentials_cipher = secret_box.encrypt_json(credentials)
@@ -95,13 +176,7 @@ class AppJournal:
             session.commit()
 
     def capture(self, record: dict):
-        with Session(db.engine) as session:
-            row = session.get(db.MuseAttempt, self.id)
-            records = secret_box.decrypt_json(row.evidence_cipher)
-            records.append(record)
-            row.evidence_cipher = secret_box.encrypt_json(records)
-            session.add(row)
-            session.commit()
+        return append_evidence(self.id, record)
 
 
 def public_attempts(task_id: str) -> list[dict]:
@@ -112,17 +187,15 @@ def public_attempts(task_id: str) -> list[dict]:
         results = []
         for row in rows:
             public = normalize_result(json.loads(row.public_json))
-            # device_id 以「本次请求实际使用的值」为准：tigon 下它是 App 自己的
-            # device_id，native 下是本账号生成值；row.device_id 只是安装级 ID，
-            # 用它展示会让人误判我们发出的身份。
+            # journal本地ID不能代替未观测的App身份，历史未知值保持未知。
             public.update(attempt_id=row.id, email=row.email,
-                          device_id=public.get("device_id") or row.device_id,
+                          journal_installation_id=row.device_id,
                           waterfall_id=row.waterfall_id, task_id=row.task_id)
             if row.completion_submitted and public.get("registration") != "created" and row.stage == "completion_submitted":
                 public.update(registration="unknown", stage="completion_submitted",
                               result_code="completion_result_unknown")
             public.update(created_at=row.created_at.isoformat(), updated_at=row.updated_at.isoformat())
-            results.append(public)
+            results.append(public_projection(public))
         return results
 
 
@@ -130,7 +203,7 @@ def reconcile_interrupted_attempts(task_id: str):
     """由公共任务层确认任务已终止后调用；不凭短暂缺少输入槽判定中断。"""
     with Session(db.engine) as session:
         for row in session.exec(select(db.MuseAttempt).where(db.MuseAttempt.task_id == task_id)).all():
-            public = normalize_result(json.loads(row.public_json))
+            public = normalize_result(private_result(row))
             if public["execution"] not in ACTIVE_EXECUTIONS and public.get("result_code") != "pending":
                 continue
             public["execution"] = "interrupted"
@@ -139,7 +212,7 @@ def reconcile_interrupted_attempts(task_id: str):
             elif public["registration"] != "created":
                 public.update(registration="not_started" if row.stage == "prepared" else "in_progress",
                               result_code="task_interrupted")
-            row.public_json = json.dumps(normalize_result(public), ensure_ascii=False)
+            seal_public_result(row, normalize_result(public))
             session.add(row)
         session.commit()
 
@@ -185,9 +258,9 @@ def recoverable_attempts(*, query=""):
             public = normalize_result(json.loads(row.public_json), registration="created",
                                       credentials="stored", persistence="recovery_only")
             public.update(email=row.email, task_id=row.task_id, attempt_id=row.id,
-                          device_id=row.device_id, waterfall_id=row.waterfall_id,
+                          journal_installation_id=row.device_id, waterfall_id=row.waterfall_id,
                           created_at=row.created_at.isoformat(), updated_at=row.updated_at.isoformat())
             if query and query.lower() not in " ".join((row.email, row.device_id, row.waterfall_id)).lower():
                 continue
-            results.append(public)
+            results.append(public_projection(public))
     return results

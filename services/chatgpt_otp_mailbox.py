@@ -167,6 +167,15 @@ def resolve_otp_mail_provider(
 
     account_extra = dict(account_extra or {})
     config = dict(config or {})
+    if account_extra.get("mail_provider") == "microsoft_reader":
+        from core.base_mailbox import create_mailbox
+        from platforms.chatgpt.protocol.mailbox_adapter import FixedAddressProviderAdapter
+        mailbox = create_mailbox("microsoft_reader", config)
+        account = mailbox.resolve_existing_address(address)
+        provider = FixedAddressProviderAdapter(mailbox, account, kind="microsoft_reader", otp_timeout=otp_timeout)
+        _bind_task_control(provider, task_control=task_control, attempt_id=attempt_id, log_fn=log_fn)
+        provider.prime()  # 严格失败，不允许其他 builder 接手。
+        return provider, ""
     reasons: list[str] = []
 
     for builder in (_build_icloud_provider, _build_outlook_provider, _build_configured_provider):
@@ -180,6 +189,9 @@ def resolve_otp_mail_provider(
                 log_fn=log_fn,
             )
         except Exception as exc:
+            from core.microsoft_mailbox_pool import MailboxPoolBusyError
+            if isinstance(exc, MailboxPoolBusyError):
+                raise
             reasons.append(str(exc))
             continue
         if provider is not None:
@@ -249,6 +261,13 @@ def _build_outlook_provider(address: str, *, config: dict, proxy=None, otp_timeo
         login_email = (row.email or "").strip() or address
 
     mailbox = create_mailbox("outlook", extra=config, proxy=proxy)
+    from core.microsoft_mailbox_pool import claim, MailboxPoolBusyError
+    try:
+        owned = claim(account_id=int(account_id))
+    except RuntimeError:
+        raise MailboxPoolBusyError("账号对应邮箱正被占用或已禁用，未切换其他收件服务") from None
+    credentials.update({k: owned[k] for k in ("password", "client_id", "refresh_token", "account_type", "mailapi_url", "claim_id")})
+    credentials["fixed_read"] = True
     account = MailboxAccount(email=login_email, account_id=account_id, extra=credentials)
     return (
         FixedAddressProviderAdapter(mailbox, account, kind="微软邮箱", otp_timeout=otp_timeout),

@@ -80,6 +80,26 @@ class MicrosoftOAuthRowParser:
         )
 
 
+class ReaderRowParser:
+    def __init__(self, credential_format="reader_pipe"):
+        if credential_format not in {"reader_pipe", "system_four_dash"}:
+            raise ValueError("Reader 凭据格式不受支持")
+        self.format = credential_format
+
+    def parse(self, line_number, line):
+        from services.mail_reader.client import credential_line, ReaderError
+        parts = [p.strip() for p in line.split("|" if self.format == "reader_pipe" else "----")]
+        if len(parts) != 4:
+            raise ValueError(f"行 {line_number}: Reader 需要所选格式的完整四段字段")
+        email, password, third, fourth = parts
+        token, client_id = (third, fourth) if self.format == "reader_pipe" else (fourth, third)
+        try:
+            credential_line(email, token, client_id)
+        except ReaderError:
+            raise ValueError(f"行 {line_number}: Reader 邮箱、M. token 或 GUID 格式错误") from None
+        return MicrosoftMailImportRecord(line_number, email.lower(), password, client_id, token)
+
+
 class MailApiUrlRowParser:
     def parse(self, line_number: int, line: str) -> MicrosoftMailImportRecord:
         parts = [part.strip() for part in str(line or "").split("----")]

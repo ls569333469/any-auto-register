@@ -1,11 +1,7 @@
-"""Muse 传输层：原生 HTTPS（默认）与 Tigon（设备内转发，排障/回退用）。
+"""Muse 模块转发适配器。旧模块只返回状态码和文本，不提供最终网络观测。
 
-历史说明
---------
-旧的 `requests` / `httpx_h2` 两条「裸传输」已被删除：它们不带身份，稳定返回
-403 `registrationBlocked`。现在 `native` 传输会在每个请求上注入 App 的设备身份
-（device_id / UA / 六个设备头），因此服务端看到的就是一个合法客户端；
-`tigon` 则把请求交给 MuMu 内 App 由 Tigon 发出，作为回退通道保留。
+准备值、设备快照和 native 最终发送值分别记录；转发方式本身不能证明
+协商出的 HTTP/TLS 版本、实际 UA 或与官方 App 完整流程等价。
 """
 import json as _json
 import secrets
@@ -15,11 +11,10 @@ from types import SimpleNamespace
 
 import requests
 
-# 仅在 Tigon 不可用时作为“会话默认 UA”占位；Tigon 实际发送的 UA 由模块强制
-# 替换为 App 自己的 UA，此常量不会出现在线上请求里。
+# Python 准备值；旧模块未提供最终发送头，不能据此推断线上 UA。
 USER_AGENT = "SnowAutoRegister-Muse/2.0 (Python protocol client)"
 
-# Muse App 真实 User-Agent（取自实机抓包），native 传输必须使用它。
+# 历史兼容常量；不作为本轮 App/网络身份的证据，不用于生产传输。
 APP_USER_AGENT = (
     "Dalvik/2.1.0 (Linux; U; Android 12; NTH-AN00 Build/6c68859.1) "
     "[FBAN/AuraForAndroid;FBAV/18.0.0.8.161;FBPN/com.facebook.aura;"
@@ -29,45 +24,23 @@ APP_USER_AGENT = (
 )
 
 TIGON_DEFAULT_PORT = 18081
-TRANSPORTS = {"native", "tigon"}
 
-
-def _alnum(length: int) -> str:
-    """生成与 App 同形状的随机字母数字串。"""
-    alphabet = string.ascii_letters + string.digits
-    return "".join(secrets.choice(alphabet) for _ in range(length))
-
-
-def build_device_identity(device_id: str) -> dict:
-    """按 device_id 生成一套自洽的设备身份头。
-
-    实测结论：device_id 可以每账号随机，只要请求头 `X-FB-Device-ID` 与请求体
-    `device_id` 完全一致即可通过；因此这里同时随机化 android id 与 machine id，
-    让三项身份整体自洽，而不是「部分随机」。
-    """
-    if not isinstance(device_id, str) or not device_id.strip():
-        raise ValueError("device_id 不能为空")
-    android_id = f"{secrets.randbits(64):016x}"
-    # App 的 machine id 形如 `iWYRa6HKG-Y0EaJgblPLx1Kf`（9+1+15），这里按同一形状生成。
-    machine_id = (_alnum(9) + "-" + _alnum(15))
-    return {
-        "User-Agent": APP_USER_AGENT,
-        "X-ANDROID-ID": android_id,
-        "X-FB-Device-ID": device_id.strip(),
-        "X-FB-Integrity-Machine-Id": machine_id,
-        "X-Meta-USDID": "",
-        "X-Meta-USDID-Missing": "1",
-    }
+# 只允许 tigon：设备内 App 发请求，设备身份由模块从 App 真实读取。
+# native（本机直连 + 自行伪造设备头）已移除 —— 伪造的身份与设备真实值不一致，
+# 反而是可识别的异常信号。
+TRANSPORTS = {"tigon"}
 
 
 def validate_transport(name, proxy_url=None):
     """校验传输名。
 
-    native 走本机网络（需要显式代理）；tigon 由设备内 App 发请求，出口由设备决定，
+    只支持 tigon：由设备内 App 发请求，出口与设备身份都由真实环境决定。
     proxy_url 仅为兼容既有调用签名而保留。
     """
     if not isinstance(name, str) or name not in TRANSPORTS:
-        raise ValueError("未知Muse传输方式：仅支持 native 与 tigon")
+        raise ValueError(
+            f"不支持的Muse传输方式 {name!r}：只允许 tigon（设备内 App 转发）"
+        )
     return name
 
 
@@ -80,7 +53,9 @@ class _TigonResponse:
         self.content = body
         self.text = body.decode("utf-8", "ignore")
         self.request = request
-        self.raw = SimpleNamespace(version=20)
+        self.raw = SimpleNamespace(version=None)
+        self.observation_source = "legacy_module_envelope"
+        self.body_encoding = "module_returned_text_utf8"
 
     def json(self):
         return _json.loads(self.text)
@@ -100,12 +75,7 @@ class _TigonResponse:
 
 
 class TigonTransport:
-    """在 Muse 进程内发出请求，而不是从 Python 发。
-
-    Python 自身的网络栈无法复刻 App 的身份（与 X-FB-Device-ID 一致的 device_id、
-    App 的 User-Agent、六个设备头）与原生传输。模块的 /forward 补齐这些之后，
-    线上请求与 App 自己发出的无法区分。
-    """
+    """将客户端准备值交给模块 /forward；最终头和协议需独立观测。"""
 
     name = "tigon"
 
@@ -117,6 +87,7 @@ class TigonTransport:
         self.last_user_agent_evidence = None
         self._device_id = None
         self._app_user_agent = None
+        self._device_snapshot = None
         self.session = SimpleNamespace(headers={}, close=lambda: None)
 
     def _call(self, path, payload, timeout):
@@ -148,10 +119,11 @@ class TigonTransport:
         if self._device_id is None:
             info = self._call("/device", {}, 15)
             device_id = info.get("device_id")
-            if not isinstance(device_id, str) or not device_id:
+            if not isinstance(device_id, str) or not device_id.strip():
                 raise requests.ConnectionError("Muse 模块未返回设备标识")
             self._device_id = device_id.strip().upper()
             self._app_user_agent = info.get("user_agent")
+            self._device_snapshot = info
         return self._device_id
 
     @property
@@ -164,11 +136,15 @@ class TigonTransport:
         Used so a forwarded request carries the same identity material the App
         itself sends (including the machine id that feeds id_for_aymh).
         """
-        info = self._call("/device", {}, 15)
+        if self._device_snapshot is None:
+            self.device_identity()
+        info = self._device_snapshot
         headers = info.get("headers") if isinstance(info, dict) else None
         return dict(headers) if isinstance(headers, dict) else {}
 
     def _send(self, method, url, **kwargs):
+        from .runtime_binding import check_active_binding
+        check_active_binding()
         headers = dict(kwargs.get("headers") or {})
         payload = kwargs.get("json")
         # 状态查询类调用用 params 传参；丢弃它会直接导致访问核验失败。
@@ -181,30 +157,36 @@ class TigonTransport:
         read_timeout = float(timeout) if isinstance(timeout, (int, float)) else float(timeout[1])
         self.last_request_headers = dict(headers)
         self.last_user_agent_evidence = {
-            "source": "app_transport", "adapter": self.name,
-            "actual_user_agent": self._app_user_agent,
-            "matches_configured": True if self._app_user_agent else None,
+            "source": "client_prepared", "adapter": self.name,
+            "available": False, "reason": "legacy_module_no_native_observation",
+            "prepared_user_agent": next((v for k, v in headers.items() if k.lower() == "user-agent"), None),
+            "device_snapshot_user_agent": self._app_user_agent,
+            "actual_user_agent": None, "matches_configured": None,
         }
-
+        body_text_prepared = _json.dumps(payload) if payload is not None else ""
         reply = self._call("/forward", {
             "url": url,
             "method": method.upper(),
             "headers": headers,
-            "body": _json.dumps(payload) if payload is not None else "",
+            "body": body_text_prepared,
         }, read_timeout)
-        result = reply.get("result") or ""
+        result = reply.get("result") if isinstance(reply, dict) else None
+        if not isinstance(result, str) or "|" not in result:
+            raise requests.ConnectionError("Muse Tigon 转发响应非法")
         status_text, _, body_text = result.partition("|")
         try:
             status = int(status_text)
         except ValueError:
             raise requests.ConnectionError("Muse Tigon 转发失败") from None
-        if status < 0:
+        if status < 100 or status > 599:
             raise requests.ConnectionError("Muse Tigon 转发未取得响应")
         return _TigonResponse(
             status,
-            {"content-type": "application/json"},
+            {},
             body_text.encode("utf-8"),
-            SimpleNamespace(method=method.upper(), url=url, headers=dict(headers), body=b""),
+            SimpleNamespace(method=method.upper(), url=url, headers=dict(headers),
+                            body=body_text_prepared.encode("utf-8"),
+                            observation_source="client_prepared"),
         )
 
     def post(self, url, **kwargs):
@@ -215,49 +197,6 @@ class TigonTransport:
 
     def close(self):
         pass
-
-
-class NativeTransport:
-    """本机原生 HTTPS，并在每个请求上注入设备身份。
-
-    这是服务器部署的主路径：不依赖任何安卓设备，只要求显式代理（出口 IP）。
-    身份头在发送前统一覆盖，调用方无法意外漏掉或改动它们。
-    """
-
-    name = "native"
-
-    def __init__(self, proxies, identity=None, session=None):
-        self.session = session if session is not None else requests.Session()
-        self.session.trust_env = False
-        self.session.proxies = dict(proxies or {})
-        if isinstance(self.session, requests.Session):
-            self.session.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
-        self.identity = dict(identity or {})
-        self.last_request_headers = None
-        self.last_user_agent_evidence = None
-
-    def _send(self, method, url, **kwargs):
-        headers = dict(kwargs.pop("headers", None) or {})
-        # 身份头优先：调用方的同名头会被覆盖，避免漏发或发错。
-        headers.update(self.identity)
-        self.last_request_headers = dict(headers)
-        self.last_user_agent_evidence = {
-            "source": "identity_injection", "adapter": self.name,
-            "actual_user_agent": self.identity.get("User-Agent"),
-            "matches_configured": bool(self.identity.get("User-Agent")),
-        }
-        return self.session.request(method, url, headers=headers, **kwargs)
-
-    def post(self, url, **kwargs):
-        return self._send("POST", url, **kwargs)
-
-    def get(self, url, **kwargs):
-        return self._send("GET", url, **kwargs)
-
-    def close(self):
-        close = getattr(self.session, "close", None)
-        if callable(close):
-            close()
 
 
 class _InjectedSessionTransport:
@@ -289,30 +228,19 @@ class _InjectedSessionTransport:
 def create_transport(name, proxies, session=None, endpoint=None, identity=None):
     """返回传输实例。
 
-    identity：native 传输要注入的设备身份头（见 build_device_identity）。
-    endpoint：tigon 模式下设备模块的 host:port；多开设备时每台不同端口。
+    只支持 tigon。identity 参数保留以兼容既有调用签名，但不再使用 ——
+    设备身份由模块从 App 真实读取，不是本地构造。
+    endpoint：设备模块的HTTP根端点；多开设备时每台不同端口。
     session：单测注入点，传了就把假会话接成传输，绝不访问设备/网络。
     """
     if session is not None:
         return _InjectedSessionTransport(session)
     validate_transport(name)
-    if name == "native":
-        return NativeTransport(proxies, identity=identity)
     host, port = _parse_endpoint(endpoint)
     return TigonTransport(proxies, port=port, host=host)
 
 
 def _parse_endpoint(endpoint):
-    """把 http://host:port 解析成 (host, port)；无效或缺省时回落到默认。"""
-    default = ("127.0.0.1", TIGON_DEFAULT_PORT)
-    if not isinstance(endpoint, str) or not endpoint.strip():
-        return default
-    text = endpoint.strip().split("://", 1)[-1].split("/", 1)[0]
-    if ":" not in text:
-        return (text or default[0], default[1])
-    host, _, port_text = text.rpartition(":")
-    try:
-        port = int(port_text)
-    except ValueError:
-        return default
-    return (host or default[0], port)
+    """使用统一端点解析；缺省取当前冻结上下文，非法配置直接报错。"""
+    from .module_endpoint import parse_module_endpoint, module_base_url
+    return parse_module_endpoint(module_base_url() if endpoint is None else endpoint)

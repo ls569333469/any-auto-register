@@ -73,6 +73,19 @@ def test_failure_has_visible_reason(selected_accounts, monkeypatch, response):
     assert result['details'][0]['error']
 
 
+@pytest.mark.parametrize('code,expected', [
+    ('legacy_unbound', '尚未关联Android节点'), ('identity_changed', '安装身份已变化'),
+    ('node_busy', '设备正被'), ('configuration_conflict', '配置不一致'),
+    ('unavailable', '暂不可用'), ('lock_order_conflict', '锁顺序冲突'),
+])
+def test_binding_failures_have_distinct_user_visible_reasons(selected_accounts, monkeypatch, code, expected):
+    ids, _ = selected_accounts
+    monkeypatch.setattr(live_state, 'refresh_account', lambda _: {'error': code, 'ok': False})
+    result = live_state.refresh_selected([ids[0]])
+    assert result['failed'] == 1
+    assert expected in result['details'][0]['error']
+
+
 def test_endpoint_requires_explicit_selection(selected_accounts):
     ids, calls = selected_accounts
     app = FastAPI()

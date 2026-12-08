@@ -24,18 +24,29 @@ def main():
     claim = json.loads((args.runtime / "mailbox-claim.json").read_text(encoding="utf-8"))
     email = claim["email"]
     provider = (claim.get("provider") or "").strip()
-    baseline = set(claim.get("baseline_ids") or [])
+    if claim.get("baseline_error") or not isinstance(claim.get("baseline_ids"), list) or not claim.get("baseline_started_at"):
+        raise SystemExit("邮箱领取记录没有有效基线，拒绝按空基线继续")
+    baseline = set(claim["baseline_ids"])
 
     if provider == "yyds_maliapi":
         mailbox = create_mailbox("maliapi", config_store.get_all())
-        extra = dict(claim.get("mailbox_extra") or {})
-        extra.setdefault("provider", "maliapi")
-        account = MailboxAccount(email=email,
-                                 account_id=claim.get("account_id", ""),
-                                 extra=extra)
+        account = MailboxAccount(email=email, extra={"provider": "maliapi"})
+    elif provider in {"outlook_pool", "microsoft_reader"}:
+        from core.microsoft_mailbox_pool import restore
+        row = restore(claim.get("account_id"), claim.get("claim_id"))
+        if row["email"].lower() != email.lower():
+            raise SystemExit("领取邮箱与当前池记录不一致")
+        if provider == "microsoft_reader":
+            mailbox = create_mailbox(provider, config_store.get_all())
+            if mailbox.config.revision != claim.get("config_revision"):
+                raise SystemExit("Reader 配置版本已变化，未恢复旧流程")
+            account = mailbox.restore_account(row["id"], row["claim_id"])
+            mailbox.import_baseline(account, claim["baseline_ids"], claim["baseline_started_at"])
+        else:
+            mailbox = OutlookMailbox()
+            account = MailboxAccount(row["email"], str(row["id"]), {**row, "provider": "microsoft"})
     else:
-        mailbox = OutlookMailbox()
-        account = mailbox.resolve_existing_address(email)
+        raise SystemExit("不支持的邮箱服务，未回落至 Outlook")
 
     started = time.time()
     code = None

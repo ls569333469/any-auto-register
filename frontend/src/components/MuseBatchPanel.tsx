@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Card, Col, Input, InputNumber, Progress, Row, Space, Switch, Table, Tag, Typography, message } from 'antd'
+import { Alert, Button, Card, Input, InputNumber, Progress, Space, Switch, Table, Tag, Typography, message } from 'antd'
 import { apiFetch } from '@/lib/utils'
 
 type FieldMeta = {
@@ -26,9 +26,14 @@ type BatchSummary = {
   remaining: number
   last_error?: string
   csv_path?: string
+  stage_stats?: {
+    linked_tasks: number; observed_tasks: number; unobserved_tasks: number
+    created: number; rejected: number; registration_unknown: number; age_required: number
+    manual_required: number; usability_available: number; usability_observed: number; coverage: string
+  }
 }
 
-const GROUP_ORDER = ['批次', '节奏', '策略', '网络', '引擎', '资料', '激活']
+const GROUP_ORDER = ['批次', '设备', '节奏', '策略', '网络', '引擎', '资料', '激活']
 
 export default function MuseBatchPanel() {
   const [schema, setSchema] = useState<FieldMeta[]>([])
@@ -120,10 +125,10 @@ export default function MuseBatchPanel() {
       ),
     },
     {
-      title: '成功/目标', width: 100,
+      title: '交付/目标', width: 100,
       render: (_: unknown, row: BatchSummary) => `${row.success}/${row.params?.count ?? '-'}`,
     },
-    { title: '命中核验', dataIndex: 'gated', width: 90 },
+    { title: '待处理', dataIndex: 'gated', width: 90 },
     { title: '失败', dataIndex: 'failed', width: 70 },
     {
       title: '间隔(秒)', width: 90,
@@ -145,10 +150,10 @@ export default function MuseBatchPanel() {
     <Card title="批量自动注册（参数全可自定义）" style={{ marginBottom: 16 }}>
       <Alert type="info" showIcon style={{ marginBottom: 12 }}
         message="先选运行预设，再按需改单项"
-        description="极速=5 秒间隔/并发 2（命中风险高）；均衡=60 秒；稳妥=600 秒（docs/16 实测最稳）。" />
+        description="此面板独立创建批次，下方单次注册配置不会带入批次。各预设间隔下限均为 60 秒，属于产品设置。目标为 VM/准入交付数，不是发起次数上限，也不代表聊天可用。" />
 
       {presets.length > 0 && (
-        <Space style={{ marginBottom: 12 }}>
+        <Space wrap style={{ marginBottom: 12 }}>
           {presets.map((preset) => (
             <Button key={preset.key} onClick={() => applyPreset(preset.values)}>
               {preset.label}
@@ -157,12 +162,13 @@ export default function MuseBatchPanel() {
         </Space>
       )}
 
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: '20px 24px', marginBottom: 16 }}>
       {grouped.map(({ group, fields }) => (
-        <div key={group} style={{ marginBottom: 12 }}>
+        <div key={group} style={{ minWidth: 0 }}>
           <Typography.Text strong>{group}</Typography.Text>
-          <Row gutter={[12, 8]} style={{ marginTop: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '8px 12px', marginTop: 6 }}>
             {fields.map((field) => (
-              <Col xs={24} sm={12} md={8} key={field.key}>
+              <div key={field.key} style={{ minWidth: 0 }}>
                 <div style={{ marginBottom: 4 }}>
                   <Typography.Text>{field.label}</Typography.Text>
                   {field.help && (
@@ -176,6 +182,7 @@ export default function MuseBatchPanel() {
                 )}
                 {field.type === 'int' && (
                   <InputNumber style={{ width: '100%' }} min={field.min} max={field.max}
+                    disabled={field.min !== undefined && field.min === field.max}
                     value={values[field.key] as number}
                     onChange={(value) => setValue(field.key, value)} />
                 )}
@@ -184,13 +191,14 @@ export default function MuseBatchPanel() {
                     placeholder={(field.options || []).join(' / ')}
                     onChange={(event) => setValue(field.key, event.target.value)} />
                 )}
-              </Col>
+              </div>
             ))}
-          </Row>
+          </div>
         </div>
       ))}
+      </div>
 
-      <Space style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 12 }}>
         <Button type="primary" loading={loading} onClick={submit}>创建并启动批次</Button>
         <Button onClick={refreshBatches}>刷新</Button>
       </Space>
@@ -200,12 +208,29 @@ export default function MuseBatchPanel() {
           <Progress percent={percent} status={active.state === 'running' ? 'active' : 'normal'} />
           <Space wrap split={<span>·</span>}>
             <span>状态：{active.state}</span>
-            <span>成功 {active.success}/{target}</span>
+            <span>交付 {active.success}/{target}</span>
             <span>已提交 {active.submitted}</span>
-            <span>命中核验 {active.gated}</span>
+            <span>待处理 {active.gated}</span>
             <span>失败 {active.failed}</span>
             <span>剩余 {active.remaining}</span>
           </Space>
+          {active.stage_stats && (
+            <div style={{ marginTop: 8 }}>
+              <Space wrap split={<span>·</span>}>
+                <span>已开户 {active.stage_stats.created}</span>
+                <span>开户被拒 {active.stage_stats.rejected}</span>
+                <span>开户结果未知 {active.stage_stats.registration_unknown}</span>
+                <span>需年龄核验 {active.stage_stats.age_required}</span>
+                <span>待人工 {active.stage_stats.manual_required}</span>
+                <span>有使用证据 {active.stage_stats.usability_available}/{active.stage_stats.usability_observed}</span>
+              </Space>
+              <div><Typography.Text type="secondary">
+                阶段可重叠；按已保存记录统计，非本次实时查询。关联 {active.stage_stats.linked_tasks} 个任务，
+                已读取 {active.stage_stats.observed_tasks} 个，未覆盖 {active.stage_stats.unobserved_tasks} 个。
+                {active.stage_stats.coverage === 'unlinked' && '旧批次无明确关联，阶段统计未确认。'}
+              </Typography.Text></div>
+            </div>
+          )}
           {active.last_error && (
             <Alert style={{ marginTop: 8 }} type="warning" showIcon message={active.last_error} />
           )}
@@ -215,7 +240,7 @@ export default function MuseBatchPanel() {
         </Card>
       )}
 
-      <Table size="small" rowKey="id" columns={columns as any} dataSource={batches} pagination={false} />
+      <Table size="small" rowKey="id" columns={columns as any} dataSource={batches} pagination={false} scroll={{ x: 760 }} />
     </Card>
   )
 }

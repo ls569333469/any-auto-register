@@ -28,7 +28,13 @@ def test_disabled_startup_creates_no_muse_worker(monkeypatch):
     monkeypatch.setattr(schedule.scheduler, "stop", lambda: None)
     monkeypatch.setattr(solver, "start_async", lambda: None)
     monkeypatch.setattr(solver, "stop", lambda: None)
+    # 设备出口转发线程属于基础设施（不做任何 Muse 远端写入），不在本测试的约束内。
+    # 这里只允许它，其它任何线程仍然一律拒绝。
+    real_thread = threading.Thread
+
     def forbidden(*args, **kwargs):
+        if str(kwargs.get("name") or "").startswith("shifter_forwarder"):
+            return real_thread(*args, **kwargs)
         pytest.fail("disabled startup resumed a batch or created a worker")
     monkeypatch.setattr(batch, "resume_running_batches", forbidden)
     monkeypatch.setattr(threading, "Thread", forbidden)

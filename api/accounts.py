@@ -10,13 +10,27 @@ from services.account_export import (
     render_accounts,
 )
 from services.chatgpt_account_state import filter_accounts_by_plus_status
-from typing import Optional
+from typing import Literal, Optional
 from datetime import datetime, timezone
 import io, csv, json, logging
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
+
+
+def _public_account(account):
+    """仅屏蔽Muse摘要的历史敏感字段，不修改ORM行或其他平台契约。"""
+    if account.platform != "muse":
+        return account
+    from platforms.muse.public_schema import extra_projection
+    payload = account.model_dump()
+    try:
+        extra = json.loads(payload.get("extra_json") or "{}")
+    except (ValueError, TypeError):
+        extra = {}
+    payload["extra_json"] = json.dumps(extra_projection(extra), ensure_ascii=False)
+    return payload
 
 
 class AccountCreate(BaseModel):
@@ -69,6 +83,8 @@ def _filtered_accounts(
     plus_status: str = "",
     created_at_start: Optional[datetime] = None,
     created_at_end: Optional[datetime] = None,
+    sort_by: str = "",
+    sort_order: str = "desc",
 ) -> list[AccountModel]:
     q = select(AccountModel)
     if platform:
@@ -81,6 +97,12 @@ def _filtered_accounts(
         q = q.where(AccountModel.created_at >= created_at_start)
     if created_at_end:
         q = q.where(AccountModel.created_at <= created_at_end)
+    if sort_by == "created_at":
+        # 排序先于内存筛选/分页；同时间记录用 id 保持跨页顺序稳定。
+        if sort_order == "asc":
+            q = q.order_by(AccountModel.created_at.asc(), AccountModel.id.asc())
+        else:
+            q = q.order_by(AccountModel.created_at.desc(), AccountModel.id.desc())
     rows = list(session.exec(q).all())
     if platform == "muse":
         def matches(row):
@@ -115,6 +137,8 @@ def list_accounts(
     page: int = 1,
     page_size: int = 20,
     session: Session = Depends(get_session),
+    sort_by: Optional[Literal["created_at"]] = None,
+    sort_order: Literal["asc", "desc"] = "desc",
 ):
     # Plus 试用状态存在 extra_json 里，SQL 筛不动，只能取出来再过一遍。
     # 反正这个接口本来就要把整个结果集读出来算 total。
@@ -127,10 +151,14 @@ def list_accounts(
         plus_status=plus_status or "",
         created_at_start=created_at_start,
         created_at_end=created_at_end,
+        # Muse 默认最新在前；其他平台维持原接口顺序。
+        sort_by=(sort_by or "created_at") if platform == "muse" else "",
+        sort_order=sort_order,
     )
     total = len(rows)
     start = max(page - 1, 0) * page_size
-    return {"total": total, "page": page, "items": rows[start : start + page_size]}
+    return {"total": total, "page": page,
+            "items": [_public_account(row) for row in rows[start : start + page_size]]}
 
 
 @router.post("")
@@ -146,7 +174,7 @@ def create_account(body: AccountCreate, session: Session = Depends(get_session))
     session.add(acc)
     session.commit()
     session.refresh(acc)
-    return acc
+    return _public_account(acc)
 
 
 @router.get("/stats")
@@ -331,7 +359,7 @@ def get_account(account_id: int, session: Session = Depends(get_session), platfo
     acc = session.get(AccountModel, account_id)
     if not acc or (platform and acc.platform != platform):
         raise HTTPException(404, "账号不存在")
-    return acc
+    return _public_account(acc)
 
 
 @router.patch("/{account_id}")
@@ -350,7 +378,7 @@ def update_account(account_id: int, body: AccountUpdate,
     session.add(acc)
     session.commit()
     session.refresh(acc)
-    return acc
+    return _public_account(acc)
 
 
 @router.delete("/{account_id}")

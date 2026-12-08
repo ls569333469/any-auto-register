@@ -47,6 +47,8 @@ class MusePlatform(BasePlatform):
         from sqlmodel import Session
         from core import db
         from .app_result import normalize_result
+        from .app_storage import private_result, seal_public_result
+        from .evidence_redaction import public_projection
         attempt_id = (account.extra or {}).get("muse_attempt_id")
         if not attempt_id:
             return
@@ -54,12 +56,12 @@ class MusePlatform(BasePlatform):
             row = session.get(db.MuseAttempt, attempt_id)
             if row is None:
                 return
-            result = normalize_result(json.loads(row.public_json), persistence="recovery_only",
+            result = normalize_result(private_result(row), persistence="recovery_only",
                                       result_code="account_persist_failed")
             if result["execution"] not in {"stopped", "skipped", "interrupted"}:
                 result["execution"] = "failed"
-            row.public_json = json.dumps(result, ensure_ascii=False)
-            account.extra["muse_result"] = result
+            seal_public_result(row, result)
+            account.extra["muse_result"] = public_projection(result)
             session.add(row)
             session.commit()
 
@@ -69,20 +71,24 @@ class MusePlatform(BasePlatform):
         import json
         from core.db import MuseAttempt
         from .app_result import normalize_result
+        from .app_storage import private_result, seal_public_result, archive_account_extra
+        from .evidence_redaction import public_projection
         attempt_id = (account.extra or {}).get("muse_attempt_id")
         row = session.get(MuseAttempt, attempt_id)
         if row is None:
             raise ValueError("Muse尝试记录缺失，不能丢弃开户结果关联")
-        result = normalize_result(json.loads(row.public_json), account_id=saved.id,
+        result = normalize_result(private_result(row), account_id=saved.id,
                                   persistence="saved")
         extra = saved.get_extra()
         previous = extra.get("muse_result") or {}
         # Account已保存后可能有更新的只读状态；恢复不能用旧观察覆盖。
         account_result = normalize_result(previous if previous.get("persistence") == "saved" else result,
                                           account_id=saved.id, persistence="saved")
-        extra.update(muse_result=account_result, muse_attempt_id=attempt_id)
+        seal_public_result(row, result)
+        if public_projection(previous) != previous:
+            archive_account_extra(row, saved.id, saved.extra_json)
+        extra.update(muse_result=public_projection(account_result), muse_attempt_id=attempt_id)
         saved.set_extra(extra)
-        row.public_json = json.dumps(result, ensure_ascii=False)
         session.add(row)
         session.add(saved)
 

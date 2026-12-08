@@ -13,16 +13,21 @@ from platforms.muse.app_transport import (
     TIGON_DEFAULT_PORT,
     TRANSPORTS,
     TigonTransport,
-    build_device_identity,
     create_transport,
     validate_transport,
 )
 
 
-def test_supported_transports_are_native_and_tigon():
-    assert TRANSPORTS == {"native", "tigon"}
-    for name in ("native", "tigon"):
-        assert validate_transport(name) == name
+def test_only_tigon_is_supported():
+    """只允许 tigon：设备身份必须由模块从 App 真实读取，本地伪造已移除。"""
+    assert TRANSPORTS == {"tigon"}
+    assert validate_transport("tigon") == "tigon"
+
+
+def test_native_is_rejected():
+    """native 已移除 —— 自行伪造设备头与设备真实值不一致，是可识别的异常信号。"""
+    with pytest.raises(ValueError):
+        validate_transport("native")
 
 
 @pytest.mark.parametrize("name", ["requests", "httpx_h2", "", None, 123, "tigon2"])
@@ -31,32 +36,15 @@ def test_removed_transports_are_rejected(name):
         validate_transport(name)
 
 
-def test_create_transport_builds_native_with_identity():
-    identity = build_device_identity("abc-123")
-    transport = create_transport("native", {}, identity=identity)
-    assert transport.name == "native"
-    assert transport.identity["X-FB-Device-ID"] == "abc-123"
-    assert transport.identity["User-Agent"] == APP_USER_AGENT
+def test_create_transport_rejects_native():
+    with pytest.raises(ValueError):
+        create_transport("native", {})
 
 
 def test_create_transport_builds_tigon():
     transport = create_transport("tigon", {})
     assert transport.name == "tigon"
     assert transport.port == TIGON_DEFAULT_PORT
-
-
-def test_device_identity_is_self_consistent():
-    identity = build_device_identity("dev-1")
-    assert identity["X-FB-Device-ID"] == "dev-1"
-    assert len(identity["X-ANDROID-ID"]) == 16
-    assert all(c in "0123456789abcdef" for c in identity["X-ANDROID-ID"])
-    # App 的 machine id 形状为 9+1+15，例如 iWYRa6HKG-Y0EaJgblPLx1Kf。
-    machine = identity["X-FB-Integrity-Machine-Id"]
-    assert len(machine) == 25 and machine[9] == "-"
-    assert machine[:9].isalnum() and machine[10:].isalnum()
-    assert identity["X-Meta-USDID"] == "" and identity["X-Meta-USDID-Missing"] == "1"
-    with pytest.raises(ValueError):
-        build_device_identity("")
 
 
 def test_injected_session_seam_is_test_only():

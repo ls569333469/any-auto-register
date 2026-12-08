@@ -21,8 +21,9 @@ from core.task_runtime import NonRetryableRegisterError, OfficialResultUnknownEr
 from .account_status import (CREDENTIAL_FIELDS, classify_completion_response,
                              classify_native_activation_status, classify_age_verification_status,
                              classify_native_terms_status)
-from .app_contract import ERROR_MESSAGES, interaction_requirements
+from .app_contract import ERROR_MESSAGES, challenge_diagnostic, interaction_requirements
 from .app_transport import USER_AGENT, create_transport
+from .registration_options import parse_bool, region_hint
 from .app_terms import completion_itemized_terms, validate_confirmation
 from .attestation_client import AttestationClient, AttestationError, new_challenge
 
@@ -44,45 +45,6 @@ def apply_ua_profile(user_agent: str, profile: dict | None) -> str:
         else:
             out = out.replace("[", f"[{key}/{value};", 1)
     return out
-
-
-def build_os_age_range(birthday) -> str:
-    """按生日构造与之一致的系统年龄段 JSON 字符串（Aura OsAgeRangeJson 形状）。
-
-    字段值必须与 APK 反编译一致，否则服务端会整个丢弃该字段、等于没上报年龄信号：
-      source          只能是 "google" 或 "amazon"（来自 GoogleSystemStrategy /
-                      BaseAmazonStrategy 的硬编码，验证于 19.0.0.18.147）
-      age_range_type  VERIFIED / SUPERVISED / UNSPECIFIED / UNKNOWN / TIER_A..D
-      significant_change_status  approved / pending / declined / unspecified
-      most_recent_approval_date  毫秒时间戳。取过去 30~180 天的稳定值：
-                      真实 Age Signals 记录的是「年龄范围被确认的时间」，
-                      若填当前时刻，等于声称刚审核完就注册，反而不合常理。
-    """
-    import json as _json
-    import random as _random
-    import time as _time
-    from datetime import date as _date
-
-    age = _date.today().year - birthday.year - (
-        (_date.today().month, _date.today().day) < (birthday.month, birthday.day)
-    )
-    buckets = [(18, 24), (25, 34), (35, 44), (45, 54), (55, 64), (65, 120)]
-    lower, upper = buckets[-1]
-    for low, high in buckets:
-        if low <= age <= high:
-            lower, upper = low, high
-            break
-    # 审核时间落在 30~180 天前，且同一次进程内保持稳定（按设备无关的固定天数）
-    days_ago = _random.Random(f"{lower}-{upper}").randint(30, 180)
-    approved_at = int(_time.time() * 1000) - days_ago * 86400 * 1000
-    return _json.dumps({
-        "source": "google",
-        "age_range_type": "VERIFIED",
-        "age_lower": lower,
-        "age_upper": upper,
-        "most_recent_approval_date": approved_at,
-        "significant_change_status": "approved",
-    }, ensure_ascii=False, separators=(",", ":"))
 
 
 class MuseAppError(NonRetryableRegisterError):
@@ -206,14 +168,18 @@ class MuseAppClient:
     def __init__(self, *, proxy_url: str, context: AppContext,
                  capabilities: InteractionCapabilities | None = None,
                  session=None, checkpoint: Callable[[], None] | None = None,
-                 before_request=None, capture=None, transport="native",
+                 before_request=None, capture=None, transport="tigon",
                  identity: dict | None = None,
                  attestation_url: str | None = None,
                  attestation_mode: str = "local",
                  attestation_force: bool = False, har=None,
-                 send_region: bool = True,
+                   attest_software: bool = False,
+                   completion_delay: float = 0.0,
+                   minimal_headers: bool = True,
+                   debug_raw: bool = False,
+                   send_region: bool = False,
                  ua_profile: dict | None = None,
-                 os_age_range: bool = True):
+                 os_age_range: bool = False):
         if transport == "tigon":
             # 请求由设备内的 App 发出，出口由设备 VPN 决定，代理不参与本次发送。
             proxies = {}
@@ -245,9 +211,32 @@ class MuseAppClient:
         # local：本机纯 Python 生成（默认，零安卓依赖）；module：交给设备内模块。
         self.attestation_mode = attestation_mode if attestation_mode in ("local", "module") else "local"
         # 服务端未请求时也强行附带证明，仅供探针对照实验使用。
-        self.attestation_force = bool(attestation_force)
+        self.attestation_force = parse_bool(attestation_force, name="attestation_force")
+        # 软件证明开关（底层默认关）。关闭时 _build_attestation 按「无提供者」阻断，
+        # 保持 P72-16 的低层策略；生产路径由引擎显式开启（见 app_registration_engine）。
+        self.attest_software = parse_bool(attest_software, name="muse_attest_software")
+
+        # docs/67 §4.2：手动 UI 在 confirm_otp 与 register_completion 之间隔 11–19 秒，
+        # 我们只有 1.3 秒。这里给出可配置等待，用于验证「节奏是否被检查」。
+        try:
+            self.completion_delay = max(0.0, float(completion_delay or 0.0))
+        except (TypeError, ValueError):
+            self.completion_delay = 0.0
+
+        # 是否只发真实 App 那三个头（Accept / X-API-Version / Authorization）。
+        # 手动注册实测 App 不发 User-Agent 与 Content-Type；我们多发这两个头是
+        # 唯一还没做过对照实验的差异项。
+        self.minimal_headers = parse_bool(minimal_headers, name="muse_minimal_headers")
+        # 排障开关：把请求/响应原文写本地文件（不进公开证据）。
+        self.debug_raw = parse_bool(debug_raw, name="muse_debug_raw_capture")
+        # 本次实际使用的证明级别：software（本机纯 Python）/ module（设备内模块）/ None。
+        self.attestation_level: str | None = None
+        # 本次 complete 是否真的把 attestation 放进请求体，以及证据长度。
+        self.attestation_sent: bool | None = None
+        self.attestation_evidence_length: int = 0
+        self.attestation_request_id: str = ""
         # 按 APK 行为可选地向服务端上送 region（AuthSendOtpRequestJson 有该字段）
-        self.send_region = bool(send_region)
+        self.send_region = parse_bool(send_region, name="muse_send_region")
         # UA 设备画像覆写（FBDV/FBMF/FBBD/FBCR），None 表示沿用设备真实 UA
         if isinstance(ua_profile, str):
             import json as _json
@@ -258,11 +247,13 @@ class MuseAppClient:
         else:
             self.ua_profile = dict(ua_profile or {})
         self.user_agent = apply_ua_profile(USER_AGENT, self.ua_profile)
-        # 是否按 APK 行为上送与生日自洽的 os_age_range（避免二次年龄核验）
-        self.os_age_range = bool(os_age_range)
+        # 兼容旧调用参数，但不再由生日构造系统已验证年龄。
+        # 当前没有真实 Age Signals 输入源，旧配置显式 true 也不能启用发送。
+        self.os_age_range = False
         self.attestation_client = AttestationClient(attestation_url) if attestation_url else None
         # 服务端在 confirm_otp 下发的证明参数（challenge / request_id / key_alias）。
         self._attestation_request: dict = {}
+        self.confirm_otp_diagnostic: dict | None = None
         self.id_for_aymh = ""
         self.challenge_source = "client"
         self.state = "new"
@@ -277,11 +268,27 @@ class MuseAppClient:
         self.user_agent_observations = []
         self.profile_validation = {"submitted_matches_snapshot": None}
 
+    def _dump_raw(self, stage, status, request_payload, response_text):
+        """排障用：把一次请求/响应原文写到本地 JSONL。失败不影响主流程。"""
+        try:
+            import json as _json
+            import time as _time
+            from pathlib import Path as _Path
+            target = _Path("outputs/muse-debug-raw")
+            target.mkdir(parents=True, exist_ok=True)
+            record = {"ts": _time.strftime("%Y-%m-%dT%H:%M:%S"), "stage": stage,
+                      "http_status": status, "request": request_payload,
+                      "response_text": response_text[:200000]}
+            with (target / (_time.strftime("%Y%m%d") + ".jsonl")).open("a", encoding="utf-8") as fh:
+                fh.write(_json.dumps(record, ensure_ascii=False) + "\n")
+        except Exception:  # noqa: BLE001
+            self.capture_failed = True
+
     def _capture_record(self, record):
         if self.capture is None:
             return
         try:
-            self.capture(record)
+            return self.capture(record)
         except Exception:
             self.capture_failed = True
 
@@ -294,18 +301,24 @@ class MuseAppClient:
             body = getattr(request, "body", None)
             if isinstance(body, str):
                 body = body.encode("utf-8")
+            request_source = getattr(request, "observation_source", "prepared_request")
             if stage == "register_completion" and isinstance(body, bytes):
                 try:
                     sent = json.loads(body)
-                    self.profile_validation["submitted_matches_snapshot"] = all(
+                    matches = all(
                         sent.get(key) == payload.get(key) for key in ("date_of_birth", "first_name", "last_name"))
+                    self.profile_validation["prepared_matches_snapshot"] = matches
+                    self.profile_validation["submitted_matches_snapshot"] = matches if request_source != "client_prepared" else None
                 except (ValueError, TypeError, AttributeError):
                     self.profile_validation["submitted_matches_snapshot"] = None
                 event["profile_validation"] = deepcopy(self.profile_validation)
             # 必须在正文读取释放连接之前取证；URL/method只取实际PreparedRequest。
-            raw_version = getattr(getattr(response, "raw", None), "version", None)
+            try:
+                raw_version = getattr(getattr(response, "raw", None), "version", None)
+            except Exception:
+                raw_version = None
             content = response.content
-            self._capture_record({"capture_schema_version": 2,
+            reference = self._capture_record({"capture_schema_version": 2,
                           "stage": stage, "http_status": response.status_code,
                           "outcome": "response_received",
                           "request_method": getattr(request, "method", None),
@@ -318,16 +331,24 @@ class MuseAppClient:
                           "connection": deepcopy(event["connection"]),
                           "profile_validation": deepcopy(event.get("profile_validation")),
                           "request_json": payload,
+                          "request_observation_source": request_source,
+                          "response_observation_source": getattr(response, "observation_source", "http_client_response"),
                           "request_headers": dict(getattr(request, "headers", {}) or {}),
                           "user_agent_evidence": deepcopy(getattr(self.transport, "last_user_agent_evidence", None)),
                           "request_body_base64": base64.b64encode(body).decode("ascii") if isinstance(body, bytes) else None,
                           "response_headers": dict(getattr(response, "headers", {}) or {}),
                           # requests.content是解码后的实体，不冒充TLS/压缩前原始字节。
-                          "response_body_encoding": "decoded_http_entity",
+                          "response_body_encoding": getattr(response, "body_encoding", "decoded_http_entity"),
                           "response_body_base64": base64.b64encode(content).decode("ascii")})
+            from .status_observation import evidence_reference
+            event['evidence_ref'] = evidence_reference(reference)
+            event['evidence_status'] = ('saved' if event['evidence_ref'] else
+                'failed' if self.capture_failed else 'not_configured')
         except Exception:
             # 保全失败不能阻止处理已经收到的开户凭证；调用者另行标记证据缺失。
             self.capture_failed = True
+            event['evidence_ref'] = None
+            event['evidence_status'] = 'failed'
 
     def _record_user_agent(self, event):
         if "user_agent" in event:
@@ -345,24 +366,43 @@ class MuseAppClient:
 
     def _har_record(self, method: str, path: str, request_headers: dict,
                     request_body: str, status, response_headers: dict,
-                    response_text: str, started: float) -> None:
+                    response_text: str, started: float, *, response=None) -> None:
         """把一次请求写进 HAR（失败不影响主流程）。"""
         if self.har is None:
             return
         try:
             url = self.base_url + path
+            request = getattr(response, "request", None)
+            try:
+                raw_version = getattr(getattr(response, "raw", None), "version", None)
+            except Exception:
+                raw_version = None
+            version = {10: "HTTP/1.0", 11: "HTTP/1.1", 20: "HTTP/2", 30: "HTTP/3"}.get(raw_version)
+            if getattr(request, "url", None):
+                url = request.url
+            if getattr(request, "headers", None) is not None:
+                request_headers = dict(request.headers)
+            body = getattr(request, "body", None)
+            if isinstance(body, (bytes, str)):
+                request_body = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
             self.har.add(method=method, url=url, request_headers=request_headers,
                          request_body=request_body, status=status,
                          response_headers=response_headers,
                          response_text=response_text,
+                         http_version=version,
+                         request_source=getattr(request, "observation_source", "prepared_request" if request else "client_prepared"),
+                         response_source=getattr(response, "observation_source", "http_client_response" if response else "unknown"),
                          elapsed_ms=(monotonic() - started) * 1000)
         except Exception:  # noqa: BLE001
-            pass
+            self.capture_failed = True
 
     def _post(self, stage: str, payload: dict, *, completion: bool = False) -> dict:
         self.checkpoint()  # 复用调用者的停止控制/代理 TTL，不在库中换 sid。
-        headers = {"Accept": "application/json", "X-API-Version": "1.0.0", "User-Agent": self.user_agent,
-                   "Content-Type": "application/json; charset=utf-8"}
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0"}
+        if not self.minimal_headers:
+            # 对照分支：保留旧的两个多余头，便于回退比较。
+            headers["User-Agent"] = self.user_agent
+            headers["Content-Type"] = "application/json; charset=utf-8"
         if self._token:
             headers["Authorization"] = "Bearer " + self._token
         wire_payload = encode_payload(deepcopy(payload))
@@ -397,13 +437,15 @@ class MuseAppClient:
                 except ValueError:
                     data = None
                 try:
-                    har_resp = __import__("json").dumps(data, ensure_ascii=False)[:20000]
+                    har_resp = getattr(response, "text", "") or ""
                 except Exception:  # noqa: BLE001
                     har_resp = ""
+                if self.debug_raw:
+                    self._dump_raw(stage, status, wire_payload, har_resp)
                 self._har_record("POST", "/hatch/auth/" + stage, headers,
                                  __import__("json").dumps(wire_payload, ensure_ascii=False),
                                  status, dict(getattr(response, "headers", {}) or {}),
-                                 har_resp, started)
+                                 har_resp, started, response=response)
                 if not isinstance(data, dict):
                     raise MuseAppError(stage, "invalid_json", status)
                 # 仅保留字段名，不把响应正文/邮箱/OTP/token/handle 写进诊断。
@@ -466,15 +508,14 @@ class MuseAppClient:
         self._token = token
         self.state = "started"
 
-    def send_otp(self, email: str, region: str):
+    def send_otp(self, email: str, region: str | None = None):
         self._require("started")
         if not isinstance(email, str) or not email.strip():
             raise ValueError("发码需要邮箱")
-        # 以下形状来自实测（模块钩住 App 自己的 AuthSendOtpRequestJson 构造函数）：
-        # region / auth_state / registration_source 全部为 null，
-        # 三个 supports_* 全为 true，supported_landing_presentations 为 ["neutral"]。
-        # 主动上送 region（如 "JP"）或 false 能力声明会让服务端把账号推进
-        # CCV/年龄核验路径；region 形参保留以兼容调用方，但不再进入请求体。
+        # 同版模型的region可空；提示只能来自明确输入，不取出口国家或UA。
+        value = region_hint(region) if self.send_region else None
+        if self.send_region and value is None:
+            raise ValueError("启用地区提示时需要明确提供region")
         payload = {
             **self.context.fields(),
             "contact_point": email.strip(),
@@ -483,15 +524,7 @@ class MuseAppClient:
             "supports_ntp_upsell_account_choice": True,
             "supports_xapp_two_factor_ntp_upsell": True,
         }
-        if self.send_region:
-            # region 是服务端必填字段（serializer optional=false），缺省会显著提高
-            # 被判定为异常注册的概率。取不到时按设备 locale 兜底。
-            value = (region or "").strip().upper()
-            if not value:
-                import re as _re
-
-                match = _re.search(r"FBLC/([a-zA-Z]{2})[_-]", USER_AGENT)
-                value = match.group(1).upper() if match else "US"
+        if value is not None:
             payload["region"] = value
         data = self._post("send_otp", payload)
         if data.get("flow") != "register" or data.get("has_muse_account") is not False:
@@ -501,7 +534,7 @@ class MuseAppClient:
             self.state = "failed"
             raise MuseAppError("send_otp", "missing_otp_state")
         self._email, self._auth_state = email.strip(), data["auth_state"]
-        self.region_value = region
+        self.region_value = value
         self.state = "otp_sent"
 
     def confirm_otp(self, otp: str):
@@ -511,13 +544,16 @@ class MuseAppClient:
         data = self._post("confirm_otp", {**self.context.fields(), **self.capabilities.fields(),
                                           "auth_state": self._auth_state, "otp_code": otp.strip()})
         details = interaction_requirements(data)
-        # local 模式始终具备生成能力，module 模式需要客户端就绪；
-        # 两者任一成立时，attestation_request 属于「已实现的能力」而不是未知挑战。
-        can_attest = self.attestation_mode == "local" or self.attestation_client is not None
+        # 只有显式开启软件证明、且本地/模块确有生成能力时，attestation_request 才是
+        # 「已实现的能力」而非未知挑战；开关关闭时保持原样阻断，不静默放行。
+        can_attest = self.attest_software and (
+            self.attestation_mode == "local" or self.attestation_client is not None)
         if details and can_attest:
             details = [item for item in details if item["kind"] != "attestation_request"]
         if details:
             self.state = "requires_interaction"
+            # 响应体含令牌不能整体留档，但必须留下 challenge 的形状，否则无法判断该证明能否满足。
+            self.confirm_otp_diagnostic = challenge_diagnostic(data)
             raise MuseAppError("confirm_otp", "unsupported_challenge",
                                required_interactions=[item["kind"] for item in details], interaction_details=details)
         if (data.get("registration_state") != "proceed_to_completion" or
@@ -531,59 +567,56 @@ class MuseAppClient:
         self.state = "ready_to_complete"
 
     def _build_attestation(self) -> dict | None:
-        """Assemble the attestation for register_completion.
+        """生成开户证明；默认关闭，关闭时按「无提供者」阻断。
 
-        **优先采用服务端在 attestation_request 里下发的 challenge / request_id**，
-        自造 challenge 只作为「服务端未下发」时的兼容分支。忽略服务端 challenge
-        虽然当前也能通过，但那是随时可能被收紧的脆弱点。
-
-        模式：
-        - local（默认）：本机纯 Python 生成，不依赖任何安卓设备。
-        - module：交给设备内模块生成（排障与回退通道）。
-        任一步失败都抛 AttestationError，引擎按「不可重试」处理，
-        因为 register_completion 只提交一次。
+        结构约束（P72-16）：真实官方提供者仍未接入。软件证明（local）在服务端会被
+        识别为 securityLevel=Software，历史上有被判 INTEGRITY_ERROR 的记录，因此
+        默认启用（可用 muse_attest_software=0 关闭）：开启时生成并在证据里
+        如实标注级别（self.attestation_level），便于事后审计本次用了什么。
         """
-        if self.attestation_mode == "module" and self.attestation_client is None:
-            raise AttestationError("attestation_module_unconfigured")
         request = self._attestation_request if isinstance(self._attestation_request, dict) else {}
         challenge = str(request.get("challenge") or "").strip()
-        request_id = str(request.get("request_id") or "").strip()
-        key_alias = str(request.get("key_alias") or "").strip()
-        # 与真实 App 一致：只有服务端下发 attestation_request 时才附带证明。
-        # 未请求却强行附带会偏离归档请求形状，也让服务端无从判断这是否必要。
+        # 服务端未要求证明且未显式 force 时，本次不需要证明：既不带也不阻断。
+        # 这一判断必须放在开关之前，否则会连「不需要证明的开户」一起阻断。
         if not challenge and not self.attestation_force:
             return None
+        # 确实需要证明时才看开关；关闭即视为无提供者。
+        if not self.attest_software:
+            raise AttestationError("device_attestation_unavailable")
+        if self.attestation_mode == "module" and self.attestation_client is None:
+            raise AttestationError("attestation_module_unconfigured")
+        request_id = str(request.get("request_id") or "").strip()
+        key_alias = str(request.get("key_alias") or "").strip()
         if not challenge:
             generated = new_challenge()
             challenge, request_id, key_alias = generated.value, generated.request_id, generated.key_alias
-            self.public_challenge_source = "client"
+            self.challenge_source = "client"
         else:
-            self.public_challenge_source = "server"
-        self.challenge_source = getattr(self, "public_challenge_source", "client")
-
+            self.challenge_source = "server"
         handle = self._confirmed["completion_handle"]
-        try:
-            if self.attestation_mode == "module":
-                evidence, proof, provider_id = self.attestation_client.generate(
-                    challenge=challenge, key_alias=key_alias or "muse-attest", message=handle)
-                return {"evidence": evidence, "proof": proof,
-                        "request_id": request_id or provider_id}
+        if self.attestation_mode == "module":
+            evidence, proof, request_id = self.attestation_client.generate(
+                challenge=challenge, key_alias=key_alias, message=handle)
+            self.attestation_level = "module"
+        else:
             from .attestation_local import build as build_local
             built = build_local(challenge, handle)
-            return {"evidence": built["evidence"], "proof": built["proof"],
-                    "request_id": request_id}
-        except AttestationError:
-            raise
-        except Exception as exc:  # noqa: BLE001
-            raise AttestationError("attestation_unexpected",
-                                  detail=type(exc).__name__) from None
+            evidence, proof = built.get("evidence"), built.get("proof")
+            self.attestation_level = "software"
+        if not evidence or not proof:
+            raise AttestationError("attestation_empty_evidence")
+        return {"evidence": evidence, "proof": proof, "request_id": request_id}
 
     def raw_post(self, path: str, payload: dict) -> tuple[int, dict]:
         """开户后激活阶段用：直接对 hatch 路径发请求，带上当前 token。"""
         started = monotonic()
+        event = {"stage": path, "time_utc": datetime.now(timezone.utc).isoformat(),
+                 "connection": {"available": False}}
         request = self.transport.post(self.base_url + path, json=payload,
                                       headers=self._token_headers(), timeout=(10, 30),
                                       stream=True, allow_redirects=False)
+        event["response_received_at"] = datetime.now(timezone.utc).isoformat()
+        self._capture_response(path, request, payload, event=event, started=started)
         try:
             body = request.json()
         except ValueError:
@@ -596,15 +629,19 @@ class MuseAppClient:
                          json.dumps(payload, ensure_ascii=False),
                          getattr(request, "status_code", None),
                          dict(getattr(request, "headers", {}) or {}),
-                         (getattr(request, "text", "") or ""), started)
+                         (getattr(request, "text", "") or ""), started, response=request)
         return getattr(request, "status_code", -1), body
 
     def raw_get(self, path: str, params: dict | None = None) -> tuple[int, dict]:
         """激活阶段读取状态用：GET + 当前 token（与 raw_post 同一套头部）。"""
         started = monotonic()
+        event = {"stage": path, "time_utc": datetime.now(timezone.utc).isoformat(),
+                 "connection": {"available": False}}
         request = self.transport.get(self.base_url + path, params=params,
                                      headers=self._token_headers(), timeout=(10, 30),
                                      stream=True, allow_redirects=False)
+        event["response_received_at"] = datetime.now(timezone.utc).isoformat()
+        self._capture_response(path, request, params, event=event, started=started)
         try:
             body = request.json()
         except ValueError:
@@ -616,14 +653,17 @@ class MuseAppClient:
         self._har_record("GET", path, self._token_headers(), "",
                          getattr(request, "status_code", None),
                          dict(getattr(request, "headers", {}) or {}),
-                         (getattr(request, "text", "") or ""), started)
+                         (getattr(request, "text", "") or ""), started, response=request)
         return getattr(request, "status_code", -1), body
 
     def _token_headers(self) -> dict:
-        return {"Accept": "application/json", "X-API-Version": "1.0.0",
-                "Content-Type": "application/json; charset=utf-8",
-                "User-Agent": self.user_agent,
-                **({"Authorization": "Bearer " + self._token} if self._token else {})}
+        headers = {"Accept": "application/json", "X-API-Version": "1.0.0"}
+        if not self.minimal_headers:
+            headers["Content-Type"] = "application/json; charset=utf-8"
+            headers["User-Agent"] = self.user_agent
+        if self._token:
+            headers["Authorization"] = "Bearer " + self._token
+        return headers
 
     def terms_for_confirmation(self) -> dict:
         self._require("ready_to_complete")
@@ -653,22 +693,22 @@ class MuseAppClient:
         payload = {**self.context.fields(), "completion_handle": self._confirmed["completion_handle"],
                    "contact_point": self._email, "first_name": first_name.strip(), "last_name": last_name.strip(),
                    "date_of_birth": birthday.isoformat(), "tos_content_version": version}
-        # 开户必须带 KeyStore 硬件证明；前四步不需要，只有 completion 这一步校验。
+        # 仅处理当前分支要求；本地模板不等于官方设备证明。
         attestation = self._build_attestation()
         if attestation is not None:
             payload["attestation"] = attestation
-        if self.send_region:
-            value = str(getattr(self, "region_value", "") or "").strip().upper()
-            if not value:
-                payload["region"] = "US"
-            else:
-                payload["region"] = value
-        if self.os_age_range:
-            try:
-                payload["os_age_range"] = build_os_age_range(birthday)
-            except Exception:  # noqa: BLE001
-                pass
-        # 该 APK 新用户分支 region=null + explicitNulls=false，故省略 region。
+
+        # 取证：无论服务端是否接受，都要能回答「本次到底发没发证明」。
+        self.attestation_sent = attestation is not None
+        if attestation is not None:
+            self.attestation_evidence_length = len(str(attestation.get("evidence") or ""))
+            self.attestation_request_id = attestation.get("request_id") or ""
+        # 同版NativeLoginViewModel的新用户完成分支明确传region=null；
+        # 它与OTP的regionHint独立，不复制提示、不补US。
+        if self.completion_delay > 0:
+            import time as _time
+            self.events.append({"step": "completion_delay", "seconds": self.completion_delay})
+            _time.sleep(self.completion_delay)
         data = self._post("register_completion", payload, completion=True)
         if not all(isinstance(data.get(key), str) and data[key].strip()
                    for key in CREDENTIAL_FIELDS):
@@ -709,6 +749,10 @@ class MuseAppClient:
 
     def begin_status_observation(self):
         self._diagnostic_responses = {}
+        self._diagnostic_observations = []
+
+    def diagnostic_observations(self):
+        return deepcopy(getattr(self, '_diagnostic_observations', []))
 
     def diagnostic_snapshot(self) -> dict:
         """Only this observation round; installation scope is kept separate."""
@@ -716,11 +760,15 @@ class MuseAppClient:
         responses = getattr(self, "_diagnostic_responses", {})
         code, activation = responses.get(("/hatch/activation_statuses", "session"),
                                          (-1, {"__error__": "activation_missing"}))
-        _, tos = responses.get(("/hatch/tos_status", "session"),
+        tos_code, tos = responses.get(("/hatch/tos_status", "session"),
                                (-1, {"__error__": "terms_missing"}))
-        _, age = responses.get(("/hatch/age_verification/status", "session"),
+        age_code, age = responses.get(("/hatch/age_verification/status", "session"),
                                (-1, {"__error__": "age_missing"}))
-        return build_snapshot(activation, tos, age, http_status=code,
+        from .status_observation import status_input, http_status_or_none, ACTIVATION, TERMS, AGE
+        return build_snapshot(status_input(ACTIVATION, code, activation),
+                              status_input(TERMS, tos_code, tos), status_input(AGE, age_code, age),
+                              http_status=http_status_or_none(code), tos_http_status=http_status_or_none(tos_code),
+                              age_http_status=http_status_or_none(age_code),
                               tos_supplied=True, age_supplied=True, registration="created")
 
     def _read_status(self, path: str, classify, *, params=None) -> dict:
@@ -743,7 +791,7 @@ class MuseAppClient:
                 observation["http_status"] = response.status_code
                 self._har_record("GET", path, headers, "", response.status_code,
                                  dict(getattr(response, "headers", {}) or {}),
-                                 "", started)
+                                 getattr(response, "text", "") or "", started, response=response)
                 observation["response_received_at"] = datetime.now(timezone.utc).isoformat()
                 try:
                     observation["connection"] = connection_evidence(response)
@@ -777,8 +825,18 @@ class MuseAppClient:
                 "connection": deepcopy(observation["connection"]), "error_type": type(exc).__name__,
                 "user_agent_evidence": deepcopy(getattr(self.transport, "last_user_agent_evidence", None)),
                 "request_headers": deepcopy(getattr(self.transport, "last_request_headers", None))})
+        from .status_observation import endpoint_observation
+        observation['duration_ms'] = round((monotonic() - started) * 1000, 3)
+        status = endpoint_observation(path, observation['query_context'], observation['http_status'], data,
+            checked_at=observation['time_utc'], metadata=observation)
+        observation.update(status)
+        if 'snapshot' not in status:
+            observation.pop('snapshot', None)
         if not hasattr(self, "_diagnostic_responses"):
             self._diagnostic_responses = {}
+        if not hasattr(self, '_diagnostic_observations'):
+            self._diagnostic_observations = []
+        self._diagnostic_observations.append(deepcopy(observation))
         good = observation["outcome"] == "received"
         self._diagnostic_responses[(path, observation["query_context"])] = (
             observation["http_status"] or -1,
@@ -796,4 +854,5 @@ class MuseAppClient:
             self._confirmed.clear()
             self._credentials.clear()
             self._diagnostic_responses = {}
+            self._diagnostic_observations = []
             self.state = "closed"

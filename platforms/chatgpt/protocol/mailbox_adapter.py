@@ -94,6 +94,11 @@ class MailboxProviderAdapter(MailProvider):
         基线，否则上一段收到的码还在"新邮件"里，会被当成本轮的码用。拿不到 id
         就靠 ``issued_after`` 时间窗兜底。
         """
+        if getattr(self._mailbox, "strict_baseline", False):
+            if self._account is None:
+                raise RuntimeError("Reader 尚未绑定邮箱，无法建立基线")
+            self._before_ids = set(self._mailbox.get_registration_message_ids(self._account))
+            return
         get_current_ids = getattr(self._mailbox, "get_current_ids", None)
         if not callable(get_current_ids) or self._account is None:
             self._before_ids = set()
@@ -112,13 +117,17 @@ class MailboxProviderAdapter(MailProvider):
     ) -> str:
         if self._account is None:
             raise RuntimeError("邮箱尚未创建，无法等待验证码")
-        code = self._mailbox.wait_for_code(
-            self._account,
-            keyword="",
-            timeout=self._resolve_timeout(timeout),
-            before_ids=self._before_ids,
-            otp_sent_at=issued_after,
-        )
+        try:
+            code = self._mailbox.wait_for_code(
+                self._account,
+                keyword="",
+                timeout=self._resolve_timeout(timeout),
+                before_ids=self._before_ids,
+                otp_sent_at=issued_after,
+            )
+        finally:
+            if self.accepts_existing_account and (self._account.extra or {}).get("fixed_read") and (self._account.extra or {}).get("claim_id"):
+                self._mailbox.requeue_account(self._account)
         if not code:
             raise TimeoutError(f"{self.kind} 未取到验证码")
         return code
@@ -162,6 +171,21 @@ class FixedAddressProviderAdapter(MailboxProviderAdapter):
             otp_timeout=otp_timeout,
         )
         self._account = account
+
+    def prime(self) -> None:
+        # 既有账号的上一轮只读等码已释放短占用；新一轮重新取得持有者，
+        # 不能用旧 claim 读取已被其他任务领取的邮箱。
+        if self._account is not None and (self._account.extra or {}).get("fixed_read"):
+            from core.microsoft_mailbox_pool import restore, claim
+            extra = self._account.extra
+            try:
+                restore(self._account.account_id, extra.get("claim_id"))
+            except RuntimeError:
+                reader = extra.get("provider") == "microsoft_reader"
+                row = claim(account_id=int(self._account.account_id), reader=reader,
+                            wanted_type="microsoft_oauth" if reader else "")
+                extra["claim_id"] = row["claim_id"]
+        super().prime()
 
     def create_mailbox(self) -> str:
         self.prime()

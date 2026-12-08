@@ -291,7 +291,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
   // 注意：这里原本有「platform === 'muse' 就跳转到 /accounts/muse」的早退，
   // 导致 Muse 注册页永远打不开、批量面板也永远看不到，已移除。
   return (
-    <div style={{ maxWidth: 800 }}>
+    <div style={{ width: '100%', minWidth: 0, maxWidth: selectedPlatform === 'muse' ? undefined : 800 }}>
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 'bold', margin: 0 }}>注册任务</h1>
         <p style={{ color: 'var(--text-muted)', marginTop: 4 }}>创建账号自动注册任务</p>
@@ -321,7 +321,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
         maliapi_auto_domain_strategy: 'balanced',
         solver_url: 'http://localhost:8889',
       }}>
-        <Card title="基本配置" style={{ marginBottom: 16 }}>
+        <Card title={selectedPlatform === 'muse' ? '单次注册配置（与上方批次独立）' : '基本配置'} style={{ marginBottom: 16 }}>
           <Form.Item name="platform" label="平台" rules={[{ required: true }]}>
             <Select options={PLATFORM_OPTIONS} />
           </Form.Item>
@@ -453,6 +453,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
                 { value: 'tempmail_lol', label: 'TempMail.lol' },
                 { value: 'skymail', label: 'SkyMail (CloudMail)' },
                 { value: 'cloudmail', label: 'CloudMail (genToken)' },
+                { value: 'microsoft_reader', label: 'Microsoft Reader（公共配置）' },
                 { value: 'maliapi', label: 'YYDS Mail / MaliAPI' },
               { value: 'mailtd', label: 'mail.td' },
                 { value: 'gptmail', label: 'GPTMail' },
@@ -464,6 +465,7 @@ export default function RegisterTaskPage({ initialPlatform = 'chatgpt' }: { init
               ]}
             />
           </Form.Item>
+          {mailProvider === 'microsoft_reader' && <Typography.Paragraph type="secondary">使用公共设置中已保存的 Microsoft Reader 及共享 OAuth 库存；请在全局配置的邮箱服务中管理密钥和测试连接。</Typography.Paragraph>}
           {mailProviderRaw === 'mail_import' && (
             <Form.Item
               name="mail_import_source"

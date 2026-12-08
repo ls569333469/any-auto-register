@@ -59,7 +59,7 @@ def test_full_round_preserves_auxiliary_failure_and_age_requirement():
 
 
 @pytest.fixture
-def maintenance(monkeypatch, tmp_path):
+def maintenance(monkeypatch, tmp_path, muse_bound_runtime):
     engine = create_engine('sqlite:///' + (tmp_path / 'maintenance.db').as_posix())
     SQLModel.metadata.create_all(engine)
     monkeypatch.setattr(db, 'engine', engine)
@@ -183,10 +183,11 @@ def test_scoped_endpoint_rejects_wrong_account_and_unconfirmed_actions(maintenan
     assert calls == []
 
 
-def test_lease_minimal_payload_and_proof_handoff(monkeypatch):
+def test_lease_helper_cannot_bypass_account_and_action_grant(monkeypatch):
     calls = []
     monkeypatch.setattr(repair, '_post', lambda h, path, body: calls.append((path, body)) or (200, {'vm_lease_attestation_requested': True}))
     result = repair._do_lease(None, {})
-    assert calls == [('/hatch/lease_vm', {'hatchling_vm_type': 0})]
-    assert result['need_manual'] is True
+    assert calls == []
+    assert result['ok'] is False and result['outcome'] == 'not_executed'
+    assert result['error'] == 'not_found'
     assert repair._do_relogin(type('Row', (), {'id': 'offline'})(), {})['need_manual'] is True

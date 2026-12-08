@@ -389,18 +389,21 @@ class MicrosoftMailImportStrategy(BaseMailImportStrategy):
 
     def get_snapshot(self, request: MailImportSnapshotRequest) -> MailImportSnapshot:
         with Session(engine) as session:
-            accounts = session.exec(
-                select(OutlookAccountModel).order_by(OutlookAccountModel.id)
-            ).all()
+            query = select(OutlookAccountModel).order_by(OutlookAccountModel.id)
+            if request.service_provider == "microsoft_reader":
+                from core.microsoft_mailbox_pool import oauth_clause
+                query = query.where(oauth_clause())
+            accounts = session.exec(query).all()
 
         limit = max(int(request.preview_limit or 0), 0)
         preview = accounts[:limit] if limit else []
         items = [
             MailImportSnapshotItem(
                 index=idx,
+                id=account.id,
                 email=account.email,
                 enabled=bool(account.enabled),
-                status=str(getattr(account, "status", "available") or "available"),
+                status="in_use" if account.claim_id else str(getattr(account, "status", "available") or "available"),
                 has_oauth=bool(
                     str(getattr(account, "account_type", ACCOUNT_TYPE_MICROSOFT_OAUTH) or ACCOUNT_TYPE_MICROSOFT_OAUTH)
                     == ACCOUNT_TYPE_MICROSOFT_OAUTH
@@ -417,6 +420,7 @@ class MicrosoftMailImportStrategy(BaseMailImportStrategy):
 
         return MailImportSnapshot(
             type="microsoft",
+            service_provider=request.service_provider,
             label=self.descriptor.label,
             count=len(accounts),
             items=items,
@@ -424,6 +428,9 @@ class MicrosoftMailImportStrategy(BaseMailImportStrategy):
         )
 
     def execute(self, request: MailImportExecuteRequest) -> MailImportResponse:
+        if request.service_provider == "microsoft_reader":
+            from services.mail_reader.importer import execute
+            return execute(request, self)
         lines = (request.content or "").splitlines()
         actionable_lines = [
             (idx, str(raw_line or "").strip())
@@ -601,19 +608,13 @@ class MicrosoftMailImportStrategy(BaseMailImportStrategy):
         if not email:
             raise RuntimeError("缺少要删除的邮箱地址")
 
-        with Session(engine) as session:
-            account = session.exec(
-                select(OutlookAccountModel).where(OutlookAccountModel.email == email)
-            ).first()
-            if not account:
-                raise RuntimeError(f"未找到要删除的微软邮箱: {email}")
-
-            session.delete(account)
-            session.commit()
+        from core.microsoft_mailbox_pool import remove
+        remove(email, oauth_only=request.service_provider == "microsoft_reader")
 
         snapshot = self.get_snapshot(
             MailImportSnapshotRequest(
                 type="microsoft",
+                service_provider=request.service_provider,
                 preview_limit=request.preview_limit,
             )
         )
@@ -633,21 +634,18 @@ class MicrosoftMailImportStrategy(BaseMailImportStrategy):
         deleted: list[str] = []
         errors: list[str] = []
 
-        with Session(engine) as session:
-            for email in targets:
-                account = session.exec(
-                    select(OutlookAccountModel).where(OutlookAccountModel.email == email)
-                ).first()
-                if not account:
-                    errors.append(f"未找到要删除的微软邮箱: {email}")
-                    continue
-                session.delete(account)
+        from core.microsoft_mailbox_pool import remove
+        for email in targets:
+            try:
+                remove(email, oauth_only=request.service_provider == "microsoft_reader")
                 deleted.append(email)
-            session.commit()
+            except RuntimeError as exc:
+                errors.append(str(exc))
 
         snapshot = self.get_snapshot(
             MailImportSnapshotRequest(
                 type="microsoft",
+                service_provider=request.service_provider,
                 preview_limit=request.preview_limit,
             )
         )

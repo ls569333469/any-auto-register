@@ -3,15 +3,57 @@ import json
 import threading
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+from pydantic import StrictBool, StrictInt
+from typing import Literal
 from sqlmodel import Session, select
 
 from core import db
 from platforms.muse import app_interaction
 from platforms.muse.app_storage import public_attempts
 from platforms.muse.app_result import normalize_result
+from platforms.muse.evidence_redaction import public_projection
 
 router = APIRouter(prefix="/muse", tags=["muse"])
 _recovery_lock = threading.Lock()
+
+
+class NodeControlRequest(BaseModel):
+    action: Literal['takeover', 'handback']
+    confirmed_account_id: StrictInt
+    control_token: str = Field(min_length=32, max_length=128, pattern=r'^[A-Za-z0-9_-]+$')
+    manual_finished: StrictBool = False
+
+
+@router.get('/accounts/{account_id}/control')
+def account_control_status(account_id: int):
+    """Local metadata only; GET never takes over or probes the Android node."""
+    from platforms.muse import node_control as control
+    from platforms.muse.runtime_binding import BindingError
+    from platforms.muse.node_guard import NodeControlBlocked
+    try:
+        return control.status(control.resolve_target(account_id))
+    except control.ControlError as exc:
+        raise HTTPException(404 if exc.code == 'not_found' else 409, str(exc)) from None
+    except (BindingError, NodeControlBlocked) as exc:
+        raise HTTPException(409, exc.state) from None
+
+
+@router.post('/accounts/{account_id}/control')
+def account_control_change(account_id: int, request: NodeControlRequest):
+    from platforms.muse import node_control as control
+    from platforms.muse.runtime_binding import BindingError
+    from platforms.muse.node_guard import NodeControlBlocked
+    if request.confirmed_account_id != account_id:
+        raise HTTPException(400, '须明确确认当前账号')
+    try:
+        target = control.resolve_target(account_id)
+        if request.action == 'takeover':
+            return control.takeover(target, request.control_token)
+        return control.handback(target, request.control_token, manual_finished=request.manual_finished)
+    except control.ControlError as exc:
+        raise HTTPException(404 if exc.code == 'not_found' else 409, str(exc)) from None
+    except (BindingError, NodeControlBlocked) as exc:
+        raise HTTPException(409, exc.state) from None
 
 
 def _validate_task(task_id: str, *, mutation=False, require_active=False):
@@ -39,8 +81,12 @@ def _validate_task(task_id: str, *, mutation=False, require_active=False):
 @router.get("/status")
 def deployment_status():
     from platforms.muse.app_registration_engine import protocol_enabled
+    from platforms.muse.runtime_binding import MODULE_PACKAGE, SUPPORTED_APP_VERSIONS
     from platforms.muse.runtime_policy import STATE_DIAGNOSTICS_REVISION, background_jobs_enabled
-    return {"build": "muse-app-v2-20261202-r5", "app_protocol_enabled": protocol_enabled(),
+    return {"build": "muse-app-v2-p72-20261208", "p72_release_revision": "p72-v1.31-20261208",
+            "app_protocol_enabled": protocol_enabled(),
+            "module_package": MODULE_PACKAGE,
+            "supported_app_versions": list(SUPPORTED_APP_VERSIONS),
             "state_diagnostics_revision": STATE_DIAGNOSTICS_REVISION,
             "muse_background_jobs_enabled": background_jobs_enabled(),
             "capture_schema_version": 2,
@@ -50,13 +96,35 @@ def deployment_status():
             "completion_itemized_terms": "text_only_no_runtime_resume",
             "post_registration_checks": ["activation", "age", "activation_device", "tos", "profile", "bounded_recheck", "same_proxy_final_probe"],
             "empty_object_interactions": True,
-            "client_transports": ["native", "tigon"],
+            "client_transports": ["tigon"],
             "apk_interaction_classification": True,
             "profile_wire_comparison": True,
-            "native_tigon": False, "android_runtime_integrations": False,
+            # 此接口只报告代码能力，不探测设备，也不把未知观测写成false。
+            "native_tigon": None, "android_runtime_integrations": None,
             "restart_auth_resume": False,
             "transport_evidence": ["http_version", "tls_version", "alpn", "tls_cipher"],
             "result_schema_version": 2,
+            "diagnostics_schema_version": 1,
+            "runtime_binding_schema_version": 1,
+            "execution_modes": ["module_forwarded"],
+            "transport_observation": "legacy_module_limited",
+            "capabilities": {
+                "schema_version": 1,
+                "source": "code_configuration",
+                "device_checked": False,
+                "execution_mode": "module_forwarded",
+                "supported_interactions": ["otp", "terms"],
+                "official_attestation": False,
+                "vm_wake": False,
+                "restart_auth_resume": False,
+                "automatic_runtime_start": False,
+                "manual_takeover": True,
+                "runtime_binding_required": True,
+                "final_network_observation": False,
+                "windows_proxy_controls_muse": False,
+                "send_otp_region": "explicit_task_or_omitted",
+                "completion_region": "omitted_app_email_branch",
+            },
             "count": 1, "concurrency": 1, "retry": 0,
             "otp_modes": ["auto_global_mailbox", "manual"]}
 
@@ -65,6 +133,7 @@ class TaskInput(BaseModel):
     attempt_id: str
     kind: str
     value: str = Field(min_length=1, max_length=2048)
+    request_id: str | None = Field(default=None, min_length=1, max_length=80)
 
 
 @router.get("/attempts")
@@ -87,7 +156,7 @@ def task_input(task_id: str, request: TaskInput):
     if not any(row["attempt_id"] == request.attempt_id for row in public_attempts(task_id)):
         raise HTTPException(409, "尝试不属于当前任务")
     try:
-        app_interaction.submit(task_id, request.attempt_id, request.kind, request.value)
+        app_interaction.submit(task_id, request.attempt_id, request.kind, request.value, request.request_id)
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from None
     return {"ok": True}
@@ -111,7 +180,8 @@ def recover_account(attempt_id: str):
 def _recover_account(attempt_id: str):
     from core.base_platform import Account, AccountStatus
     from core.secret_box import secret_box
-    from platforms.muse.app_storage import recoverable_credentials, storage_preflight
+    from platforms.muse.app_storage import (recoverable_credentials, storage_preflight,
+                                           private_result, seal_public_result)
 
     with Session(db.engine) as session:
         row = session.get(db.MuseAttempt, attempt_id)
@@ -119,17 +189,17 @@ def _recover_account(attempt_id: str):
             raise HTTPException(404, "尝试记录不存在")
         _validate_task(row.task_id, mutation=True)
         storage_preflight()
-        public = normalize_result(json.loads(row.public_json))
+        public = normalize_result(private_result(row))
         credentials = recoverable_credentials(row)
         if credentials is None:
             raise HTTPException(409, "没有可恢复的完整开户凭证，不重新发起注册")
         public.update(registration="created", credentials="stored",
                       persistence="recovery_only", execution=public.get("execution", "failed"),
-                      email=row.email, device_id=row.device_id, waterfall_id=row.waterfall_id,
+                      email=row.email, journal_installation_id=row.device_id, waterfall_id=row.waterfall_id,
                       attempt_id=row.id, task_id=row.task_id,
                       abra_user_id=credentials["abra_user_id"], frl_account_id=credentials["frl_account_id"])
         row.credentials_cipher = secret_box.encrypt_json(credentials)
-        row.public_json = json.dumps(public, ensure_ascii=False)
+        seal_public_result(row, public)
         session.add(row)
         session.commit()
         account = Account(platform="muse", email=row.email, password="", user_id=credentials["abra_user_id"],
@@ -140,7 +210,7 @@ def _recover_account(attempt_id: str):
                     else AccountStatus.WAITLISTED
                     if public.get("access", {}).get("waitlist") == "joined"
                     else AccountStatus.REGISTERED),
-            extra={"muse_result": public, "muse_attempt_id": row.id})
+            extra={"muse_result": public_projection(public), "muse_attempt_id": row.id})
     from services.registration_persistence import save_registered_account
     from core.registry import load_all
     load_all()
@@ -167,7 +237,8 @@ def _batch_summary(row: muse_batch.MuseBatch) -> dict:
         "state": row.state,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
-        "params": params,
+        "params": {key: value for key, value in params.items() if not key.startswith('_p72_')},
+        "stage_stats": muse_batch.batch_stage_stats(params, row.submitted),
         "submitted": row.submitted,
         "completed": row.completed,
         "success": row.success,
@@ -190,7 +261,11 @@ def batch_schema():
 
 @router.post("/batches")
 def create_batch(payload: BatchCreate):
-    batch = muse_batch.create_batch(payload.params)
+    from core.task_runtime import NonRetryableRegisterError
+    try:
+        batch = muse_batch.create_batch(payload.params)
+    except (ValueError, NonRetryableRegisterError) as exc:
+        raise HTTPException(400, str(exc)) from None
     if payload.autostart:
         try:
             muse_batch.start_batch(batch.id)
@@ -306,18 +381,19 @@ def repair_selected_account(account_id: int, request: AccountRepairRequest):
 
 @router.post("/batches/{batch_id}/resume")
 def batch_resume(batch_id: int):
-    """从中断处继续批次（进度在库里，不会重复计数）。"""
+    """只恢复已确认结束的批次任务；未知提交不重放。"""
     from platforms.muse import batch as muse_batch
     with Session(db.engine) as session:
         row = session.get(muse_batch.MuseBatch, batch_id)
         if row is None:
             raise HTTPException(status_code=404, detail="批次不存在")
-        row.state = "running"
-        row.stop_requested = False
-        session.add(row)
-        session.commit()
+    from core.task_runtime import NonRetryableRegisterError
     try:
         muse_batch.start_batch(batch_id)
+    except NonRetryableRegisterError as exc:
+        raise HTTPException(400, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"续跑失败: {type(exc).__name__}") from None
     with Session(db.engine) as session:

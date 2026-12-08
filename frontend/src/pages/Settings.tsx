@@ -19,6 +19,7 @@ import { parseBooleanConfigValue } from '@/lib/configValueParsers'
 import { ICLOUD_REGION_OPTIONS } from '@/lib/icloud'
 import { parseCountryIdList } from '@/lib/smsCountries'
 import SmsCountrySelect from '@/components/SmsCountrySelect'
+import MicrosoftReaderPanel, { readerSignature } from '@/components/settings/MicrosoftReaderPanel'
 import MailImportPanel from '@/components/settings/MailImportPanel'
 import {
   isMailImportProvider,
@@ -30,6 +31,7 @@ import { apiFetch } from '@/lib/utils'
 
 const SELECT_FIELDS: Record<string, { label: string; value: string }[]> = {
   mail_provider: [
+    { label: 'Microsoft Reader（Outlook/Hotmail 收件工具）', value: 'microsoft_reader' },
     { label: 'LuckMail（订单接码 / 已购邮箱）', value: 'luckmail' },
     { label: '邮箱导入', value: 'mail_import' },
     { label: 'Laoudo（固定邮箱）', value: 'laoudo' },
@@ -584,7 +586,9 @@ function ConfigField({ field }: { field: FieldConfig }) {
           placeholder={field.placeholder}
         />
       ) : options ? (
-        <Select options={options} style={{ width: '100%' }} />
+        <Select options={options} style={{ width: '100%' }}
+          showSearch={field.key === 'mail_provider'} optionFilterProp="label"
+          placeholder={field.key === 'mail_provider' ? '输入名称搜索邮箱服务，例如 Reader' : undefined} />
       ) : isBooleanField ? (
         <Switch checkedChildren="开启" unCheckedChildren="关闭" />
       ) : field.secret ? (
@@ -1447,6 +1451,7 @@ export default function Settings() {
       }
       data.mail_import_source = normalizeMailImportSource(data.mail_import_source, configMailProvider)
       data.mail_provider = usesMailImport ? 'mail_import' : configMailProvider
+      data.reader_saved_signature = readerSignature(data)
       form.setFieldsValue(data)
     })
   }, [form])
@@ -1529,8 +1534,12 @@ export default function Settings() {
           ? String(rawDomainLevelCount)
           : '2'
 
-      await apiFetch('/config', { method: 'PUT', body: JSON.stringify({ data: values }) })
+      const savedConfig = await apiFetch('/config', { method: 'PUT', body: JSON.stringify({ data: values }) }) as Record<string, unknown>
       form.setFieldsValue({
+        ...savedConfig,
+        microsoft_reader_api_key: '',
+        microsoft_reader_api_key_clear: false,
+        reader_saved_signature: readerSignature(savedConfig),
         mail_provider: isMailImportProvider(values.mail_provider) ? 'mail_import' : values.mail_provider,
         mail_import_source: values.mail_import_source,
         cpa_enabled: values.cpa_enabled,
@@ -1635,7 +1644,8 @@ export default function Settings() {
                   {mailboxSections.selectedSection ? (
                     <ConfigSection key={`${mailboxSections.selectedSection.title}-selected`} section={mailboxSections.selectedSection} />
                   ) : null}
-                  <MailImportPanel form={form} />
+                  {currentMailProviderRaw === 'microsoft_reader' ? <MicrosoftReaderPanel form={form} /> : null}
+                  <MailImportPanel key={currentMailProviderRaw === 'microsoft_reader' ? 'reader' : 'import'} form={form} serviceProvider={currentMailProviderRaw === 'microsoft_reader' ? 'microsoft_reader' : undefined} />
                   {currentMailProviderRaw === 'cfworker' ? <CFWorkerDomainPoolSection form={form} /> : null}
                   {mailboxSections.remainingSections.map((section) => (
                     <ConfigSection key={section.title} section={section} />

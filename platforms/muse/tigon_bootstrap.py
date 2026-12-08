@@ -2,7 +2,7 @@
 
 为什么需要它
 ------------
-tigon 是硬性要求（唯一不触发 CCV/年龄核验的发送路径），而它依赖三件事同时在线：
+tigon 是当前模块转发路径，但不保证免核验。它依赖三件事同时在线：
 MuMu 实例、App 进程、adb forward。任何一件掉线，任务都会在预检处失败。
 这个模块把这些恢复动作自动化，让「能正常运行」不依赖人工。
 
@@ -48,8 +48,11 @@ def instance_index() -> str:
 
 def module_health(timeout: float = 3.0) -> bool:
     """模块 /health 是否可用。"""
+    from .module_endpoint import module_base_url, parse_module_endpoint
+    endpoint = module_base_url()
+    host, port = parse_module_endpoint(endpoint)
     try:
-        with socket.create_connection(("127.0.0.1", TIGON_PORT), timeout=timeout):
+        with socket.create_connection((host, port), timeout=timeout):
             pass
     except OSError:
         return False
@@ -57,7 +60,7 @@ def module_health(timeout: float = 3.0) -> bool:
         import json
         import urllib.request
 
-        with urllib.request.urlopen(f"http://127.0.0.1:{TIGON_PORT}/health",
+        with urllib.request.urlopen(endpoint + '/health',
                                     timeout=timeout) as response:
             return bool(json.loads(response.read().decode() or "{}").get("ok"))
     except Exception:  # noqa: BLE001
@@ -98,6 +101,11 @@ def ensure_ready(*, cold_start_app: bool = True, timeout: float = 180.0,
 
     if module_health():
         return {"ready": True, "actions": ["module_already_healthy"]}
+
+    from .module_endpoint import module_base_url, DEFAULT_MODULE_URL
+    if module_base_url() != DEFAULT_MODULE_URL:
+        # 旧恢复器的实例号/ADB/转发固定为默认节点，不能拿它修复另一个目标。
+        raise RuntimeError('指定Muse模块不可达，未启动或重连默认MuMu实例；请核对该节点映射')
 
     if not _device_online():
         say("Tigon 预检：MuMu 实例未在线，尝试启动")

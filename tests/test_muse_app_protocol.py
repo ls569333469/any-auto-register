@@ -68,7 +68,7 @@ CREDS = {"abra_access_token": "secret-abra", "abra_user_id": "uid",
 PROFILE = dict(first_name="Test", last_name="User", birthday=date(1990, 1, 1), accepted_terms_version="v1")
 
 
-def setup_client(final=None, confirm=None, send=None, checkpoint=None):
+def setup_client(final=None, confirm=None, send=None, checkpoint=None, **client_options):
     replies = [Response({"access_token": "secret-temp"}, 201),
                Response(send if send is not None else {
                    "flow": "register", "has_muse_account": False,
@@ -79,7 +79,8 @@ def setup_client(final=None, confirm=None, send=None, checkpoint=None):
                final if final is not None else Response(CREDS)]
     session = Session(replies)
     client = MuseAppClient(proxy_url="http://proxy-user:proxy-secret@proxy.example:443",
-                           context=AppContext("own-install", "own-flow"), session=session, checkpoint=checkpoint)
+                           context=AppContext("own-install", "own-flow"), session=session,
+                           checkpoint=checkpoint, **client_options)
     return client, session
 
 
@@ -117,8 +118,8 @@ def test_four_step_contract_and_business_connection_evidence():
     assert confirm["supports_account_selection"] is False
     assert confirm["supported_disclosure_presentations"] == []
     final = session.calls[3][1]["json"]
-    # region 是 APK 必填字段（serializer A01(..., false)），必须上送
-    assert final["region"]
+    # 目标18版新用户完成调用方传region=null，网络序列化省略。
+    assert "region" not in final
     assert final["completion_handle"] == "secret-handle"
     assert final["tos_content_version"] == "v1" and final["date_of_birth"] == "1990-01-01"
     for event in client.events:
@@ -134,6 +135,19 @@ def test_four_step_contract_and_business_connection_evidence():
 
 def test_null_omission_preserves_defaults():
     assert encode_payload({"a": None, "b": False, "c": [], "d": ""}) == {"b": False, "c": [], "d": ""}
+
+
+@pytest.mark.parametrize("legacy_flag", [None, False, True, "false", "true", 1])
+def test_no_system_age_claim_without_real_source_even_with_legacy_config(legacy_flag):
+    options = {} if legacy_flag is None else {"os_age_range": legacy_flag}
+    client, session = setup_client(**options)
+    ready(client)
+    # 即便旧调用方仍设置这个兼容属性，也不能重新开启生日构造声明。
+    client.os_age_range = True
+    client.complete(**PROFILE)
+    body = session.calls[-1][1]["json"]
+    assert "os_age_range" not in body
+    assert body["date_of_birth"] == "1990-01-01"
 
 
 def test_truthful_ua_used_by_registration_and_status():
@@ -201,20 +215,18 @@ def test_diagnostic_captures_wire_shape_without_personal_or_secret_values():
 
 
 def test_request_fields_match_archived_apk_contract():
-    """请求字段必须覆盖 APK 反编译证明的必填字段（见 docs/51）。
+    """验证非空输入与已知字段范围；nullable region不等于线上必发。
 
-    必填来源：serializer 的 A01(name, optional=false) / A1D(key, desc)。
-    send_otp 必填 contact_point + region；register_completion 必填
-    completion_handle + contact_point + region + date_of_birth + tos_content_version。
+    目标18版nullable/调用方证据见P72契约表；历史字段fixture只做集合检查。
     """
     fixture = json.loads((Path(__file__).parents[1] / "docs/evidence/muse-app-request-shape-fixtures-2026-12-02.json").read_text(encoding="utf-8"))
     client, session = setup_client()
     ready(client)
     client.complete(**PROFILE)
     REQUIRED = {
-        "send_otp": {"contact_point", "region"},
+        "send_otp": {"contact_point"},
         "confirm_otp": {"auth_state", "otp_code"},
-        "register_completion": {"completion_handle", "contact_point", "region",
+        "register_completion": {"completion_handle", "contact_point",
                                 "date_of_birth", "tos_content_version"},
     }
     for index, stage in [(1, "send_otp"), (2, "confirm_otp"), (3, "register_completion")]:
@@ -225,9 +237,9 @@ def test_request_fields_match_archived_apk_contract():
         assert not unknown, f"{stage} 发送了未知字段: {unknown}"
 
 
-def test_send_otp_carries_region():
-    """region 是必填字段，必须出现在请求体里。"""
-    client, session = setup_client()
+def test_send_otp_carries_explicit_opted_in_region():
+    """显式开启时OTP带任务地区提示，不能推断其为服务端必填。"""
+    client, session = setup_client(send_region=True)
     ready(client)
     body = session.calls[1][1]["json"]
     assert "region" in body and str(body["region"]).strip()
@@ -305,39 +317,40 @@ def test_server_challenges_stop_before_completion(challenge):
         client.complete(**PROFILE)
 
 
-def test_server_attestation_request_uses_server_challenge():
-    """服务端下发 attestation_request 时，本地生成器必须用**服务端给的** challenge。
-
-    这条覆盖此前被忽略的字段：忽略它当前也能通过，但是随时可能被收紧的脆弱点。
-    """
-    import re
-
-    from cryptography import x509
-
-    challenge = ("1796311755.e300c991-9a29-4421-8c39-c71fac6ee306."
-                 "Q8LeGAHufK9lQpAGg4gRYrgcpAuo")
+@pytest.mark.parametrize('mode', ['local', 'module'])
+@pytest.mark.parametrize('attest_request', [{}, {'challenge': 'server-challenge', 'request_id': 'server-request'}])
+def test_server_attestation_request_requires_official_runtime(mode, attest_request, monkeypatch):
+    from platforms.muse import attestation_local
+    from platforms.muse.attestation_client import AttestationClient
+    def forbidden(*args, **kwargs):
+        pytest.fail('未接官方attestor时不得生成或请求证明')
+    monkeypatch.setattr(attestation_local, 'build', forbidden)
+    monkeypatch.setattr(AttestationClient, 'generate', forbidden)
     client, session = setup_client(confirm={
-        "registration_state": "proceed_to_completion",
-        "completion_handle": "secret-handle",
-        "tos": {"content_version": "v1", "clause": [{"text": "terms"}]},
-        "attestation_request": {"challenge": challenge, "request_id": "req-abc",
-                                "key_alias": "w6CmevIyM/PL6Q5uUDw="},
-    })
-    ready(client)
-    assert client.challenge_source == "client" or client.challenge_source is None
-    result = client.complete(**PROFILE)
-    assert result["abra_access_token"] == "secret-abra"
-    payload = session.calls[-1][1]["json"]
-    assert "attestation" in payload
-    assert payload["attestation"]["request_id"] == "req-abc"
+        'registration_state': 'proceed_to_completion', 'completion_handle': 'secret-handle',
+        'tos': {'content_version': 'v1', 'clause': [{'text': 'terms'}]},
+        'attestation_request': attest_request}, attestation_mode=mode,
+        attestation_url='http://127.0.0.1:18081')
+    client.start(); client.send_otp('test@example.com', 'JP')
+    with pytest.raises(MuseAppError, match='unsupported_challenge') as caught:
+        client.confirm_otp('123456')
+    assert caught.value.required_interactions == ['attestation_request']
+    assert caught.value.interaction_details[0]['reason'] == 'device_attestation_unavailable'
+    assert client.state == 'requires_interaction' and len(session.calls) == 3
+    with pytest.raises(MuseAppError):
+        client.complete(**PROFILE)
+    assert len(session.calls) == 3
 
-    pems = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
-                      payload["attestation"]["evidence"], re.S)
-    assert len(pems) == 3
-    leaf = x509.load_pem_x509_certificate(pems[0].encode())
-    for ext in leaf.extensions:
-        if ext.oid.dotted_string == "1.3.6.1.4.1.11129.2.1.17":
-            assert challenge.encode("utf-8") in ext.value.value
+
+@pytest.mark.parametrize('mode', ['local', 'module'])
+def test_force_cannot_fabricate_challenge_or_submit_completion(mode, monkeypatch):
+    from platforms.muse.attestation_client import AttestationError
+    client, session = setup_client(attestation_mode=mode, attestation_force=True)
+    ready(client)
+    with pytest.raises(AttestationError, match='device_attestation_unavailable'):
+        client.complete(**PROFILE)
+    assert len(session.calls) == 3
+
 
 
 def test_existing_account_does_not_become_new_registration():
@@ -392,17 +405,23 @@ def test_expired_checkpoint_prevents_submission():
     assert len(session.calls) == 3
 
 
-def test_native_transport_has_no_adapter_retry_layer():
-    """native 传输关闭适配器重试（max_retries=0），且注入身份头。"""
-    import requests as _requests
+def test_default_transport_is_tigon():
+    """默认传输必须是 tigon。
 
+    设备身份只能由模块从 App 真实读取；本地伪造设备头的 native 路径已移除，
+    因为伪造值与设备真实值不一致，本身就是可识别的异常信号。
+    """
     client = MuseAppClient(proxy_url="http://proxy.example:443",
                            context=AppContext("own", "flow"))
-    assert client.transport.name == "native"
-    adapter = client.transport.session.get_adapter("https://hatch-api.meta.ai")
-    assert adapter.max_retries.total == 0
-    assert isinstance(client.transport.session, _requests.Session)
+    assert client.transport.name == "tigon"
     client.close()
+
+
+def test_native_transport_is_rejected():
+    with pytest.raises(ValueError):
+        MuseAppClient(proxy_url="http://proxy.example:443",
+                      context=AppContext("own", "flow"),
+                      transport="native")
 
 
 def test_live_native_status_fixture_uses_abra_and_preserves_registration():
@@ -430,7 +449,7 @@ def test_live_native_status_fixture_uses_abra_and_preserves_registration():
 
 
 @pytest.mark.parametrize('reply,outcome', [(Response({'detail':'secret'},401),'authentication_failed'),
-    (Response(ValueError(),200),'unconfirmed'), (requests.Timeout('secret'),'transport_failed')])
+    (Response(ValueError(),200),'invalid_response'), (requests.Timeout('secret'),'transport_failed')])
 def test_failed_status_query_never_turns_created_account_into_failure(reply,outcome):
     client,session = setup_client()
     ready(client)

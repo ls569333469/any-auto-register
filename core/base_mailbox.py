@@ -243,6 +243,9 @@ def create_mailbox(
 ) -> "BaseMailbox":
     """工厂方法：根据 provider 创建对应的 mailbox 实例"""
     extra = extra or {}
+    if provider == "microsoft_reader":
+        from services.mail_reader.mailbox import MicrosoftReaderMailbox
+        return MicrosoftReaderMailbox(config=extra.get("_reader_config"), timeout=extra.get("mailbox_otp_timeout_seconds", 120))
     if provider == "tempmail_lol":
         return TempMailLolMailbox(
             proxy=proxy, api_key=extra.get("tempmail_lol_api_key", "")
@@ -3766,35 +3769,12 @@ class OutlookMailbox(BaseMailbox):
     supports_fixed_address = True
 
     def resolve_existing_address(self, email: str) -> MailboxAccount:
-        from sqlalchemy import func
-        from sqlmodel import Session, select
-
-        from core.db import OutlookAccountModel, engine
-
-        target = str(email or "").strip()
-        if not target:
-            raise FixedMailboxAddressNotFoundError("指定邮箱地址为空，未向官网提交")
-        with Session(engine) as session:
-            record = session.exec(
-                select(OutlookAccountModel).where(
-                    func.lower(OutlookAccountModel.email) == target.lower(),
-                    OutlookAccountModel.enabled == True,
-                )
-            ).first()
-            if record is None:
-                raise FixedMailboxAddressNotFoundError("指定邮箱未导入或已禁用，未向官网提交")
-            return MailboxAccount(
-                email=record.email,
-                account_id=str(record.id),
-                extra={
-                    "provider": "microsoft",
-                    "password": record.password,
-                    "client_id": record.client_id,
-                    "refresh_token": record.refresh_token,
-                    "account_type": record.account_type,
-                    "mailapi_url": record.mailapi_url,
-                },
-            )
+        from core.microsoft_mailbox_pool import claim
+        row = claim(email=email, wanted_type=self._pool_account_type)
+        return MailboxAccount(row["email"], str(row["id"]), {
+            "provider": "microsoft", **{k: row[k] for k in ("password", "client_id", "refresh_token", "account_type", "mailapi_url", "claim_id")},
+            "fixed_read": True,
+        })
 
 
     def __init__(
@@ -3890,98 +3870,22 @@ class OutlookMailbox(BaseMailbox):
         return bool(str(extra.get("mailapi_url") or "").strip())
 
     def _pop_account(self) -> dict:
-        from sqlalchemy import func, or_
-        from sqlmodel import Session, select
-        from core.db import engine, AccountModel, OutlookAccountModel, _utcnow
-
-        wanted_type = self._pool_account_type
-        if wanted_type:
-            self._log(
-                "[微软邮箱] 号池筛选: "
-                f"mail_import_source={self._mail_import_source or '(未设置)'} "
-                f"只取 account_type={wanted_type}"
-                f"（{self._describe_pool_account_type(wanted_type)}）"
-            )
-        else:
-            self._log("[微软邮箱] 号池筛选: 未指定导入类型，整池取号")
-
-        with OutlookMailbox._pop_lock:
+        from core.microsoft_mailbox_pool import claim
+        wanted = self._pool_account_type
+        if wanted:
+            self._log(f"[微软邮箱] 号池筛选: 只取 account_type={wanted}")
+        try:
+            return claim(wanted_type=wanted)
+        except RuntimeError:
+            from sqlmodel import Session, select
+            from core.db import engine, OutlookAccountModel
             with Session(engine) as session:
-                # 导入记录永久保留，取号只筛 available 并标记 in_use；同时按
-                # accounts 表兜一道，注册过的地址不再拿来创建新账号。
-                registered = select(func.lower(AccountModel.email))
-                query = (
-                    select(OutlookAccountModel)
-                    .where(OutlookAccountModel.enabled == True)
-                    .where(
-                        or_(
-                            OutlookAccountModel.status == "available",
-                            OutlookAccountModel.status == None,
-                            OutlookAccountModel.status == "",
-                        )
-                    )
-                    .where(func.lower(OutlookAccountModel.email).notin_(registered))
-                    .order_by(OutlookAccountModel.id)
-                )
-                if wanted_type:
-                    query = query.where(
-                        self._account_type_matches(
-                            OutlookAccountModel.account_type, wanted_type
-                        )
-                    )
-                account = session.exec(query).first()
-                if not account:
-                    available_left = select(func.count(OutlookAccountModel.id)).where(
-                        OutlookAccountModel.enabled == True,
-                        or_(
-                            OutlookAccountModel.status == "available",
-                            OutlookAccountModel.status == None,
-                            OutlookAccountModel.status == "",
-                        ),
-                    )
-                    total_left = session.exec(available_left).one()
-                    if wanted_type:
-                        same_type_left = session.exec(
-                            available_left.where(
-                                self._account_type_matches(
-                                    OutlookAccountModel.account_type, wanted_type
-                                )
-                            )
-                        ).one()
-                        label = self._describe_pool_account_type(wanted_type)
-                        if same_type_left:
-                            raise RuntimeError(
-                                f"微软邮箱账号池里剩下的 {same_type_left} 个 {label} 地址"
-                                "都已经注册过了，请导入新的邮箱"
-                            )
-                        raise RuntimeError(
-                            f"邮箱导入类型选的是 {label}，但微软邮箱账号池里没有"
-                            f" account_type={wanted_type} 的账号"
-                            f"（池里还剩 {total_left} 个其它类型的账号，不会拿来顶替），"
-                            "请按该类型导入邮箱，或到设置页改回对应的导入类型"
-                        )
-                    if total_left:
-                        raise RuntimeError(
-                            f"微软邮箱账号池里剩下的 {total_left} 个地址都已经注册过了，"
-                            "请导入新的邮箱"
-                        )
-                    raise RuntimeError("微软邮箱账号池为空，请先在设置页批量导入")
-
-                payload = {
-                    "id": account.id,
-                    "email": account.email,
-                    "password": account.password,
-                    "client_id": account.client_id,
-                    "refresh_token": account.refresh_token,
-                    "account_type": getattr(account, "account_type", "microsoft_oauth"),
-                    "mailapi_url": getattr(account, "mailapi_url", ""),
-                }
-                account.status = "in_use"
-                account.last_used = _utcnow()
-                account.updated_at = _utcnow()
-                session.add(account)
-                session.commit()
-                return payload
+                rows = session.exec(select(OutlookAccountModel)).all()
+                if wanted and rows and not any(self._normalize_account_type(r.account_type) == wanted for r in rows):
+                    raise RuntimeError(f"邮箱导入类型选的是 {self._describe_pool_account_type(wanted)}，没有对应库存，不会拿来顶替") from None
+                if rows and all((r.status or "available") == "available" and not r.claim_id for r in rows):
+                    raise RuntimeError("池内匹配地址都已经注册过了或不兼容，请导入新的邮箱") from None
+            raise
 
     def get_email(self) -> MailboxAccount:
         payload = self._pop_account()
@@ -3998,7 +3902,7 @@ class OutlookMailbox(BaseMailbox):
             if account_type == "mailapi_url"
             else ("oauth" if client_id and refresh_token else "password")
         )
-        self._log(f"[微软邮箱] 取出账号: {email}（已从本地池移除）")
+        self._log(f"[微软邮箱] 取出账号: {email}（已领取，保留共享池记录）")
         self._log(
             "[微软邮箱] 账号认证信息: "
             f"has_password={bool(password)} "
@@ -4019,83 +3923,18 @@ class OutlookMailbox(BaseMailbox):
                 "account_type": account_type,
                 "mailapi_url": mailapi_url,
                 "outlook_backend": self._backend_name,
+                "claim_id": payload.get("claim_id"),
             },
         )
 
     def requeue_account(self, account: MailboxAccount) -> None:
-        from sqlmodel import Session, select
-        from core.db import engine, OutlookAccountModel, _utcnow
-
-        email = str(getattr(account, "email", "") or "").strip()
-        extra = getattr(account, "extra", None) or {}
-        if not email:
-            return
-
-        password = str(extra.get("password") or "")
-        client_id = str(extra.get("client_id") or "")
-        refresh_token = str(extra.get("refresh_token") or "")
-        account_type = self._normalize_account_type(extra.get("account_type"))
-        mailapi_url = str(extra.get("mailapi_url") or "")
-
-        with self._lock:
-            with Session(engine) as session:
-                existing = session.exec(
-                    select(OutlookAccountModel).where(OutlookAccountModel.email == email)
-                ).first()
-                if existing:
-                    existing.password = password
-                    existing.client_id = client_id
-                    existing.refresh_token = refresh_token
-                    existing.account_type = account_type
-                    existing.mailapi_url = mailapi_url
-                    existing.enabled = True
-                    existing.status = "available"
-                    existing.updated_at = _utcnow()
-                    session.add(existing)
-                else:
-                    session.add(
-                        OutlookAccountModel(
-                            email=email,
-                            password=password,
-                            client_id=client_id,
-                            refresh_token=refresh_token,
-                            account_type=account_type,
-                            mailapi_url=mailapi_url,
-                            enabled=True,
-                            status="available",
-                            created_at=_utcnow(),
-                            updated_at=_utcnow(),
-                        )
-                    )
-                session.commit()
-        self._log(f"[微软邮箱] 账号已回退到本地池: {email}")
+        from core.microsoft_mailbox_pool import finish
+        extra = account.extra or {}
+        finish(account.account_id, extra.get("claim_id"), None if extra.get("fixed_read") else "available")
 
     def set_account_status(self, account: MailboxAccount, status: str) -> None:
-        """更新已领取邮箱的生命周期状态，保留原始导入记录。"""
-        allowed = {"available", "in_use", "used", "failed"}
-        normalized = str(status or "").strip().lower()
-        if normalized not in allowed:
-            raise ValueError(f"未知邮箱池状态: {status}")
-        from sqlmodel import Session, select
-        from core.db import engine, OutlookAccountModel, _utcnow
-
-        email = str(getattr(account, "email", "") or "").strip()
-        account_id = str(getattr(account, "account_id", "") or "").strip()
-        with self._lock:
-            with Session(engine) as session:
-                row = None
-                if account_id.isdigit():
-                    row = session.get(OutlookAccountModel, int(account_id))
-                if row is None and email:
-                    row = session.exec(
-                        select(OutlookAccountModel).where(OutlookAccountModel.email == email)
-                    ).first()
-                if row is None:
-                    return
-                row.status = normalized
-                row.updated_at = _utcnow()
-                session.add(row)
-                session.commit()
+        from core.microsoft_mailbox_pool import finish
+        finish(account.account_id, (account.extra or {}).get("claim_id"), status)
 
     def _token_endpoints(self) -> list[str]:
         if self._token_endpoint:
@@ -4779,6 +4618,9 @@ class FreemailMailbox(BaseMailbox):
 def mailbox_class_for_provider(provider: str):
     """按工厂实际供应商标识返回适配器类，不依据页面显示名。"""
     name = str(provider or "").strip().lower()
+    if name == "microsoft_reader":
+        from services.mail_reader.mailbox import MicrosoftReaderMailbox
+        return MicrosoftReaderMailbox
     mapping = {
         "tempmail_lol": TempMailLolMailbox,
         "skymail": SkyMailMailbox,

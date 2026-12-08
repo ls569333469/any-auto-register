@@ -9,6 +9,30 @@ ACCESS_METADATA = ("activation_state", "activation_label", "reason", "next_actio
                    "pending_reason", "query_error")
 
 
+def project_diagnostics(result: dict) -> dict:
+    """兼容投影，不新增状态优先级，不把历史值拼成一次成功查询。
+
+    逐端点last_check/last_valid_snapshot由读取层提供；缺失时保持未知。
+    access只复制同一结果的公共投影，不在这里重新运行判定器。
+    """
+    previous = result.get("diagnostics")
+    previous = previous if isinstance(previous, dict) else {}
+    access = deepcopy(result.get("access") or {})
+    return {
+        "schema_version": 1,
+        "last_check": deepcopy(previous.get("last_check")),
+        "last_valid_snapshot": deepcopy(previous.get("last_valid_snapshot") or []),
+        "access": access,
+        "vm": {"allocation": access.get("vm", "unknown"),
+               "wake": "unknown", "connection": "unknown"},
+        "usability": {"state": "not_tested", "checked_at": None},
+        "next_action": {"action": access.get("next_action"),
+                        "state": access.get("activation_state"),
+                        "reason": access.get("reason"),
+                        "executable": False},
+    }
+
+
 def normalize_result(value: dict, **updates) -> dict:
     result = deepcopy(value or {})
     result.update(updates)
@@ -34,6 +58,9 @@ def normalize_result(value: dict, **updates) -> dict:
     # 设备作用域的候补单独保留：它不是账号维度，但丢弃它就看不到设备真实状态。
     if isinstance(source_access.get("waitlist_device"), str):
         result["access"]["waitlist_device"] = source_access["waitlist_device"]
+    # 旧记录不补造查询时间或成功证据；新结果显式开启兼容诊断投影。
+    if isinstance(result.get("diagnostics"), dict):
+        result["diagnostics"] = project_diagnostics(result)
     result["retryable"] = False
     result["recoverable"] = (registration == "created" and result.get("credentials") == "stored"
                              and result.get("persistence") != "saved")

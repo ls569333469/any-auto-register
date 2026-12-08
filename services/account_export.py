@@ -174,7 +174,8 @@ def _render_muse_results(accounts: Sequence[Any]) -> str:
             continue
         result = _extra_of(account).get("muse_result") or {}
         from platforms.muse.app_result import normalize_result
-        result = normalize_result(result)
+        from platforms.muse.evidence_redaction import public_projection
+        result = public_projection(normalize_result(result))
         rows.append({"email": getattr(account, "email", ""),
                      "muse_result": {key: result[key] for key in allowed if key in result}})
     return json.dumps(rows, ensure_ascii=False, indent=2)

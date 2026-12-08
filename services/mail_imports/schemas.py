@@ -25,6 +25,7 @@ class MailImportProviderDescriptor(BaseModel):
 
 
 class MailImportSnapshotItem(BaseModel):
+    id: int | None = None
     index: int
     email: str
     mailbox: str = ""
@@ -35,6 +36,7 @@ class MailImportSnapshotItem(BaseModel):
 
 
 class MailImportSnapshotRequest(BaseModel):
+    service_provider: Literal["microsoft_reader"] | None = None
     type: MailImportProviderType
     pool_dir: str = ""
     pool_file: str = ""
@@ -46,6 +48,8 @@ class MailImportSnapshotRequest(BaseModel):
 
 
 class MailImportExecuteRequest(BaseModel):
+    service_provider: Literal["microsoft_reader"] | None = None
+    credential_format: Literal["reader_pipe", "system_four_dash"] = "reader_pipe"
     type: MailImportProviderType
     content: str
     filename: str = ""
@@ -64,6 +68,7 @@ class MailImportExecuteRequest(BaseModel):
 
 
 class MailImportDeleteRequest(BaseModel):
+    service_provider: Literal["microsoft_reader"] | None = None
     type: MailImportProviderType
     email: str
     mailbox: str = ""
@@ -82,6 +87,7 @@ class MailImportDeleteItem(BaseModel):
 
 
 class MailImportBatchDeleteRequest(BaseModel):
+    service_provider: Literal["microsoft_reader"] | None = None
     type: MailImportProviderType
     items: list[MailImportDeleteItem] = Field(default_factory=list)
     pool_dir: str = ""
@@ -94,6 +100,7 @@ class MailImportBatchDeleteRequest(BaseModel):
 
 
 class MailImportSnapshot(BaseModel):
+    service_provider: str | None = None
     type: MailImportProviderType
     label: str
     count: int

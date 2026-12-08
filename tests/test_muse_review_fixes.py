@@ -370,10 +370,12 @@ def test_stop_before_submit_releases_auto_claimed_outlook_row():
         row = session.get(OutlookAccountModel, row_id)
         assert row is not None
         row.status = "in_use"
+        row.claim_id = "fixture-claim-id"
         session.add(row)
         session.commit()
 
-    claimed = MailboxAccount(email="outlook-user@example.test", account_id=str(row_id))
+    claimed = MailboxAccount(email="outlook-user@example.test", account_id=str(row_id),
+                             extra={"claim_id": "fixture-claim-id"})
     mailbox = _ClaimedOutlook(claimed)
     mailbox._pool_account_type = ""
     platform = MusePlatform(config=RegisterConfig(executor_type="headless", extra=PROFILE), mailbox=mailbox)

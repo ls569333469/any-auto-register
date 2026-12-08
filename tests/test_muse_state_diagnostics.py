@@ -8,6 +8,8 @@ from core import db
 from platforms.muse import account_state as st, live_state
 from platforms.muse.app_result import ACCESS_METADATA, DIMENSIONS, normalize_result
 
+pytestmark = pytest.mark.usefixtures('muse_bound_runtime')
+
 
 def activation(**updates):
     body = dict(has_hatch_access=True, has_cleared_acquisition=True,
@@ -146,10 +148,13 @@ def test_refresh_persists_strings_and_updates_only_linked_muse_account(monkeypat
         session.commit()
         ids = [linked.id, unrelated.id, other.id]
     monkeypatch.setattr(live_state.app_storage, "recoverable_credentials", lambda row: {"abra_access_token": "offline"})
-    monkeypatch.setattr(live_state, "call_status", lambda *a, **kw: (200, activation()))
-    def auxiliary(headers, path, query=""):
-        return {"__error__": "timeout"} if "age_verification" in path else {"has_accepted_tos": True}
-    monkeypatch.setattr(live_state, "_call", auxiliary)
+    def status(headers, path, query='', **kwargs):
+        if path.endswith('activation_statuses'):
+            return 200, activation()
+        if 'age_verification' in path:
+            return -1, {'__error__': 'timeout'}
+        return 200, {'has_accepted_tos': True}
+    monkeypatch.setattr(live_state, 'call_status', status)
     result = live_state.refresh_account(attempt_id)
     assert result["state"] == "QUERY_FAILED"
     with Session(db.engine) as session:
@@ -213,7 +218,7 @@ def test_terminal_restriction_does_not_run_mutations(monkeypatch):
             device_id="offline", waterfall_id="offline"))
         session.commit()
     monkeypatch.setattr(repair, "_headers", lambda row: ({"offline": "true"}, {}))
-    monkeypatch.setattr(repair.live_state, "call_status", lambda *a: (403, {"type": "checkpointRequired"}))
+    monkeypatch.setattr(repair.live_state, "call_status", lambda *a, **kw: (403, {"type": "checkpointRequired"}))
     monkeypatch.setattr(repair.live_state, "refresh_account", lambda *a: {"state": "CHECKPOINT_REQUIRED"})
     def forbidden(*a):
         pytest.fail("restriction must be retained for manual handling")
@@ -254,9 +259,9 @@ def test_refresh_api_five_accounts_persists_strings_in_isolated_database(monkeyp
     SQLModel.metadata.create_all(engine)
     monkeypatch.setattr(db, "engine", engine)
     monkeypatch.setattr(live_state.app_storage, "recoverable_credentials", lambda row: {"abra_access_token": "offline"})
-    monkeypatch.setattr(live_state, "call_status", lambda *a, **kw: (200, activation()))
-    monkeypatch.setattr(live_state, "_call", lambda h, path, *a: (
-        {"state": "NOT_REQUIRED"} if "age_verification" in path else {"has_accepted_tos": True}))
+    monkeypatch.setattr(live_state, 'call_status', lambda h, path, *a, **kw: (200,
+        activation() if path.endswith('activation_statuses') else
+        {'state': 'NOT_REQUIRED'} if 'age_verification' in path else {'has_accepted_tos': True}))
     try:
         with Session(engine) as session:
             accounts = []

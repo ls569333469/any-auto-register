@@ -66,7 +66,8 @@ def _valid(body) -> bool:
 
 def build_snapshot(activation=None, tos=None, age=None, *, http_status=200,
                    query_ok=True, has_credentials=True, result_code="",
-                   registration="", tos_supplied=False, age_supplied=False) -> dict:
+                   registration="", tos_supplied=False, age_supplied=False,
+                   tos_http_status=None, age_http_status=None) -> dict:
     """Build one observation from supplied responses; no I/O or old-value merge."""
     raw = activation if isinstance(activation, dict) else {}
     good = query_ok and http_status == 200 and _valid(activation)
@@ -80,12 +81,12 @@ def build_snapshot(activation=None, tos=None, age=None, *, http_status=200,
     else:
         errors.append("activation_query_failed")
     if tos_supplied:
-        access["terms"] = (classify_native_terms_status(tos)["terms"]
-                           if _valid(tos) else "unknown")
-        if not _valid(tos):
+        tos_valid = _valid(tos) and tos_http_status in (None, 200)
+        access["terms"] = (classify_native_terms_status(tos)["terms"] if tos_valid else "unknown")
+        if not tos_valid:
             errors.append("terms_query_failed")
     if age_supplied:
-        if not _valid(age):
+        if not _valid(age) or age_http_status not in (None, 200):
             access["age_verification"] = "unknown"
             errors.append("age_query_failed")
         else:
@@ -105,7 +106,11 @@ def build_snapshot(activation=None, tos=None, age=None, *, http_status=200,
             "http_status": http_status, "has_credentials": bool(has_credentials),
             "result_code": result_code, "registration": registration,
             "activation_valid": good,
-            "age_state": age.get("state") if _valid(age) else None}
+            "age_state": age.get("state") if _valid(age) and age_http_status in (None, 200) else None,
+            "endpoint_http_statuses": {'activation': http_status, 'terms': tos_http_status, 'age': age_http_status},
+            "endpoint_error_types": {
+                'terms': 'checkpointRequired' if isinstance(tos, dict) and tos.get('type') == 'checkpointRequired' else None,
+                'age': 'checkpointRequired' if isinstance(age, dict) and age.get('type') == 'checkpointRequired' else None}}
 
 
 def verdict(snapshot: dict) -> dict:
@@ -121,8 +126,12 @@ def verdict(snapshot: dict) -> dict:
     status = snapshot.get("http_status", 200)
     add(snapshot.get("registration") != "created" and
         str(snapshot.get("result_code") or "").startswith("registrationBlocked"), "NOT_CREATED")
-    add(not snapshot.get("has_credentials", True) or status == 401, "CREDENTIAL_LOST")
-    add(status == 403 and raw.get("type") == "checkpointRequired", "CHECKPOINT_REQUIRED")
+    statuses = snapshot.get('endpoint_http_statuses') or {}
+    types = snapshot.get('endpoint_error_types') or {}
+    add(not snapshot.get("has_credentials", True) or status == 401 or 401 in statuses.values(), "CREDENTIAL_LOST")
+    add(status == 403 and raw.get("type") == "checkpointRequired" or any(
+        statuses.get(key) == 403 and types.get(key) == 'checkpointRequired' for key in ('terms', 'age')),
+        "CHECKPOINT_REQUIRED")
     add(bool(snapshot.get("errors")) or not snapshot.get("activation_valid", True), "QUERY_FAILED")
     if raw and any(type(raw.get(key)) is not bool for key in (
             "has_hatch_access", "has_cleared_acquisition",

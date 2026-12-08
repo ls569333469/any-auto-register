@@ -79,12 +79,23 @@ def _public_meta(meta) -> dict:
     if RECOVERY_META_KEY in out:
         out.pop(RECOVERY_META_KEY, None)
         out["recoverable_result"] = True
+    # 只清理Muse的专属结果；其他平台/共享任务元数据保持原契约。
+    if isinstance(out.get("muse_result"), dict) or isinstance(out.get("muse_attempts"), list):
+        from platforms.muse.evidence_redaction import public_projection
+        if isinstance(out.get("muse_result"), dict):
+            out["muse_result"] = public_projection(out["muse_result"])
+        if isinstance(out.get("muse_attempts"), list):
+            out["muse_attempts"] = [public_projection(item) for item in out["muse_attempts"]
+                                    if isinstance(item, dict)]
     return out
 
 
 def _public_snapshot(snapshot: dict) -> dict:
     normalized = _normalize_snapshot(snapshot)
     normalized["meta"] = _public_meta(normalized.get("meta"))
+    if normalized.get("platform") == "muse":
+        from platforms.muse.evidence_redaction import project_embedded_results
+        return project_embedded_results(normalized)
     return normalized
 
 
@@ -362,6 +373,7 @@ def _normalize_snapshot(snapshot: dict) -> dict:
         "progress": str(snapshot.get("progress") or "0/0"),
         "logs": snapshot.get("logs") if isinstance(snapshot.get("logs"), list) else [],
         "success": int(snapshot.get("success") or 0),
+        "incomplete": int(snapshot.get("incomplete") or 0),
         "registered": int(snapshot.get("registered") or 0),
         "skipped": int(snapshot.get("skipped") or 0),
         "errors": snapshot.get("errors") if isinstance(snapshot.get("errors"), list) else [],
@@ -385,6 +397,7 @@ def _task_run_to_snapshot(row: TaskRunModel) -> dict:
             "progress": row.progress,
             "logs": _json_loads(row.logs_json, []),
             "success": row.success,
+            "incomplete": int(getattr(row, "incomplete", 0) or 0),
             "registered": row.registered,
             "skipped": row.skipped,
             "errors": _json_loads(row.errors_json, []),
@@ -412,6 +425,7 @@ def _upsert_task_run(snapshot: dict) -> None:
                 total=normalized["total"],
                 progress=normalized["progress"],
                 success=normalized["success"],
+                incomplete=normalized["incomplete"],
                 registered=normalized["registered"],
                 skipped=normalized["skipped"],
                 error=normalized["error"],
@@ -431,6 +445,7 @@ def _upsert_task_run(snapshot: dict) -> None:
             row.total = normalized["total"]
             row.progress = normalized["progress"]
             row.success = normalized["success"]
+            row.incomplete = normalized["incomplete"]
             row.registered = normalized["registered"]
             row.skipped = normalized["skipped"]
             row.error = normalized["error"]
@@ -564,6 +579,9 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
     req_data = req.model_dump()
     req_data["extra"] = deepcopy(req_data.get("extra") or {})
     prepared = RegisterTaskRequest(**req_data)
+    # Reader 密钥和私有对象仅由服务端加载；不接受表单覆写或保存到任务资料。
+    prepared.extra = {k: v for k, v in prepared.extra.items()
+                      if k not in {"_reader_config", "microsoft_reader_api_key", "microsoft_reader_api_key_cipher"}}
     prepared.platform = str(prepared.platform or "").strip().lower()
 
     if not is_platform_enabled(prepared.platform):
@@ -591,32 +609,37 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
                 raise HTTPException(400, "人工接码需要指定邮箱")
             from platforms.muse.app_transport import validate_transport
             try:
-                # 默认 tigon：与 App 同栈，服务端不触发 CCV/年龄核验。native 为服务器备选。
+                # 仅校验现有适配器；使用模块转发不代表服务端免核验。
                 validate_transport(prepared.extra.get("muse_transport", "tigon"))
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from None
-        # 自动注册模式下，姓名与生日由引擎按账号随机生成，
-        # 因此这里不能强制要求填写；只有显式关闭自动资料时才校验。
-        # 与「自动批量注册」保持一致：手动单条注册若未显式指定，也走同一套激活链。
-        # 依据 tools/registration_path_diff.py：此前手动缺 muse_activate / muse_set_assistant_name，
-        # 导致只建号不激活（accept_tos / waitlist/join / wearables / lease_vm 全都不执行）。
+        # 用户资料与网络出口独立；在创建任务或领取邮箱前严格校验。
+        from platforms.muse.registration_options import parse_bool, requested_region, execution_origin
         muse_extra = prepared.extra
         muse_extra.setdefault("muse_activate", True)
         muse_extra.setdefault("muse_set_assistant_name", True)
         muse_extra.setdefault("muse_auto_terms", True)
-        muse_extra.setdefault("muse_auto_profile", True)
-        muse_extra.setdefault("muse_send_region", 0)
-        muse_extra.setdefault("muse_birth_year_min", 1988)
-        muse_extra.setdefault("muse_birth_year_max", 1999)
+        muse_extra.setdefault("muse_auto_profile", False)
+        muse_extra.setdefault("muse_send_region", False)
+        try:
+            if prepared.executor_type == 'protocol':
+                from platforms.muse.module_endpoint import resolve_task_endpoint
+                execution_origin(muse_extra)
+                muse_extra['muse_module_url'] = resolve_task_endpoint(muse_extra)
+            for key in ("muse_activate", "muse_set_assistant_name", "muse_auto_terms",
+                        "muse_auto_profile", "muse_send_region", "muse_skip_device_exit_probe",
+                        "muse_attest_software",
+                        "muse_debug_raw_capture",
+                        "muse_attest_force"):
+                if key in muse_extra:
+                    muse_extra[key] = parse_bool(muse_extra[key], name=key)
+            requested_region(muse_extra)
+            if muse_extra["muse_auto_profile"]:
+                raise ValueError("Muse注册需要明确提供姓名和生日，不能自动生成资料")
+            validate_profile(muse_extra)
+        except (ValueError, NonRetryableRegisterError) as exc:
+            raise HTTPException(400, str(exc)) from None
         prepared.extra = muse_extra
-        auto_profile = prepared.extra.get("muse_auto_profile", True)
-        if isinstance(auto_profile, str):
-            auto_profile = auto_profile.strip().lower() in ("1", "true", "yes", "on")
-        if not auto_profile:
-            try:
-                validate_profile(prepared.extra)
-            except NonRetryableRegisterError as exc:
-                raise HTTPException(400, str(exc)) from None
 
     mail_provider = prepared.extra.get("mail_provider") or config_store.get(
         "mail_provider", ""
@@ -804,6 +827,7 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
     _task_store.mark_running(task_id)
     _persist_task_snapshot(task_id)
     success = 0
+    incomplete = 0
     skipped = 0
     errors = []
     start_gate_lock = threading.Lock()
@@ -846,6 +870,7 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                 task_id,
                 status="failed",
                 success=success,
+                incomplete=incomplete,
                 registered=0,
                 skipped=skipped,
                 errors=errors,
@@ -892,12 +917,21 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
             {k: v for k, v in req.extra.items() if v is not None and v != ""}
         )
 
+        # 私有配置只在运行内存持有，不进入 req.extra 或公开任务快照。
+        _reader_config = None
+        if _base_extra.get("mail_provider") == "microsoft_reader" and not (
+            req.platform == "muse" and req.executor_type == "protocol" and _base_extra.get("muse_otp_mode") == "manual"
+        ):
+            from services.mail_reader.config import load_config
+            _reader_config = load_config()
+        _base_extra = {k: v for k, v in _base_extra.items() if not k.startswith("microsoft_reader_")}
+
         def _build_mailbox(proxy: Optional[str]):
             if req.platform == "muse" and req.executor_type == "protocol" and _base_extra.get("muse_otp_mode") == "manual":
                 return None
             return create_mailbox(
                 provider=_base_extra.get("mail_provider", "luckmail"),
-                extra=_base_extra,
+                extra={**_base_extra, "_reader_config": _reader_config},
                 proxy=proxy,
             )
 
@@ -1125,6 +1159,11 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     mail_provider = merged_extra.get("mail_provider", "")
                     if mail_provider:
                         account.extra.setdefault("mail_provider", mail_provider)
+                    if mail_provider == "microsoft_reader" and _reader_config is not None:
+                        reader_account = getattr(_mailbox, "last_account", None)
+                        if reader_account:
+                            account.extra.update(mailbox_pool_account_id=reader_account.account_id, mailbox_pool_kind="microsoft_oauth",
+                                                 microsoft_reader_config_revision=_reader_config.revision)
                     if mail_provider == "luckmail" and req.platform == "chatgpt":
                         mailbox_token = getattr(_mailbox, "_token", "") or ""
                         if mailbox_token:
@@ -1182,7 +1221,25 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     )
                 if _proxy and not _use_shifter_exit:
                     _proxy_pool.report_success(_proxy)
-                _log(task_id, f"[OK] 注册成功: {account.email}")
+                # 用户 2026-12-08 定义：只有开通 VM 才算成功；年龄核验、白名单、仅建号都不算。
+                _muse_now = (account.extra or {}).get("muse_result") or {}
+                _access_now = _muse_now.get("access") or {}
+                _vm_state = _access_now.get("vm")
+                _vm_ok = (_vm_state == "provisioned" or _access_now.get("has_provisioned_vm") is True)
+                if req.platform == "muse" and req.executor_type == "protocol" and not _vm_ok:
+                    _account_state = getattr(account.status, "value", str(account.status))
+                    _log(task_id, f"[未完成] 账号已创建但未开通VM: {account.email} 状态={_account_state} vm={_vm_state}")
+                    _save_task_log(req.platform, account.email, "incomplete", detail={
+                        "task_id": task_id, "account_status": _account_state,
+                        "vm_state": _vm_state, "result_code": _muse_now.get("result_code"),
+                        "muse_result": _muse_now})
+                    return AttemptResult.incomplete(
+                        f"账号已创建但未开通VM（{_account_state}）", email=current_email,
+                        result_code="vm_not_provisioned",
+                        detail={"task_id": task_id, "stage": "account_persist",
+                                "account_status": _account_state, "vm_state": _vm_state,
+                                "muse_result": _muse_now})
+                _log(task_id, f"[OK] 注册成功: {account.email}（已开通VM）")
                 _save_task_log(req.platform, account.email, "success", detail={
                     "task_id": task_id,
                     "account_status": account.status.value,
@@ -1362,6 +1419,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                     continue
                 if result.outcome == AttemptOutcome.SUCCESS:
                     success += 1
+                elif result.outcome == AttemptOutcome.INCOMPLETE:
+                    incomplete += 1
                 elif result.outcome == AttemptOutcome.SKIPPED:
                     skipped += 1
                 elif result.outcome == AttemptOutcome.STOPPED:
@@ -1371,7 +1430,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
                 _task_store.update_counters(
                     task_id,
                     success=success,
-                    registered=success + skipped + len(errors),
+                    incomplete=incomplete,
+                    registered=success + incomplete + skipped + len(errors),
                 )
                 _persist_task_snapshot(task_id)
                 if stopped or control.is_stop_requested():
@@ -1388,7 +1448,8 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
             task_id,
             status="failed",
             success=success,
-            registered=success + skipped + len(errors),
+            incomplete=incomplete,
+            registered=success + incomplete + skipped + len(errors),
             skipped=skipped,
             errors=errors,
             error=str(e),
@@ -1400,16 +1461,17 @@ def _run_register(task_id: str, req: RegisterTaskRequest):
     final_status = "stopped" if control.is_stop_requested() or stopped else "done"
     if final_status == "stopped":
         summary = (
-            f"任务已停止: 成功 {success} 个, 跳过 {skipped} 个, 失败 {len(errors)} 个"
+            f"任务已停止: 成功(已开VM) {success} 个, 未完成 {incomplete} 个, 跳过 {skipped} 个, 失败 {len(errors)} 个"
         )
     else:
-        summary = f"完成: 成功 {success} 个, 跳过 {skipped} 个, 失败 {len(errors)} 个"
+        summary = f"完成: 成功(已开VM) {success} 个, 未完成 {incomplete} 个, 跳过 {skipped} 个, 失败 {len(errors)} 个"
     _log(task_id, summary)
     _task_store.finish(
         task_id,
         status=final_status,
         success=success,
-        registered=success + skipped + len(errors),
+        incomplete=incomplete,
+        registered=success + incomplete + skipped + len(errors),
         skipped=skipped,
         errors=errors,
     )
@@ -1461,6 +1523,7 @@ def _run_account_batch_task(
 
     total = len(account_ids)
     success = 0
+    incomplete = 0
     skipped = 0
     errors: list[str] = []
     stopped = False
@@ -1550,6 +1613,8 @@ def _run_account_batch_task(
                     continue
                 if result.outcome == AttemptOutcome.SUCCESS:
                     success += 1
+                elif result.outcome == AttemptOutcome.INCOMPLETE:
+                    incomplete += 1
                 elif result.outcome == AttemptOutcome.SKIPPED:
                     skipped += 1
                 elif result.outcome == AttemptOutcome.STOPPED:
@@ -1559,7 +1624,7 @@ def _run_account_batch_task(
                 _task_store.update_counters(
                     task_id,
                     success=success,
-                    registered=success + skipped + len(errors),
+                    registered=success + incomplete + skipped + len(errors),
                 )
                 _persist_task_snapshot(task_id)
                 if stopped or control.is_stop_requested():
@@ -1573,7 +1638,8 @@ def _run_account_batch_task(
             task_id,
             status="failed",
             success=success,
-            registered=success + skipped + len(errors),
+            incomplete=incomplete,
+            registered=success + incomplete + skipped + len(errors),
             skipped=skipped,
             errors=errors,
             error=str(e),
@@ -1589,7 +1655,8 @@ def _run_account_batch_task(
         task_id,
         status=final_status,
         success=success,
-        registered=success + skipped + len(errors),
+        incomplete=incomplete,
+        registered=success + incomplete + skipped + len(errors),
         skipped=skipped,
         errors=errors,
     )

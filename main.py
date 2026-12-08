@@ -97,24 +97,22 @@ async def lifespan(app: FastAPI):
             print(f"[WARN] Muse 批量续跑失败: {type(exc).__name__}")
     else:
         print("[MUSE] 自动续跑与定时推进已关闭；保留手动状态查询")
-    # Muse 账号推进循环：每 2 分钟补齐条款/穿戴/VM，并回写真实状态
-    def muse_advance_loop():
-        import time as _time
-        while True:
-            _time.sleep(120)
-            try:
-                from platforms.muse.advance import advance_pending
-                counts = advance_pending(limit=40)
-                if counts:
-                    print(f"[MUSE] 定时推进: {counts}")
-            except Exception as exc:  # noqa: BLE001
-                print(f"[WARN] Muse 定时推进失败: {type(exc).__name__}")
-
-    import threading as _threading
-    if muse_jobs:
-        _threading.Thread(target=muse_advance_loop, name="muse_advance_loop", daemon=True).start()
+    # 自动推进循环已移除（2026-12-08 用户要求）：
+    # 新注册流程自己会逐步推进；历史账号状态由用户手动「刷新真实状态」触发。
+    # 此前每 120 秒自动扫最新 40 条 attempt 刷新，属于用户未授权的后台活动，
+    # 且定时调用不传 allowed_actions，所谓「补齐条款/穿戴/VM」并未发生。
     from services.solver_manager import start_async
     start_async()
+    # 设备出口转发：设备侧 http_proxy 指向 10.0.2.2:18900，转发到 Shifter。
+    # 必须由后端进程托管——独立脚本静默死亡会让 MuMu 直接断网且难以定位。
+    try:
+        from core.shifter_forwarder import start_daemon as _start_forwarder, stats as _forwarder_stats
+        if _start_forwarder():
+            print("[OK] 设备出口转发已启动（127.0.0.1:18900 → Shifter）")
+        else:
+            print(f"[OK] 设备出口转发已在运行: {_forwarder_stats()}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] 设备出口转发启动失败（设备将无法出网）: {type(exc).__name__}: {exc}")
     yield
     from core.scheduler import scheduler as _scheduler
     _scheduler.stop()

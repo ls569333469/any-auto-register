@@ -67,7 +67,7 @@ with account_guard('crash'):
     assert _try_lock("crash") == "acquired"
 
 
-def test_refresh_repair_and_advance_share_the_same_lock(monkeypatch):
+def test_refresh_repair_and_advance_share_the_same_lock(monkeypatch, muse_bound_runtime):
     from platforms.muse import live_state, repair, advance
     # The wrappers must return before opening a DB session or querying any service.
     def forbidden(*a, **kw):

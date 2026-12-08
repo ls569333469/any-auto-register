@@ -37,6 +37,51 @@ def interaction_requirements(data):
             for kind in kinds]
 
 
+#: 允许写入证据的 attestation_request 顶层标量键（协议元数据，不含 nonce/证书等载荷）。
+_CHALLENGE_SCALAR_KEYS = ("type", "kind", "attestation_type", "algorithm", "version",
+                          "format", "method", "provider", "mode")
+#: 只记长度、不记内容的键（可能是 nonce/challenge/证书链）。
+_CHALLENGE_LENGTH_KEYS = ("nonce", "challenge", "payload", "certificate_chain", "key_alias")
+
+
+def _length_of(value):
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, (list, tuple)):
+        return len(value)
+    if isinstance(value, dict):
+        return len(value)
+    return None
+
+
+def challenge_diagnostic(data):
+    """把服务端返回的交互要求压成可落盘的固定形状，供诊断使用。
+
+    响应体本身含令牌与会话，不能整体留档（P72-12）；但不知道 challenge 是什么类型
+    就无法判断官方证明能否满足（P72-16）。这里只保留：顶层键名、challenge 内部键名、
+    少量协议标量，以及可能含载荷的键的**长度**。不保留任何原始值。
+    """
+    if not isinstance(data, dict):
+        return None
+    present = sorted(str(key) for key, value in data.items() if value is not None)
+    request = data.get("attestation_request")
+    diagnostic = {"present_keys": present, "attestation_request_present": request is not None}
+    if isinstance(request, dict):
+        diagnostic["attestation_keys"] = sorted(str(key) for key in request)
+        for key in _CHALLENGE_SCALAR_KEYS:
+            value = request.get(key)
+            if type(value) in (str, bool, int):
+                diagnostic[f"scalar_{key}"] = value if not isinstance(value, str) else value[:40]
+        for key in _CHALLENGE_LENGTH_KEYS:
+            length = _length_of(request.get(key))
+            if length is not None:
+                diagnostic[f"length_{key}"] = length
+    elif isinstance(request, (str, list)):
+        diagnostic["attestation_request_shape"] = type(request).__name__
+        diagnostic["length_attestation_request"] = len(request)
+    return diagnostic
+
+
 def public_error_message(server_type=None, *, unknown=False, requirements=(), result_code=None):
     if result_code == "terms_declined":
         return "用户拒绝当前条款，未提交开户。"

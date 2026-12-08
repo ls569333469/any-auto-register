@@ -33,12 +33,17 @@ def main():
         extra = config_store.get_all()
         mailbox = create_mailbox(provider, extra)
         source = "yyds_maliapi"
-    elif provider in {"outlook", "microsoft_oauth", "pool"}:
+    elif provider in {"outlook", "microsoft", "microsoft_oauth", "pool"}:
         mailbox = OutlookMailbox()
         source = "outlook_pool"
+    elif provider == "microsoft_reader":
+        mailbox = create_mailbox(provider, config_store.get_all())
+        source = "microsoft_reader"
     else:
         raise SystemExit(f"不支持的邮箱来源: {provider}")
 
+    if (args.runtime / "mailbox-claim.json").exists():
+        raise SystemExit("已有邮箱领取记录，请先核对本轮结果，未覆盖或重复领取")
     account = mailbox.get_email()
     email = account.email
     extra_info = dict(getattr(account, "extra", None) or {})
@@ -47,23 +52,28 @@ def main():
         "email_masked": _mask(email),
         "domain": email.split("@")[-1],
         "provider": source,
-        "account_id": str(getattr(account, "account_id", "") or ""),
+        "account_id": str(getattr(account, "account_id", "") or "") if source != "yyds_maliapi" else "",
         "account_type": extra_info.get("account_type", ""),
-        "mailbox_extra": {k: v for k, v in extra_info.items() if isinstance(v, str)},
+        "claim_id": extra_info.get("claim_id", ""),
+        "config_revision": extra_info.get("config_revision", ""),
         "claimed_at_utc": time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()),
         "baseline_ids": [],
         "baseline_error": None,
     }
+    record["baseline_started_at"] = time.time()
     try:
-        record["baseline_ids"] = sorted(str(i) for i in mailbox.get_current_ids(account))
-    except Exception as exc:  # 基线失败不影响领取事实，后续按无基线处理
-        record["baseline_error"] = type(exc).__name__
+        record["baseline_ids"] = sorted(str(i) for i in mailbox.get_registration_message_ids(account))
+        if source == "microsoft_reader":
+            record.update(mailbox.export_baseline(account))
+    except Exception:
+        # 严格基线失败时不保存可继续发码的 claim。
+        raise SystemExit("邮箱基线建立失败，未生成可继续发码的领取记录") from None
 
     args.runtime.mkdir(parents=True, exist_ok=True)
     (args.runtime / "mailbox-claim.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({k: v for k, v in record.items()
-                      if k not in {"email", "baseline_ids", "account_id"}},
+                      if k not in {"email", "baseline_ids", "account_id", "claim_id"}},
                      ensure_ascii=False, indent=2))
 
 

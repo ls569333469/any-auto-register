@@ -10,6 +10,7 @@ type MailImportSelectionType = MailImportSource
 
 interface MailImportPanelProps {
   form: FormInstance
+  serviceProvider?: "microsoft_reader"
 }
 
 interface MailImportProviderDescriptor {
@@ -31,6 +32,7 @@ interface MailImportDisplayProvider extends Omit<MailImportProviderDescriptor, '
 
 interface MailImportSnapshotItem {
   index: number
+  id?: number
   email: string
   mailbox: string
   enabled?: boolean | null
@@ -182,8 +184,10 @@ function buildResultMessage(result: MailImportResult) {
   return `导入完成：成功 ${result.summary.success} / 失败 ${result.summary.failed}`
 }
 
-export default function MailImportPanel({ form }: MailImportPanelProps) {
+export default function MailImportPanel({ form, serviceProvider }: MailImportPanelProps) {
   const { message } = App.useApp()
+  const reader = serviceProvider === 'microsoft_reader'
+  const [credentialFormat, setCredentialFormat] = useState('reader_pipe')
   const currentMailProvider = String(Form.useWatch('mail_provider', form) || '')
   const storedMailImportSource = useStoredMailImportSource(form)
   const watchedPoolDir = String(Form.useWatch('applemail_pool_dir', form) || 'mail')
@@ -211,13 +215,13 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
   )
   const selectedProvider = providerMap.get(selectedType) ?? null
   const selectedApiType = selectedProvider?.apiType ?? toImportApiType(selectedType)
-  const supportsAliasSplit = selectedApiType === 'microsoft'
+  const supportsAliasSplit = !reader && selectedApiType === 'microsoft'
   const preferredImportType = useMemo(
-    () => resolvePreferredImportType(currentMailProvider, storedMailImportSource),
+    () => reader ? 'outlook' as const : resolvePreferredImportType(currentMailProvider, storedMailImportSource),
     [storedMailImportSource, currentMailProvider],
   )
   const snapshot = useMemo(
-    () => filterSnapshotBySelection(rawSnapshot, selectedType),
+    () => reader ? rawSnapshot : filterSnapshotBySelection(rawSnapshot, selectedType),
     [rawSnapshot, selectedType],
   )
   const tableData = useMemo(
@@ -250,7 +254,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
     try {
       const data = await apiFetch('/mail-imports/providers') as { items?: MailImportProviderDescriptor[] }
       const items = Array.isArray(data.items) ? data.items.filter((item) => isSupportedImportType(item.type)) : []
-      const displayProviders = buildDisplayProviders(items)
+      const displayProviders = buildDisplayProviders(items).filter(item => !reader || item.type === 'outlook')
       setProviders(displayProviders)
 
       const available = new Set(displayProviders.map((item) => item.type))
@@ -272,6 +276,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
     try {
       const apiType = toImportApiType(providerType)
       const params = new URLSearchParams({ type: apiType })
+      if (reader) params.set("service_provider", "microsoft_reader")
       if (apiType === 'applemail') {
         if (watchedPoolDir.trim()) {
           params.set('pool_dir', watchedPoolDir.trim())
@@ -320,6 +325,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
       const apiType = toImportApiType(selectedType)
       const body: Record<string, unknown> = {
         type: apiType,
+        ...(reader ? { service_provider: "microsoft_reader" } : {}),
         content: payload,
         enabled: true,
         bind_to_config: true,
@@ -334,6 +340,11 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
         body.alias_include_original = aliasIncludeOriginal
       }
 
+      if (reader) {
+        body.service_provider = 'microsoft_reader'
+        body.credential_format = credentialFormat
+        body.alias_split_enabled = false
+      }
       const response = await apiFetch('/mail-imports', {
         method: 'POST',
         body: JSON.stringify(body),
@@ -341,10 +352,13 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
 
       setResult(response)
       setRawSnapshot(response.snapshot)
-      setContent('')
+      if (!response.summary.failed) setContent('')
       setFilename('')
 
-      if (response.type === 'applemail') {
+      if (reader) {
+        if (response.meta.service_provider !== 'microsoft_reader') throw new Error('邮箱服务返回不一致')
+        form.setFieldsValue({ mail_provider: 'microsoft_reader' })
+      } else if (response.type === 'applemail') {
         form.setFieldsValue({
           mail_provider: 'mail_import',
           mail_import_source: 'applemail',
@@ -370,6 +384,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
   }
 
   const handleTypeChange = (value: MailImportSelectionType) => {
+    if (reader) return
     setSelectedType(value)
     form.setFieldsValue({
       mail_provider: 'mail_import',
@@ -387,6 +402,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
     try {
       const body: Record<string, unknown> = {
         type: apiType,
+        ...(reader ? { service_provider: "microsoft_reader" } : {}),
         email,
       }
 
@@ -430,6 +446,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
     try {
       const body: Record<string, unknown> = {
         type: apiType,
+        ...(reader ? { service_provider: "microsoft_reader" } : {}),
         items: selectedItems.map((item) => ({
           email: item.email,
           mailbox: item.mailbox || '',
@@ -467,6 +484,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
         try {
           const body: Record<string, unknown> = {
             type: apiType,
+        ...(reader ? { service_provider: "microsoft_reader" } : {}),
             email: item.email,
           }
 
@@ -578,13 +596,26 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
       )
     }
 
+    if (reader) {
+      const enabledIndex = baseColumns.findIndex(column => column.key === 'enabled')
+      if (enabledIndex >= 0) baseColumns.splice(enabledIndex, 1)
+    }
+    if (reader) baseColumns.push({
+      title: '启用', key: 'enabled', width: 80,
+      render: (_: unknown, item: MailImportSnapshotItem) => <Switch checked={!!item.enabled} disabled={item.status === 'in_use'} onChange={async enabled => {
+        try {
+          await apiFetch('/mail-imports/microsoft-reader/enabled', {method: 'POST', body: JSON.stringify({pool_account_id: item.id, enabled})})
+          await loadSnapshot(selectedType)
+        } catch (error) { message.error(error instanceof Error ? error.message : '共享池状态更新失败') }
+      }} />,
+    } as never)
     baseColumns.push({
       title: '操作',
       key: 'action',
       width: 90,
       render: (_: unknown, item: MailImportSnapshotItem) => (
         <Popconfirm
-          title="确认删除这个邮箱吗？"
+          title={reader ? "从共享邮箱池删除？其他服务也将失去该条凭据" : "确认删除这个邮箱吗？"}
           description={item.email}
           okText="删除"
           cancelText="取消"
@@ -595,6 +626,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
             danger
             type="link"
             size="small"
+            disabled={item.status === "in_use"}
             loading={deletingEmail === item.email}
             style={{ paddingInline: 0 }}
           >
@@ -609,8 +641,8 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
 
   return (
     <Card
-      title="邮箱导入"
-      extra={(
+      title={reader ? "Microsoft Reader · 邮箱导入及库存" : "邮箱导入"}
+      extra={reader ? null : (
         <Select
           value={selectedType}
           onChange={handleTypeChange}
@@ -625,10 +657,17 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
       style={{ marginBottom: 16 }}
     >
       <Space direction="vertical" style={{ width: '100%' }} size={12}>
+        {reader && <>
+          <Alert type="info" message="与微软导入服务共享 OAuth 库存。删除会使其他服务失去该条本地凭据；切换服务不会删除邮箱。" />
+          <Select aria-label="Reader 凭据格式" value={credentialFormat} onChange={setCredentialFormat} style={{width: '100%'}} options={[
+            {value: 'reader_pipe', label: 'Reader 格式：邮箱|密码（可空）|refresh_token|client_id'},
+            {value: 'system_four_dash', label: '本系统格式：邮箱----密码（可空）----client_id----refresh_token'},
+          ]} />
+        </>}
         <Typography.Text type="secondary">
-          {selectedProvider?.description || '通过统一导入接口，将内容导入到对应邮箱账号池。'}
+          {reader ? '使用已保存的 Microsoft Reader 检测邮箱，只导入 Outlook/Hotmail OAuth 凭据。' : selectedProvider?.description || '通过统一导入接口，将内容导入到对应邮箱账号池。'}
         </Typography.Text>
-        {selectedProvider?.helper_text ? (
+        {!reader && selectedProvider?.helper_text ? (
           <Typography.Text type="secondary">{selectedProvider.helper_text}</Typography.Text>
         ) : null}
 
@@ -681,7 +720,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
           value={content}
           onChange={(event) => setContent(event.target.value)}
           rows={10}
-          placeholder={selectedProvider?.content_placeholder || ''}
+          placeholder={reader ? (credentialFormat === 'reader_pipe' ? '邮箱|密码（可空）|M.开头的refresh_token|client_id（GUID）' : '邮箱----密码（可空）----client_id（GUID）----M.开头的refresh_token') : selectedProvider?.content_placeholder || ''}
           style={{ fontFamily: 'monospace' }}
         />
 
@@ -719,7 +758,7 @@ export default function MailImportPanel({ form }: MailImportPanelProps) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Tag color="blue">
-            {selectedType === 'applemail'
+            {reader ? `共享 OAuth 库存：${snapshot?.count || 0} 个（不代表全部已通过 Reader 验证）` : selectedType === 'applemail'
               ? `已导入: ${snapshot?.count || 0} 个邮箱`
               : `当前预览匹配: ${snapshot?.items.length || 0}${rawSnapshot?.truncated ? ` / 总池 ${rawSnapshot?.count || 0}` : ''}`}
           </Tag>

@@ -3,15 +3,16 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, Checkbox, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Statistic, Table, Tabs, Tag, Tooltip, Typography, message } from 'antd'
 import { PlusOutlined, ReloadOutlined, DownloadOutlined } from '@ant-design/icons'
 import { apiFetch } from '@/lib/utils'
-import { museBirthdateSummary, museLabel, museRegisterRequest, parseMuseExtra, type MuseProfile, type MuseResult, type MuseTaskMetadata } from '@/lib/muse'
-import { MuseBirthdatePreview, MuseTransportField } from '@/components/MuseProtocolFields'
+import { formatMuseTimestamp } from '@/lib/museTime'
+import { museBirthdateSummary, museLabel, museRegisterRequest, parseMuseExtra, type MuseProfile, type MuseResult, type MuseTaskMetadata, type MuseProtocolStatus } from '@/lib/muse'
+import { MuseBirthdatePreview, MuseTransportField, MuseCapabilitySummary } from '@/components/MuseProtocolFields'
 import { MuseResultPanel } from '@/components/MuseResultPanel'
+import { MuseNodeControlPanel } from '@/components/MuseNodeControlPanel'
 import { TaskLogPanel } from '@/components/TaskLogPanel'
 
 interface AccountRow { id: number; email: string; created_at: string; extra_json: string; platform: string }
 interface TaskRow { id: string; platform: string; status: string; created_at: number; meta?: MuseTaskMetadata }
 interface Stats { total: number; recoverable?: number; muse_dimensions?: Record<string, Record<string, number>> }
-interface ProtocolStatus { app_protocol_enabled: boolean; result_schema_version?: number }
   const initialProfile = { mailbox_mode: 'auto' as const, muse_accept_terms: false, muse_transport: 'tigon' as const }
 const textCopy = (value?: string) => value ? <Typography.Text copyable style={{ fontFamily: 'monospace', fontSize: 11, overflowWrap: 'anywhere' }}>{value}</Typography.Text> : <Typography.Text type="secondary">未记录</Typography.Text>
 const resultOf = (row: AccountRow) => parseMuseExtra(row.extra_json).muse_result
@@ -56,12 +57,13 @@ export default function MuseAccounts() {
   const [tasks, setTasks] = useState<TaskRow[]>([])
   const [recovery, setRecovery] = useState<MuseResult[]>([])
   const [stats, setStats] = useState<Stats>({ total: 0 })
-  const [protocol, setProtocol] = useState<ProtocolStatus | null>(null)
+  const [protocol, setProtocol] = useState<MuseProtocolStatus | null>(null)
   const [query, setQuery] = useState('')
   const [stateFilter, setStateFilter] = useState('')
   const [taskFilter, setTaskFilter] = useState('')
   const [list, setList] = useState('saved')
   const [page, setPage] = useState(1)
+  const [createdOrder, setCreatedOrder] = useState<'ascend' | 'descend'>('descend')
   const [total, setTotal] = useState(0)
   const [selected, setSelected] = useState<React.Key[]>([])
   const [refreshing, setRefreshing] = useState(false)
@@ -74,6 +76,8 @@ export default function MuseAccounts() {
   const [submitting, setSubmitting] = useState(false)
   const [taskId, setTaskId] = useState<string | null>(null)
   const [detail, setDetail] = useState<MuseResult | null>(null)
+  const [detailProvider, setDetailProvider] = useState('')
+  const [detailAccountId, setDetailAccountId] = useState<number | null>(null)
   const [repairPreview, setRepairPreview] = useState<{ accountId: number; email: string; result: { before?: string; after?: string; planned_actions?: string[]; preflight?: { ok?: boolean; error?: string }; error?: string; outcome?: string; ok?: boolean; steps?: { ok?: boolean; error?: string }[] } } | null>(null)
   const [repairWorking, setRepairWorking] = useState(false)
   const [error, setError] = useState('')
@@ -89,7 +93,7 @@ export default function MuseAccounts() {
     try {
       const search = new URLSearchParams({ platform: 'muse', query, muse_state: stateFilter })
       const [rows, nextStats, attempts, nextTasks, capabilities] = await Promise.all([
-        apiFetch(`/accounts?${search}&page=${page}&page_size=20`), apiFetch(`/accounts/stats?${search}`),
+        apiFetch(`/accounts?${search}&page=${page}&page_size=20&sort_by=created_at&sort_order=${createdOrder === 'ascend' ? 'asc' : 'desc'}`), apiFetch(`/accounts/stats?${search}`),
         apiFetch(`/muse/attempts?recoverable=true&query=${encodeURIComponent(query)}`),
         apiFetch('/tasks?platform=muse'), apiFetch('/muse/status'),
       ])
@@ -102,7 +106,7 @@ export default function MuseAccounts() {
     } finally {
       if (mounted.current && version === generation.current) setLoading(false)
     }
-  }, [page, query, stateFilter])
+  }, [page, query, stateFilter, createdOrder])
   useEffect(() => { const timer = setTimeout(() => void load(), 180); return () => clearTimeout(timer) }, [load])
   useEffect(() => { setPage(1); setSelected([]) }, [query, stateFilter, list])
   useEffect(() => {
@@ -124,24 +128,32 @@ export default function MuseAccounts() {
     refreshLock.current = true; stopRefresh.current = false
     setRefreshing(true); setRefreshErrors([])
     let completed = 0, updated = 0, failed = 0, skipped = 0
+    let progressTimer: ReturnType<typeof setInterval> | undefined
     try {
       for (const id of ids) {
         if (stopRefresh.current || !mounted.current) break
-        setRefreshProgress(`正在查询 ${completed + 1}/${ids.length}：${accounts.find(row => row.id === id)?.email || `账号 #${id}`}（单账号可能需要约 2 分钟）`)
+        const started = Date.now()
+        const updateProgress = () => {
+          if (mounted.current) setRefreshProgress(`${stopRefresh.current ? '正在停止：当前查询结束后停止后续查询；' : ''}正在查询 ${completed + 1}/${ids.length}：${accounts.find(row => row.id === id)?.email || `账号 #${id}`}，已等待 ${Math.floor((Date.now() - started) / 1000)} 秒；端点结果将在返回后显示`)
+        }
+        updateProgress()
+        progressTimer = setInterval(updateProgress, 1000)
         try {
           const result = await apiFetch('/muse/accounts/refresh', { method: 'POST', body: JSON.stringify({ account_ids: [id] }) })
           updated += result.updated; failed += result.failed; skipped += result.skipped
           if (mounted.current) setRefreshErrors(previous => [...previous, ...result.details
             .filter((item: { outcome: string }) => item.outcome !== 'updated')
-            .map((item: { account_id: number; error?: string }) => `账号 #${item.account_id}：${item.error || '查询未完成'}`)])
+            .map((item: { account_id: number; error?: string; duration_ms?: number }) => `账号 #${item.account_id}：${item.error || '查询未完成'}${typeof item.duration_ms === 'number' ? `（耗时 ${(item.duration_ms / 1000).toFixed(1)} 秒）` : ''}`)])
         } catch (e) {
           failed++
           if (mounted.current) setRefreshErrors(previous => [...previous, `账号 #${id}：${e instanceof Error ? e.message : '查询失败'}`])
         }
+        clearInterval(progressTimer); progressTimer = undefined
         completed++
         if (mounted.current) await load()
       }
     } finally {
+      clearInterval(progressTimer)
       refreshLock.current = false
       if (mounted.current) {
         setRefreshing(false)
@@ -154,6 +166,8 @@ export default function MuseAccounts() {
       const account = await apiFetch(`/accounts/${row.id}?platform=muse`)
       if (account.platform !== 'muse') throw new Error('账号不属于Muse')
       setDetail(resultOf(account) || { schema_version: 1, email: account.email, task_id: '', attempt_id: '', registration: 'unknown' })
+      setDetailProvider(String(parseMuseExtra(account.extra_json).mail_provider || ''))
+      setDetailAccountId(account.id)
     } catch (e) { message.error(e instanceof Error ? e.message : '读取失败') }
   }
   const previewRepair = async (row: AccountRow) => {
@@ -219,10 +233,12 @@ export default function MuseAccounts() {
       <span><Typography.Text type="secondary">device_id　</Typography.Text>{textCopy(resultOf(row)?.device_id)}</span>
       <span><Typography.Text type="secondary">waterfall　</Typography.Text>{textCopy(resultOf(row)?.waterfall_id)}</span>
     </Space> },
+    { title: '邮箱服务', width: 140, render: (_: unknown, row: AccountRow) => { const provider = parseMuseExtra(row.extra_json).mail_provider; return provider === 'microsoft_reader' ? 'Microsoft Reader' : String(provider || '未记录') } },
     { title: '账号状态', width: 220, render: (_: unknown, row: AccountRow) => statusTags(resultOf(row)) },
     { title: '注册出口', width: 150, render: (_: unknown, row: AccountRow) => <Space direction="vertical" size={0}>
       <span>{resultOf(row)?.registration_exit?.country || '未记录'}</span>{textCopy(resultOf(row)?.registration_exit?.ip)}</Space> },
-    { title: '创建时间', dataIndex: 'created_at', width: 160, render: (time: string) => new Date(time).toLocaleString() },
+    { title: '创建时间（UTC+8）', dataIndex: 'created_at', width: 210, sorter: true, sortOrder: createdOrder,
+      render: (time: string) => formatMuseTimestamp(time) },
     { title: '操作', width: 165, render: (_: unknown, row: AccountRow) => <Space><Button type="link" onClick={() => void showAccount(row)}>详情</Button>
       <Button type="link" disabled={repairWorking || refreshing} onClick={() => void previewRepair(row)}>修复预演</Button></Space> },
   ]
@@ -246,6 +262,7 @@ export default function MuseAccounts() {
     {refreshProgress && <Alert type={refreshing ? 'info' : refreshErrors.length ? 'warning' : 'success'} showIcon message={refreshProgress}
       description={refreshErrors.length ? <div style={{ maxHeight: 180, overflow: 'auto' }}>{refreshErrors.map((item, index) => <div key={index}>{item}</div>)}</div> : undefined} style={{ marginBottom: 16 }} />}
     {protocol && !ready && <Alert type="warning" showIcon message="Muse App协议当前不可用，请核对后端版本与功能开关" style={{ marginBottom: 16 }} />}
+    <MuseCapabilitySummary status={protocol} />
     <Tabs activeKey={view} onChange={switchView} items={[{ key: 'accounts', label: '账号管理' }, { key: 'tasks', label: '注册任务' }]} />
     {view === 'accounts' ? <>
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
@@ -258,7 +275,12 @@ export default function MuseAccounts() {
         <Space wrap style={{ marginBottom: 18 }}><Input.Search aria-label="搜索Muse账号" placeholder="邮箱、设备ID或流程ID" value={query} onChange={e => setQuery(e.target.value)} style={{ width: 290 }} allowClear />
           {list === 'saved' && <Select aria-label="Muse账号状态" value={stateFilter} onChange={setStateFilter} style={{ width: 170 }} options={[{ value: '', label: '全部状态' }, { value: 'age', label: '需要年龄核验' }, { value: 'waitlist', label: '候补中' }]} />}
           {!!selected.length && <Typography.Text type="secondary">已选择 {selected.length} 个账号</Typography.Text>}</Space>
-        {list === 'saved' ? <Table rowKey="id" loading={loading} dataSource={accounts} columns={accountColumns} scroll={{ x: 1210 }}
+        {list === 'saved' ? <Table rowKey="id" loading={loading} dataSource={accounts} columns={accountColumns} scroll={{ x: 1210 }} sortDirections={['descend', 'ascend']}
+          onChange={(_, __, sorter, extra) => {
+            if (extra.action !== 'sort') return
+            const order = Array.isArray(sorter) ? sorter[0]?.order : sorter.order
+            setCreatedOrder(order === 'ascend' ? 'ascend' : 'descend'); setPage(1)
+          }}
           rowSelection={{ selectedRowKeys: selected, onChange: setSelected, preserveSelectedRowKeys: true, getCheckboxProps: () => ({ disabled: refreshing }) }} pagination={{ current: page, total, pageSize: 20, showSizeChanger: false, onChange: setPage }} /> :
           <Table rowKey="attempt_id" loading={loading} dataSource={recovery} scroll={{ x: 960 }} columns={[
             { title: '序号', width: 64, align: 'center' as const,
@@ -266,8 +288,8 @@ export default function MuseAccounts() {
             { title: '邮箱', dataIndex: 'email' }, { title: '设备ID', dataIndex: 'device_id', render: textCopy },
             { title: '流程ID', dataIndex: 'waterfall_id', render: textCopy }, { title: '开户结果', render: () => <Tag color="success">已开户 · 待补存</Tag> },
             { title: '时间', width: 170, render: (_: unknown, r: MuseResult) =>
-              r.created_at ? new Date(r.created_at).toLocaleString() : '未记录' },
-            { title: '操作', render: (_: unknown, r: MuseResult) => <Space><Button type="link" onClick={() => setDetail(r)}>详情</Button><Button type="link" onClick={() => void recover(r)}>补存</Button></Space> },
+              formatMuseTimestamp(r.created_at) },
+            { title: '操作', render: (_: unknown, r: MuseResult) => <Space><Button type="link" onClick={() => { setDetailAccountId(null); setDetailProvider(''); setDetail(r) }}>详情</Button><Button type="link" onClick={() => void recover(r)}>补存</Button></Space> },
           ]} />}
       </Card>
     </> : <Card><Space wrap style={{ marginBottom: 18 }}>
@@ -278,7 +300,7 @@ export default function MuseAccounts() {
         render: (_: unknown, __: unknown, index: number) => index + 1 },
       { title: '任务 / 邮箱', render: (_: unknown, t: TaskRow) => <Space direction="vertical" size={0}>{textCopy(t.meta?.muse_attempts?.[0]?.email)}{textCopy(t.id)}</Space> },
       { title: '时间', width: 170, render: (_: unknown, t: TaskRow) =>
-        t.created_at ? new Date(t.created_at).toLocaleString() : '未记录' },
+        formatMuseTimestamp(t.created_at, 'epochSeconds') },
       { title: '执行状态', render: (_: unknown, t: TaskRow) => museLabel(t.meta?.muse_attempts?.[0]?.execution || ({ done: 'completed', pending: 'queued' }[t.status] || t.status)) },
       { title: '开户结果', render: (_: unknown, t: TaskRow) => statusTags(t.meta?.muse_attempts?.[0]) },
       { title: '本地保存', render: (_: unknown, t: TaskRow) => museLabel(t.meta?.muse_attempts?.[0]?.persistence) },
@@ -315,8 +337,10 @@ export default function MuseAccounts() {
         </Form.Item>
       </Form>
     </Modal>
-    <Drawer title="Muse 账号详情" open={!!detail} onClose={() => setDetail(null)} width={600}>
+    <Drawer title="Muse 账号详情" open={!!detail} onClose={() => { setDetail(null); setDetailAccountId(null) }} width={600}>
+      <Descriptions column={1} size="small" items={[{ key: 'mail_provider', label: '邮箱服务', children: detailProvider === 'microsoft_reader' ? 'Microsoft Reader' : detailProvider || '未记录' }]} />
       <MuseResultPanel result={detail || undefined} />
+      {detail && detailAccountId !== null && <MuseNodeControlPanel key={detailAccountId} accountId={detailAccountId} />}
       {detail?.recoverable && <Button style={{ marginTop: 16 }} onClick={() => void recover(detail)}>补存原账号</Button>}
     </Drawer>
     <Modal title="Muse 注册任务" open={!!taskId} onCancel={() => { setTaskId(null); void load() }} footer={null} width={760} destroyOnHidden>

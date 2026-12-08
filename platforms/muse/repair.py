@@ -12,27 +12,19 @@ import time
 from platforms.muse import account_state as st
 from platforms.muse import app_storage, live_state
 from platforms.muse.account_guard import guarded_account
+from .evidence_capture import capture_exchange
 
 MAX_ROUNDS = 3
 
 
 def _headers(row) -> tuple[dict | None, dict]:
-    public = json.loads(row.public_json or "{}")
+    public = app_storage.private_result(row)
     cred = app_storage.recoverable_credentials(row) or {}
     token = cred.get("abra_access_token") or ""
     if not token:
         return None, public
-    ident = public.get("device_identity") or {}
-    h = {"Accept": "application/json", "X-API-Version": "1.0.0",
-         "Content-Type": "application/json; charset=utf-8",
-         "Authorization": "Bearer " + token}
-    ua = public.get("user_agent")
-    if ua:
-        h["User-Agent"] = ua
-    for k, v in ident.items():
-        if v:
-            h[k] = str(v)
-    return h, public
+    from .runtime_binding import request_headers
+    return request_headers(token), public
 
 
 def _post(h, path, body=None):
@@ -45,6 +37,8 @@ def _get(h, path, query=""):
 
 def _forward(h, method, path, body=None, query=""):
     import requests
+    from .runtime_binding import check_active_binding
+    check_active_binding()
 
     from platforms.muse.module_endpoint import module_base_url
     base = "https://hatch-api.meta.ai"
@@ -58,6 +52,8 @@ def _forward(h, method, path, body=None, query=""):
         raw = str(r.json().get("result", ""))
         cs, _, text = raw.partition("|")
         code = int(cs) if cs.lstrip("-").isdigit() else -1
+        capture_exchange(method=method, url=base + path + query, headers=h,
+                         request_text=payload, status=code, response_text=text)
         try:
             return code, json.loads(text)
         except Exception:  # noqa: BLE001
@@ -68,56 +64,52 @@ def _forward(h, method, path, body=None, query=""):
 
 # ---------------------------------------------------------------- 单步执行
 
-def _do_accept_tos(row, h) -> dict:
-    code, tos = _get(h, "/hatch/tos_status")
-    if code != 200:
-        return {"step": "accept_tos", "http": code, "ok": False, "note": "读条款失败"}
-    if tos.get("has_accepted_tos") is True:
-        return {"step": "accept_tos", "http": code, "ok": True, "note": "已是接受状态"}
-    ver = tos.get("disclosure_version") or tos.get("content_version") or ""
-    txt = tos.get("disclosure_text") or ""
-    if not ver:
-        return {"step": "accept_tos", "http": code, "ok": False, "note": "缺 disclosure_version"}
-    code2, _ = _post(h, "/hatch/accept_tos",
-                     {"disclosure_version": ver, "disclosure_text": txt})
-    code3, reread = _get(h, "/hatch/tos_status")
-    accepted = reread.get("has_accepted_tos") if code3 == 200 else None
-    return {"step": "accept_tos", "http": code2, "ok": accepted is True,
-            "note": f"accept={code2} 复核 has_accepted_tos={accepted}"}
+def _execute_followup(row, h, action, payload, *, authorized=False):
+    from .action_contract import execute_action
+    if row is None or authorized is not True:
+        return {'step': action, 'ok': False, 'outcome': 'not_executed',
+                'error': 'action_confirmation_required' if row is not None else 'not_found'}
+    public = app_storage.private_result(row)
+    snapshot = live_state.build_snapshot(h, registration=public.get('registration', ''),
+        result_code=public.get('result_code', ''))
+    result = execute_action(row.id, action, snapshot, payload,
+        lambda path, body: _post(h, path, body), authorized=True,
+        authorization_source='repair_confirmed_actions')
+    body = result.pop('body', None)
+    if action == 'lease_vm' and result['ok'] and isinstance(body, dict):
+        _persist_vm(row, body.get('vm_list'))
+    return result
 
 
-def _do_waitlist(row, h) -> dict:
-    code, _ = _post(h, "/hatch/waitlist/join", {})
-    return {"step": "waitlist_join", "http": code, "ok": 200 <= code < 300}
+def _do_accept_tos(row, h, *, authorized=False) -> dict:
+    if row is None or authorized is not True:
+        return _execute_followup(row, h, 'accept_tos', {}, authorized=authorized)
+    code, tos = _get(h, '/hatch/tos_status')
+    if code != 200 or not isinstance(tos, dict) or tos.get('has_accepted_tos') is not False:
+        return {'step': 'accept_tos', 'ok': False, 'outcome': 'not_executed', 'error': 'current_terms_required'}
+    payload = {key: tos.get(key) for key in ('disclosure_version', 'disclosure_text')}
+    return _execute_followup(row, h, 'accept_tos', payload, authorized=authorized)
 
 
-def _do_wearables(row, h) -> dict:
-    code, _ = _post(h, "/hatch/wearables/link", {})
-    return {"step": "wearables_link", "http": code, "ok": 200 <= code < 300}
+def _do_waitlist(row, h, *, authorized=False) -> dict:
+    return _execute_followup(row, h, 'waitlist_join', {}, authorized=authorized)
 
 
-def _do_viewer_name(row, h) -> dict:
-    public = json.loads(row.public_json or "{}")
-    first = str(public.get("muse_first_name") or "Nolan")
-    last = str(public.get("muse_last_name") or "Hazel")
-    code, _ = _post(h, "/hatch/viewer/name",
-                    {"first_name": first, "last_name": last})
-    return {"step": "viewer_name", "http": code, "ok": 200 <= code < 300}
+def _do_wearables(row, h, *, authorized=False) -> dict:
+    return _execute_followup(row, h, 'wearables_link', {}, authorized=authorized)
 
 
-def _do_lease(row, h) -> dict:
-    code, body = _post(h, "/hatch/lease_vm",
-                       {"hatchling_vm_type": 0})
-    vms = body.get("vm_list") if isinstance(body, dict) else None
-    if isinstance(body, dict) and body.get("vm_lease_attestation_requested"):
-        return {"step": "lease_vm", "http": code, "ok": False,
-                "need_manual": True, "note": "需要真实设备证明，请在官方客户端继续"}
-    if vms:
-        _persist_vm(row, vms)
-        return {"step": "lease_vm", "http": code, "ok": True,
-                "note": f"拿到 VM {vms[0].get('vm_name')}"}
-    return {"step": "lease_vm", "http": code, "ok": False,
-            "note": str((body or {}).get("error_title") or "无 vm_list")[:60]}
+def _do_viewer_name(row, h, *, authorized=False) -> dict:
+    public = app_storage.private_result(row) if row is not None else {}
+    payload = {'first_name': public.get('muse_first_name'), 'last_name': public.get('muse_last_name')}
+    return _execute_followup(row, h, 'viewer_name', payload, authorized=authorized)
+
+
+def _do_lease(row, h, *, authorized=False) -> dict:
+    from .runtime_binding import current_binding
+    binding = current_binding()
+    return _execute_followup(row, h, 'lease_vm', {'hatchling_vm_type': 0, 'notary_token': True,
+        'device_id': binding.installation_id if binding else None}, authorized=authorized)
 
 
 def _do_relogin(row, h) -> dict:
@@ -131,20 +123,8 @@ def _do_refresh_token(row, h) -> dict:
 
 
 def _persist_vm(row, vms) -> None:
-    from sqlmodel import Session
-
-    from core.db import MuseAttempt, engine
-    public = json.loads(row.public_json or "{}")
-    v0 = vms[0]
-    public["vm_ws_url"] = v0.get("vm_ws_url")
-    public["vm_name"] = v0.get("vm_name")
-    public["vm_auth_token_present"] = bool(v0.get("vm_auth_token"))
-    with Session(engine) as session:
-        db_row = session.get(MuseAttempt, row.id)
-        if db_row:
-            db_row.public_json = json.dumps(public, ensure_ascii=False)
-            session.add(db_row)
-            session.commit()
+    from .advance import _persist_vms
+    _persist_vms(row.id, vms)
 
 
 STEP_FUNCS = {
@@ -166,8 +146,9 @@ def _read_state(row, headers) -> str:
     context = {"result_code": public.get("result_code", ""),
                "registration": public.get("registration", "")}
     if headers:
-        device_id = public.get("device_id") or row.device_id or ""
-        query = f"?device_id={device_id}" if device_id else ""
+        from urllib.parse import urlencode
+        from .runtime_binding import current_binding
+        query = '?' + urlencode({'device_id': current_binding().installation_id})
         snapshot = live_state.build_snapshot(headers, query, **context)
     else:
         snapshot = st.build_snapshot(has_credentials=False, **context)
@@ -258,7 +239,8 @@ def repair_account(attempt_id: int, *, max_rounds: int = MAX_ROUNDS,
                     record["error"] = "action_already_attempted"
                     break
                 executed.add(action)
-                out = fn(row, h)
+                out = (fn(row, h, authorized=True) if action in {'accept_tos', 'waitlist_join',
+                       'wearables_link', 'viewer_name', 'lease_vm'} else fn(row, h))
                 record["steps"].append(out)
                 if out.get("need_manual"):
                     record["need_manual"] = True
@@ -291,9 +273,9 @@ def repair_account(attempt_id: int, *, max_rounds: int = MAX_ROUNDS,
     with Session(engine) as session:
         row = session.get(MuseAttempt, attempt_id)
         if row:
-            public = json.loads(row.public_json or "{}")
+            public = app_storage.private_result(row)
             public["last_repair"] = record
-            row.public_json = json.dumps(public, ensure_ascii=False)
+            app_storage.seal_public_result(row, public)
             session.add(row)
             session.commit()
     return record

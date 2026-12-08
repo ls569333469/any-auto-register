@@ -67,7 +67,7 @@ class MuseAttempt(SQLModel, table=True):
 
 
 class MuseInputRequest(SQLModel, table=True):
-    """Android 模式的人工输入请求：元数据持久化，敏感值默认不落库。"""
+    """Muse人工输入请求：上下文/输入仅在活跃等待时加密暂存，失效后清除。"""
     __tablename__ = "muse_input_requests"
 
     id: str = Field(primary_key=True)
@@ -106,6 +106,7 @@ class TaskRunModel(SQLModel, table=True):
     total: int = 0
     progress: str = "0/0"
     success: int = 0
+    incomplete: int = 0
     registered: int = 0
     skipped: int = 0
     error: str = ""
@@ -133,6 +134,8 @@ class OutlookAccountModel(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
     last_used: Optional[datetime] = None
+    claim_id: Optional[str] = None
+    claimed_at: Optional[datetime] = None
 
 
 class ICloudAccountModel(SQLModel, table=True):
@@ -244,6 +247,9 @@ def _migrate_outlook_accounts_schema() -> None:
         if not rows:
             return
         existing_columns = {str(row[1]) for row in rows}
+        for column, sql_type in (("claim_id", "TEXT"), ("claimed_at", "DATETIME")):
+            if column not in existing_columns:
+                conn.exec_driver_sql(f"ALTER TABLE outlook_accounts ADD COLUMN {column} {sql_type}")
         if "account_type" not in existing_columns:
             conn.exec_driver_sql(
                 "ALTER TABLE outlook_accounts ADD COLUMN account_type TEXT DEFAULT 'microsoft_oauth'"
@@ -271,6 +277,20 @@ def _migrate_outlook_accounts_schema() -> None:
             "WHERE lower(accounts.email) = lower(outlook_accounts.email)) "
             "AND status = 'available'"
         )
+
+
+def _migrate_task_runs_schema() -> None:
+    """task_runs.incomplete：只有开通 VM 才算成功，未达标数量需要独立留存。"""
+    if engine.url.get_backend_name() != "sqlite":
+        return
+    with engine.begin() as conn:
+        rows = conn.exec_driver_sql("PRAGMA table_info('task_runs')").fetchall()
+        if not rows:
+            return
+        if "incomplete" not in {str(row[1]) for row in rows}:
+            conn.exec_driver_sql(
+                "ALTER TABLE task_runs ADD COLUMN incomplete INTEGER DEFAULT 0"
+            )
 
 
 def _migrate_icloud_aliases_schema() -> None:
@@ -304,6 +324,7 @@ def init_db():
     SQLModel.metadata.create_all(engine)
     _migrate_outlook_accounts_schema()
     _migrate_icloud_aliases_schema()
+_migrate_task_runs_schema()
 
 
 def get_session():

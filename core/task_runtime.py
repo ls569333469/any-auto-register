@@ -107,6 +107,8 @@ class AttemptOutcome(str, Enum):
     FAILED = "failed"
     SKIPPED = "skipped"
     STOPPED = "stopped"
+    # 账号已创建但未达到交付标准（Muse：VM 未开通）。既不算成功，也不该按失败重试。
+    INCOMPLETE = "incomplete"
 
 
 @dataclass(slots=True)
@@ -155,6 +157,13 @@ class AttemptResult:
     @classmethod
     def stopped(cls, message: str) -> "AttemptResult":
         return cls(AttemptOutcome.STOPPED, message)
+
+    @classmethod
+    def incomplete(cls, message: str, *, email: str = "", result_code: str = "",
+                   detail: dict[str, Any] | None = None) -> "AttemptResult":
+        """账号已创建但未达到交付标准：不记成功，也不按失败重试。"""
+        return cls(AttemptOutcome.INCOMPLETE, message, retryable=False, email=email,
+                   result_code=result_code, detail=dict(detail or {}))
 
 
 class RegisterTaskControl:
@@ -239,6 +248,7 @@ class RegisterTaskRecord:
     logs: list[str] = field(default_factory=list)
     success: int = 0
     registered: int = 0
+    incomplete: int = 0
     skipped: int = 0
     errors: list[str] = field(default_factory=list)
     cashier_urls: list[str] = field(default_factory=list)
@@ -261,6 +271,7 @@ class RegisterTaskRecord:
             "progress": self.progress,
             "logs": list(self.logs),
             "success": self.success,
+            "incomplete": self.incomplete,
             "registered": self.registered,
             "skipped": self.skipped,
             "errors": list(self.errors),
@@ -404,12 +415,15 @@ class RegisterTaskStore:
         task_id: str,
         *,
         success: int | None = None,
+        incomplete: int | None = None,
         registered: int | None = None,
     ) -> None:
         with self._lock:
             record = self._records[task_id]
             if success is not None:
                 record.success = max(0, int(success))
+            if incomplete is not None:
+                record.incomplete = max(0, int(incomplete))
             if registered is not None:
                 record.registered = max(0, int(registered))
             record.updated_at = time.time()
@@ -420,6 +434,7 @@ class RegisterTaskStore:
         *,
         status: str,
         success: int,
+        incomplete: int | None = None,
         registered: int | None = None,
         skipped: int,
         errors: list[str],
@@ -429,8 +444,13 @@ class RegisterTaskStore:
             record = self._records[task_id]
             record.status = status
             record.success = success
+            # 不传则保留 update_counters 已累计的值，避免收尾时被清零。
+            if incomplete is not None:
+                record.incomplete = max(0, int(incomplete))
             if registered is None:
-                record.registered = max(success + skipped + len(errors), 0)
+                record.registered = max(
+                    success + (record.incomplete or 0) + skipped + len(errors), 0
+                )
             else:
                 record.registered = max(0, int(registered))
             record.skipped = skipped

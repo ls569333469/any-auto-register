@@ -21,7 +21,10 @@ from api.muse import router
 
 
 PROFILE = {"muse_first_name": "Test", "muse_last_name": "User", "muse_birthdate": "1990-01-01",
-           "muse_accept_terms": True, "muse_otp_mode": "manual"}
+           "muse_accept_terms": True, "muse_otp_mode": "manual",
+           # 本文件的用例只验证「建号/封存/展示」，不验证激活链。
+           # 激活默认已开启（只有开 VM 才算成功），这里显式关掉以保持关注点单一。
+           "muse_activate": 0}
 CREDS = {"abra_access_token": "secret-abra", "abra_user_id": "uid", "frl_access_token": "secret-frl",
          "frl_account_id": "fid", "account_id": "server-id", "expires_in": 3600}
 
@@ -82,17 +85,94 @@ def isolated(tmp_path, monkeypatch):
 def execute(monkeypatch, final=None, status_failure=False):
     wire = Wire(final if final is not None else Response(CREDS, 201), status_failure)
     monkeypatch.setattr(implementation, "MuseAppClient", lambda **kwargs: MuseAppClient(session=wire, **kwargs))
-    # tigon 传输下 device_id 从设备模块读取；单测必须留在此环境，固定成 journal 值。
+    # tigon身份与模块读取全部使用桩；固定App身份独立于journal本地值。
     # 预检发生在 journal 创建之前，因此桩不能引用 self.journal。
     monkeypatch.setattr(implementation.MuseAppRegistrationEngine, "_tigon_identity",
                         lambda self: ("TEST-DEVICE-ID", None), raising=False)
+    from platforms.muse.runtime_binding import RuntimeBinding
+    from contextlib import nullcontext
+    monkeypatch.setattr(implementation.MuseAppRegistrationEngine, '_binding_context',
+        lambda self: nullcontext(RuntimeBinding(node_key='mumu:fixture', endpoint='http://127.0.0.1:18081',
+            adb_serial='127.0.0.1:16416', installation_id='TEST-DEVICE-ID', android_user_id=0,
+            app_version='18.0.0.8.161', identity_observed_at='2026-12-08T00:00:00Z')))
+    monkeypatch.setattr(implementation.MuseAppRegistrationEngine, '_tigon_headers',
+                        lambda self, *_: {})
     _extra = PROFILE.copy()
     # 单测不连真实设备：跳过设备出口探测，改用下面注入的 _registration_exit
     _extra["muse_skip_device_exit_probe"] = True
     platform = MusePlatform(config=RegisterConfig(executor_type="protocol", proxy="http://proxy.test:8080", extra=_extra))
     platform._task_id = "task-" + str(uuid4())
-    platform._registration_exit = {"ip": "192.0.2.100", "country": "JP", "source": "test-probe"}
+    platform._registration_exit = {"ip": "192.0.2.100", "country": "JP", "source": "shifter_attempt_probe"}
     return platform, wire
+
+
+def test_binding_failure_precedes_exit_probe_mailbox_and_posts(isolated, monkeypatch):
+    from platforms.muse.runtime_binding import BindingError
+    platform, wire = execute(monkeypatch)
+    platform.config.extra['muse_skip_device_exit_probe'] = False
+    def reject(self):
+        raise BindingError('configuration_conflict', '实例不唯一')
+    monkeypatch.setattr(implementation.MuseAppRegistrationEngine, '_binding_context', reject)
+    monkeypatch.setattr(implementation, 'probe_device_exit', lambda: pytest.fail('probed before binding'))
+    monkeypatch.setattr(implementation, 'resolve_mailbox_account', lambda *args: pytest.fail('mailbox claimed'))
+    with pytest.raises(NonRetryableRegisterError, match='绑定未通过'):
+        platform.register(email='binding-failure@example.test')
+    assert not wire.posts
+    with Session(isolated) as session:
+        assert not session.exec(select(db.MuseAttempt)).all()
+
+
+def test_registration_binding_is_persisted_privately(isolated, monkeypatch):
+    from platforms.muse.app_storage import private_result
+    platform, wire = execute(monkeypatch)
+    platform.register(email='binding-persistence@example.test')
+    result = public_attempts(platform._task_id)[0]
+    assert result['runtime_binding']['node_key'] == 'mumu:fixture'
+    assert result['installation_id'] == result['device_id'] == 'TEST-DEVICE-ID'
+    assert result['journal_installation_id'] != result['installation_id']
+    assert 'runtime_binding_private' not in result
+    with Session(isolated) as session:
+        row = session.exec(select(db.MuseAttempt)).one()
+        assert private_result(row)['runtime_binding_private']['adb_serial'] == '127.0.0.1:16416'
+
+
+@pytest.mark.parametrize('rejected', [False, True])
+def test_node_lock_covers_registration_wait_and_queries(isolated, monkeypatch, muse_bound_runtime, rejected):
+    from platforms.muse import runtime_binding as runtime
+    from platforms.muse.node_guard import held_node, node_guard, NodeBusy
+    from concurrent.futures import ThreadPoolExecutor
+    platform, wire = execute(monkeypatch, final=Response({'type': 'registrationBlocked'}, 403) if rejected else None)
+    monkeypatch.setattr(implementation.MuseAppRegistrationEngine, '_binding_context',
+                        lambda self: runtime.locked_binding(muse_bound_runtime.endpoint))
+    monkeypatch.setattr(implementation.MuseAppRegistrationEngine, '_tigon_identity',
+                        lambda self: (runtime.current_binding().installation_id, None))
+    def competing():
+        try:
+            with node_guard(muse_bound_runtime.node_key):
+                return 'acquired'
+        except NodeBusy:
+            return 'busy'
+    def wait(*args, **kwargs):
+        assert held_node() == muse_bound_runtime.node_key
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            assert pool.submit(competing).result(timeout=5) == 'busy'
+        return '123456'
+    monkeypatch.setattr(app_interaction, 'wait', wait)
+    original_post, original_get = wire.post, wire.get
+    def post(*args, **kwargs):
+        assert held_node() == muse_bound_runtime.node_key
+        return original_post(*args, **kwargs)
+    def get(*args, **kwargs):
+        assert held_node() == muse_bound_runtime.node_key
+        return original_get(*args, **kwargs)
+    wire.post, wire.get = post, get
+    if rejected:
+        with pytest.raises(MuseAppError):
+            platform.register(email='locked-rejected@example.test')
+    else:
+        platform.register(email='locked-created@example.test')
+    assert held_node() is None and runtime.current_binding() is None
+    assert competing() == 'acquired'
 
 
 @pytest.mark.parametrize('birthdate', ['19900101', '1990-W01-1', '1990-02-30', '2026-12-02T00:00:00', None])
@@ -147,11 +227,14 @@ def test_new_diagnostics_exported_without_challenge_tokens(isolated, monkeypatch
     output = json.loads(_render_muse_results([SimpleNamespace(platform='muse', email='system-age@example.test',
         extra_json=json.dumps({'muse_result': result}))]))[0]['muse_result']
     assert output['interaction_requirements'][0]['phase'] == 'before_completion'
-    # 默认恢复为 tigon（与 App 同栈，服务端不触发 CCV/年龄核验）。
+    # 模块转发标记不能证明官方证明能力或免年龄核验。
     assert output['client_context']['runtime'] == 'python_in_app_forwarder'
     assert output['client_context']['native_tigon'] is True
     assert output['client_context']['transport'] == 'tigon'
     assert output['client_context']['attestation_mode'] == 'local'
+    assert output['client_context']['attestation_available'] is False
+    assert output['client_context']['attestation_provenance'] == 'local_template'
+    assert output['client_context']['supported_interactions'] == ['otp', 'terms']
     assert 'private-handle' not in json.dumps(output)
 
 
@@ -257,9 +340,11 @@ def test_created_sealed_and_displayed(isolated, monkeypatch):
         assert row.completion_submitted
         assert secret_box.decrypt_json(row.credentials_cipher)["expires_in"] == 3600
         records = secret_box.decrypt_json(row.evidence_cipher)
-        assert len([r for r in records if r["stage"] != "terms_confirmation"]) == 9
+        # 原有九条协议响应仍完整；HAR原文和私有摘要现在也进入同一密文容器。
+        responses = [r for r in records if r.get("capture_schema_version") == 2]
+        assert len(responses) == 9
         assert next(r for r in records if r["stage"] == "terms_confirmation")["confirmation"]["action"] == "accept"
-        assert [record["stage"] for record in records[-3:]] == [
+        assert [record["stage"] for record in responses[-3:]] == [
             "/hatch/activation_statuses", "/hatch/tos_status", "/hatch/viewer/profile"]
         assert "secret-abra" not in row.evidence_cipher
     app = FastAPI(); app.include_router(router)
@@ -441,7 +526,13 @@ def test_public_task_entry_and_history(isolated, monkeypatch, rejected):
     assert snapshot.status_code == 200
     result = snapshot.json()["meta"]["muse_attempts"][0]
     assert result["registration"] == ("rejected" if rejected else "created")
-    assert snapshot.json()["success"] == (0 if rejected else 1)
+    # 用户 2026-12-08 定义：只有开通 VM 才算成功。
+    # 这里的模拟响应没有 VM，所以无论建号还是被拒，success 都必须是 0。
+    assert snapshot.json()["success"] == 0
+    # 建号但无 VM 要单独计入「未完成」，不能悄悄消失
+    if not rejected:
+        assert snapshot.json()["incomplete"] == 1
+        assert snapshot.json()["registered"] == 1
     assert len(wire.posts) == 4 and not uploads
     with Session(isolated) as session:
         history = session.exec(select(db.TaskLog)).one()
@@ -519,20 +610,19 @@ def test_global_mailbox_contract_not_vendor_specific(isolated, monkeypatch):
     assert account.email == "global@example.test" and len(wire.posts) == 4
 
 
-def test_send_otp_and_completion_carry_region(isolated, monkeypatch):
-    """region 是 APK 必填字段（docs/51），send_otp 与 register_completion 都必须带上。
-
-    历史背景：早期实现按「region=null 不发送」处理，但反编译 serializer 证明
-    `A01("region", false)` 即必填，故改为必发。
-    """
+def test_explicit_region_hint_is_independent_of_network_and_completion(isolated, monkeypatch):
+    """目标18版OTP提示来自任务，开户region=null，不用代理国家覆盖资料。"""
     platform, wire = execute(monkeypatch)
-    platform.config.extra["muse_region"] = "JP"
-    platform._registration_exit = {"ip": "192.0.2.100", "country": "DE", "source": "test-probe"}
+    platform.config.extra.update(muse_region="JP", muse_send_region=True)
+    platform._registration_exit = {"ip": "192.0.2.100", "country": "DE", "source": "shifter_attempt_probe"}
     account = platform.register(email="germany@example.test")
-    assert wire.posts[1][1]["json"]["region"] == "DE"
-    assert wire.posts[3][1]["json"]["region"] == "DE"
-    assert account.region == "DE"
-    assert account.extra["muse_result"]["send_otp_region"] == "DE"
+    assert wire.posts[1][1]["json"]["region"] == "JP"
+    assert "region" not in wire.posts[3][1]["json"]
+    assert account.region == "JP"
+    result = account.extra["muse_result"]
+    assert result["send_otp_region"] == "JP"
+    assert result["registration_exit"]["country"] == "DE"
+    assert result["region_sources"]["send_otp"] == "task"
 
 
 @pytest.mark.parametrize("exit_info", [None, {"ip": "192.0.2.1"}, {"ip": "invalid", "country": "JP"}])
@@ -879,10 +969,14 @@ def test_app_mailbox_lifecycle_uses_real_shared_outlook_record(isolated, monkeyp
     platform, wire = execute(monkeypatch)
     email = 'lifecycle@example.test'
     with Session(isolated) as session:
-        row = db.OutlookAccountModel(email=email, password='fixture', client_id='fixture', refresh_token='fixture', status='in_use')
+        row = db.OutlookAccountModel(email=email, password='fixture', client_id='fixture', refresh_token='fixture', status='in_use', claim_id='fixture-claim-id')
         session.add(row); session.commit(); session.refresh(row); row_id = row.id
     mailbox = OutlookMailbox()
-    mailbox.get_email = lambda: MailboxAccount(email=email, account_id=str(row_id))
+    # 生产 get_email() 一定带 claim_id（core/base_mailbox.py:3926），夹具必须一致，
+    # 否则 finish() 的『缺少持有者』守卫会拒绝释放，测出的是夹具缺陷而非产品行为。
+    _claim = 'fixture-claim-id'
+    mailbox.get_email = lambda: MailboxAccount(email=email, account_id=str(row_id),
+                                               extra={'claim_id': _claim})
     def baseline(account):
         if stop_at == 'baseline': raise StopTaskRequested('fixture stop')
         return set()
@@ -927,3 +1021,17 @@ def test_public_control_history_keeps_identity_and_does_not_borrow_previous_http
     assert result['email'] == 'controlled@example.test' and result['device_id'] and result['waterfall_id']
     assert result['http_status'] is None and result['error']['http_status'] is None
     assert len(wire.posts) == 2
+
+
+def test_exit_consistency_unknown_when_source_missing(isolated, monkeypatch):
+    """P100.4 第 2 条：初始合法 IP 但来源未知时，不得声称与末尾同链路一致。"""
+    platform, wire = execute(monkeypatch)
+    platform._registration_exit = {"ip": "192.0.2.100", "country": "JP"}
+    platform._registration_exit_observer = lambda: {"ok": True, "ip": "192.0.2.100",
+        "country": "JP", "checked_at": "2026-12-02T13:00:00Z"}
+    account = platform.register(email="nosource@example.test")
+    result = account.extra["muse_result"]
+    assert result["exit_consistency"] == "unknown"
+    after = [o for o in result["exit_observations"] if o["phase"] == "after_registration"][0]
+    assert after["outcome"] == "observed"
+    assert after.get("reason") == "incomparable_unknown_source"

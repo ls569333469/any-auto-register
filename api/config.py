@@ -8,11 +8,13 @@ from services.mail_imports import (
     mail_import_registry,
     normalize_mail_import_source,
 )
+from services.mail_reader.config import PUBLIC_KEYS, prepare_update, public_config
 from services.sms_service import SMS_DEFAULT_COUNTRY, SMS_DEFAULT_SERVICE
 
 router = APIRouter(prefix="/config", tags=["config"])
 
 CONFIG_KEYS = [
+    *PUBLIC_KEYS,
     "muse_app_protocol_enabled",
     # 全局默认的 App 模块地址（多设备场景：批次里填 muse_module_url 可覆盖它）
     "muse_module_url",
@@ -192,6 +194,7 @@ def get_config():
         all_cfg["sms_service"] = SMS_DEFAULT_SERVICE
     if not all_cfg.get("sms_country"):
         all_cfg["sms_country"] = SMS_DEFAULT_COUNTRY
+    all_cfg.update(public_config())
     # 只返回已知 key，未设置的返回空字符串
     return {k: all_cfg.get(k, "") for k in CONFIG_KEYS}
 
@@ -199,7 +202,7 @@ def get_config():
 @router.put("")
 def update_config(body: ConfigUpdate):
     # 只允许更新已知 key
-    safe = {k: v for k, v in body.data.items() if k in CONFIG_KEYS}
+    safe = {k: v for k, v in body.data.items() if k in CONFIG_KEYS and k not in PUBLIC_KEYS}
     if safe.get("mail_provider") == "outlook":
         safe["mail_provider"] = "microsoft"
     if "mail_import_source" in safe:
@@ -223,8 +226,12 @@ def update_config(body: ConfigUpdate):
         if level_count < 2:
             raise HTTPException(status_code=400, detail="域名级数不能小于 2")
         safe["email_domain_level_count"] = str(level_count)
+    try:
+        safe.update(prepare_update(body.data))
+    except Exception:
+        raise HTTPException(400, "Reader 配置无效或密钥预检失败，请检查地址、文件夹、轮询间隔与加密密钥") from None
     config_store.set_many(safe)
-    return {"ok": True, "updated": list(safe.keys())}
+    return {"ok": True, "updated": [k for k in safe if not k.endswith("_cipher")], **public_config()}
 
 
 @router.post("/applemail/import")
