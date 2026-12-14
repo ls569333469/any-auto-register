@@ -109,7 +109,7 @@ def advance(attempt_id: int, *, allowed_actions: tuple[str, ...] = ()) -> dict:
     plan = execute_plan(attempt_id, observe=observe,
         read_terms=lambda: _call(headers, 'GET', '/hatch/tos_status'),
         sender=lambda path, payload: _call(headers, 'POST', path, payload),
-        allowed_actions=allowed_actions, profile=profile, authorization_source='advance_allowed_actions')
+        allowed_actions=allowed_actions, profile=profile, authorization_source='advance')
     result = live_state.refresh_account(attempt_id)
     blocked = next((item for item in plan['steps'] if not item.get('ok')), None)
     return {'email': email, 'state': result.get('state'), 'label': result.get('label'),
