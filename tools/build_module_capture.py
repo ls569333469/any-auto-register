@@ -20,11 +20,21 @@ import fix_decompiled
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "platforms/muse/module/sources"
-BASE_APK = ROOT / "platforms/muse/module/musetest-fb3fc980.apk"
+# 基础 APK 必须取当前唯一权威模块（原写死的 musetest-fb3fc980.apk 已不存在）
+BASE_APK = ROOT / "platforms/muse/module/musetest-0f81b1ec.apk"
 BUILD = ROOT / "outputs/module-build"
 JDK = Path(r"D:\systemCache\muse-appium-runtime\jdk\bin")
 D8 = Path(r"D:\systemCache\muse-appium-runtime\sdk\build-tools\35.0.0\d8.bat")
-ANDROID_JAR = BUILD / "android.jar"
+# android.jar 不在 BUILD 下留存（构建中间产物已清理），改为按顺序找 SDK 平台包
+_ANDROID_JAR_CANDIDATES = (
+    BUILD / "android.jar",
+    Path(r"D:\systemCache\muse-modules\platform35\android-35\android.jar"),
+    Path(r"D:\systemCache\android-sdk-dl\x\android-35\android.jar"),
+)
+ANDROID_JAR = next(
+    (p for p in _ANDROID_JAR_CANDIDATES if p.exists()),
+    _ANDROID_JAR_CANDIDATES[1],
+)
 
 REFLECT = '''
     /* ===== 采集增强：通用反射 dump（2026-12-08 加） =====

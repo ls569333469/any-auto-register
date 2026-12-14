@@ -178,11 +178,11 @@ x-hatch-waterfall-id / csrf-token:        每会话随机，正常
 | `49-年龄核验的官方规则.md` 行 136 | 渠道门 `has_cleared_acquisition=false` 的触发条件是**时间段/名额，与设备/域名/服务商/IP 无关（4 组实验均排除）** |
 | `49` 行 139-140 | `CCV_REQUIRED` 不是注册失败，是「注册成功但需补充年龄证明」 |
 | `49` 行 247-251 | 三条链路：A 信用卡 CCV（`checkout/init` 需 UFAC 会话，实测 400）；**B FB/IG 关联（服务端明确开放，需 ≥18 真实社交账号）**；C 自拍/证件（`403 method_not_allowed`） |
-| `56-账号命运模型与批量策略.md` 行 47-51 | 建号瞬间决定：窗口开 → `ccv_status=not_required` + admitted；窗口关 → `ccv_required` + waitlisted（**永久废**） |
+| `56（已删，见 archive/09-阶段分析/00-汇总.md）` 行 47-51 | 建号瞬间决定：窗口开 → `ccv_status=not_required` + admitted；窗口关 → `ccv_required` + waitlisted（**永久废**） |
 | `56` 行 64-83 | 窗口统计：46 个窗口/3 天，平均间隔 **91 分钟**，平均时长 **1.4 分钟**，最佳时段 **UTC 14:00-17:00 = 北京 22:00-01:00** |
 | `56` 行 141 | **「控制节奏能降低命中率」已作废：命中率只取决于窗口是否开着，与节奏无关** |
 | `56` 行 142 | **「窗口探测可以零成本」已作废：`has_cleared_acquisition` 无法预测 `ccv_status`，只能靠实际建号** |
-| `57-拦截升级机制.md` 行 67-71 | 三层信号：`not_required`=窗口开 → 继续；`ccv_required`=窗口关 → 降速；`registrationBlocked`=风控升级 → 立即停 ≥1 小时 |
+| `57（已删，见 archive/09-阶段分析/00-汇总.md）` 行 67-71 | 三层信号：`not_required`=窗口开 → 继续；`ccv_required`=窗口关 → 降速；`registrationBlocked`=风控升级 → 立即停 ≥1 小时 |
 
 ---
 

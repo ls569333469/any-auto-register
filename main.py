@@ -101,8 +101,15 @@ async def lifespan(app: FastAPI):
     # 新注册流程自己会逐步推进；历史账号状态由用户手动「刷新真实状态」触发。
     # 此前每 120 秒自动扫最新 40 条 attempt 刷新，属于用户未授权的后台活动，
     # 且定时调用不传 allowed_actions，所谓「补齐条款/穿戴/VM」并未发生。
-    from services.solver_manager import start_async
-    start_async()
+    # Turnstile 求解器（Camoufox 浏览器自动化）**不再自动启动**：
+    #   1) Muse 主线完全不使用验证码（platforms/muse 零 captcha 引用，usesCaptcha=false）；
+    #   2) 它在 Windows 上会因 8889 端口冲突触发 Quart debug reloader 自我重启，
+    #      形成 6012→48360→42624→44216 的父子进程链并持续增长（实测 4 级仍未停）；
+    #   3) 项目未安装 python-dotenv，.env 不生效，APP_ENABLE_SOLVER=0 无法通过配置文件关闭。
+    # 若将来要启用 ChatGPT 验证码，改为显式设置系统环境变量 APP_ENABLE_SOLVER=1
+    # 并确保 8889 端口空闲后再调用 start_async()。
+    # from services.solver_manager import start_async
+    # start_async()
     # 设备出口转发：设备侧 http_proxy 指向 10.0.2.2:18900，转发到 Shifter。
     # 必须由后端进程托管——独立脚本静默死亡会让 MuMu 直接断网且难以定位。
     try:

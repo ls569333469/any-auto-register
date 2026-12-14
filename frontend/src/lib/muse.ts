@@ -132,11 +132,6 @@ export interface MuseProfile {
   email?: string
 }
 
-export function museAttestUrl(configured?: string) {
-  const value = configured?.trim()
-  return value || 'http://127.0.0.1:18081'
-}
-
 export function museRegisterRequest(values: MuseProfile) {
   return {
     platform: 'muse', executor_type: 'protocol',
