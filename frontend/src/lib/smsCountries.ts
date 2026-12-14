@@ -20,6 +20,10 @@ export function parseCountryIdList(value: unknown): string[] {
     .filter(Boolean)
 }
 
+export function formatCountryIdList(value: unknown): string {
+  return parseCountryIdList(value).join(',')
+}
+
 /**
  * 拉一次国家清单给下拉用。
  *
