@@ -21,7 +21,7 @@ from .app_protocol import AppContext, MuseAppClient, MuseAppError
 from .app_storage import AppJournal, storage_preflight
 from .app_result import normalize_result, aggregate_access
 from .evidence_redaction import public_projection
-from .registration_engine import validate_profile
+from .registration_options import validate_profile
 from .app_contract import public_error_message
 from .app_transport import USER_AGENT, validate_transport
 from .app_terms import validate_confirmation

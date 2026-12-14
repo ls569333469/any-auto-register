@@ -1665,7 +1665,7 @@ export default function Accounts() {
           <Form form={registerForm} layout="vertical" onFinish={handleRegister}>
             {currentPlatform === 'muse' && <>
               <Form.Item name="executor_type" label="执行器" initialValue="protocol">
-                <Select options={[{ value: 'protocol', label: 'Muse App 协议' }, { value: 'headed', label: '有头浏览器' }, { value: 'headless', label: '无头浏览器' }]} />
+                <Select options={[{ value: 'protocol', label: 'Muse App 协议' }]} />
               </Form.Item>
               <Form.Item name="email" label="指定邮箱（人工接码必填）"><Input /></Form.Item>
               <Form.Item name="muse_first_name" label="名" rules={[{ required: true }]}><Input /></Form.Item>

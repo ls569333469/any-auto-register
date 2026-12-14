@@ -273,7 +273,7 @@ def _task_payload(params: dict) -> dict:
     endpoint = resolve_task_endpoint(extra)
     # 批次只在首次解析默认值，后续提交和恢复沿用已保存的显式端点。
     params['muse_module_url'] = extra['muse_module_url'] = endpoint
-    from .registration_engine import validate_profile
+    from .registration_options import validate_profile
     if params["auto_profile"]:
         raise ValueError("Muse注册需要明确提供姓名和生日，不能自动生成资料")
     for key in ("muse_first_name", "muse_last_name", "muse_birthdate"):

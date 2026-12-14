@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P76 · Muse 注册流程与分工（修订版 v2）</title>
+<style>
+  :root{
+    --bg:#0f1218; --panel:#171c25; --panel2:#1e242f; --line:#2a3242;
+    --ink:#e6ebf2; --dim:#95a1b3; --mumu:#48c78e; --host:#f0a020;
+    --main:#5aa9ff; --danger:#f0655a; --warn:#f5c451;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:36px 22px 80px;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.66;font-size:15px}
+  .wrap{max-width:1200px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}
+  .sub{color:var(--dim);font-size:13.5px;margin-bottom:24px}
+  h2{font-size:19px;margin:40px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h2 .n{color:var(--main);font-weight:700;margin-right:8px}
+  h3{font-size:15.5px;margin:24px 0 10px;color:#cdd6e2}
+  p{margin:10px 0}
+  code{background:#10141b;border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+    font-family:"Cascadia Mono",Consolas,monospace;font-size:12.8px;color:#a9d5ff}
+  pre{background:#10141b;border:1px solid var(--line);border-radius:9px;padding:14px 16px;
+    overflow-x:auto;font-family:"Cascadia Mono",Consolas,monospace;font-size:12.6px;
+    line-height:1.6;color:#c3cfdd;margin:12px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.6px}
+  th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);color:#b9c6d6;font-weight:600;font-size:12.8px;letter-spacing:.3px}
+  tr:hover td{background:#1a202a}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.6px;font-weight:600;
+    white-space:nowrap}
+  .b-mumu{background:rgba(72,199,142,.15);color:var(--mumu);border:1px solid rgba(72,199,142,.35)}
+  .b-main{background:rgba(90,169,255,.15);color:var(--main);border:1px solid rgba(90,169,255,.35)}
+  .b-host{background:rgba(240,160,32,.15);color:var(--host);border:1px solid rgba(240,160,32,.35)}
+  .b-ok{background:rgba(72,199,142,.15);color:var(--mumu);border:1px solid rgba(72,199,142,.35)}
+  .b-bad{background:rgba(240,101,90,.15);color:var(--danger);border:1px solid rgba(240,101,90,.35)}
+  .b-warn{background:rgba(245,196,81,.15);color:var(--warn);border:1px solid rgba(245,196,81,.35)}
+  .b-unk{background:rgba(149,161,179,.15);color:var(--dim);border:1px solid rgba(149,161,179,.35)}
+  .callout{border-left:3px solid var(--main);background:rgba(90,169,255,.07);
+    padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0}
+  .callout.danger{border-color:var(--danger);background:rgba(240,101,90,.07)}
+  .callout.ok{border-color:var(--mumu);background:rgba(72,199,142,.07)}
+  .callout.warn{border-color:var(--warn);background:rgba(245,196,81,.07)}
+  .num{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--panel2);
+    border:1px solid var(--line);align-items:center;justify-content:center;
+    font-size:12px;color:var(--dim);margin-right:8px}
+  .rev{border:1px solid rgba(245,196,81,.4);background:rgba(245,196,81,.06);
+    border-radius:12px;padding:16px 20px;margin:0 0 26px}
+  .rev h3{margin:0 0 10px;color:var(--warn);font-size:15px}
+  .rev ol{margin:8px 0 0;padding-left:22px}
+  .rev li{margin:6px 0;font-size:13.8px}
+  footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:12.4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>P76 · Muse 注册流程与分工</h1>
+<div class="sub">
+  2026-12-08 修订版 v2 · 依 P77（<code>77-Muse原生App注册执行方案.html</code>）口径修正归因表述
+</div>
+
+<div class="rev">
+  <h3>本次修订（v1 → v2）</h3>
+  <ol>
+    <li><strong>撤回</strong>「唯一未排除的差异是请求头」。Java Hook 可见的头部<strong>不是最终网络层完整头部</strong>，
+        不能据此认定 App 只发三个头，更不能据此归因 403。</li>
+    <li><strong>撤回</strong>「邮箱域名与年龄核验高度相关」。两个手动样本不足以判定邮箱域名决定结果。</li>
+    <li><strong>撤回</strong>「evidence 长度 2971 vs 2959 可作差异依据」。长度不能证明级别、有效性或拒绝原因。</li>
+    <li><strong>新增</strong>两处经核对的真实差异：首次发码缺 <code>silent_auth_capability</code>；
+        验码的四项能力声明与披露列表，我方与手动<strong>完全相反</strong>。</li>
+    <li><strong>新增</strong>待验证项：手动 App 构造了两次 <code>AuthConfirmOtpRequestJson</code>（10 参 / 12 参），
+        <strong>尚不能确定哪一次是真正发送的</strong>，须先查清再据此改代码。</li>
+    <li><strong>调整结论</strong>：转 UI 驱动的理由是「消除我们自行组织请求的差异」，<strong>不承诺</strong>消除服务端核验或其他 403。</li>
+  </ol>
+</div>
+
+<div class="callout ok">
+  <strong>当前结论：</strong>把注册、开户、激活、租 VM 交给 MuMu 内的 App 原生执行；
+  主程序负责编排、发邮箱、读验证码、回收结果、判定成功。
+  协议路径（我们自行组织请求）保留存档，不再以「找出 403 原因」为目标继续推进。
+</div>
+
+<h2><span class="n">1</span>两条路径的实测对比</h2>
+
+<table>
+  <tr>
+    <th style="width:22%">对比项</th>
+    <th style="width:30%">手动 App（MuMu 内）</th>
+    <th style="width:30%">我们现有协议路径</th>
+    <th style="width:18%">能否据此归因</th>
+  </tr>
+  <tr>
+    <td>结果</td>
+    <td><span class="badge b-ok">2 个账号：1 个要求信用卡核验，1 个走通并租到 VM</span></td>
+    <td><span class="badge b-bad">6 次：403 或年龄核验</span></td>
+    <td><span class="badge b-unk">仅现象</span></td>
+  </tr>
+  <tr>
+    <td>证明级别</td>
+    <td>Software Attestation（模拟器无 TEE）</td>
+    <td>Software Attestation</td>
+    <td><span class="badge b-ok">已排除</span><br>两边同级</td>
+  </tr>
+  <tr>
+    <td>证明 evidence 长度</td>
+    <td>2971 字符</td>
+    <td>2959 字符</td>
+    <td><span class="badge b-bad">不可归因</span><br>长度不代表有效性</td>
+  </tr>
+  <tr>
+    <td>开户 body 长度</td>
+    <td>3797 字节</td>
+    <td>3799 字节</td>
+    <td><span class="badge b-ok">已排除</span></td>
+  </tr>
+  <tr>
+    <td>开户顶层字段</td>
+    <td>9 个，含 attestation</td>
+    <td>9 个，含 attestation</td>
+    <td><span class="badge b-ok">已排除</span></td>
+  </tr>
+  <tr>
+    <td>安装 ID / 会话 ID</td>
+    <td><code>5C3D2938-…</code> / 各自 UUID</td>
+    <td><code>5C3D2938-…</code> / 各自 UUID</td>
+    <td><span class="badge b-ok">已排除</span></td>
+  </tr>
+  <tr>
+    <td>请求头数量</td>
+    <td>Hook 观察到 3 个</td>
+    <td>我们构造 5 个</td>
+    <td><span class="badge b-bad">不可归因</span><br>Hook 非最终网络层</td>
+  </tr>
+  <tr>
+    <td>提交间隔</td>
+    <td>11–19 秒</td>
+    <td>2 秒</td>
+    <td><span class="badge b-unk">未验证</span></td>
+  </tr>
+</table>
+
+<h2><span class="n">2</span>两处已核对的真实参数差异</h2>
+
+<h3>2.1 首次发码缺 <code>silent_auth_capability</code></h3>
+<p>手动 App 的 <code>AuthSendOtpRequestJson</code> 构造参数含
+<code>A8 = AuthSilentAuthCapabilityJson@…</code>；我方该字段未发送。
+<strong>是否影响结果未验证。</strong></p>
+
+<h3>2.2 验码的四项能力声明与披露列表完全相反</h3>
+
+<p><strong>我方实际发送</strong>（取自真实运次 <code>auth_state=hatchauth:…</code>）：</p>
+<pre>supports_account_selection                    = false
+supports_muse_link_transparency               = false
+supports_reactivation                         = false
+supports_inactive_account_labels              = false
+supported_disclosure_presentations            = []
+supported_ntp_upsell_disclosure_presentations = []</pre>
+
+<p><strong>手动 App 的两类构造</strong>（取自模块 <code>/shapes</code>）：</p>
+<table>
+  <tr><th style="width:12%">次序</th><th style="width:14%">参数个数</th><th style="width:74%">内容</th></tr>
+  <tr>
+    <td>第 1 次</td><td>10</td>
+    <td><code>A2=true A3=true A4=true A5=true</code><br>
+        <code>A6=[dedicated_prose_screen, itemized_consent_screen]</code><br>
+        <code>A7=[dedicated_prose_screen, itemized_consent_screen]</code></td>
+  </tr>
+  <tr>
+    <td>第 2 次</td><td>12</td>
+    <td><code>A2..A5=false</code>　<code>A6=null A7=null</code>　<code>A10=252</code>　<code>A11=null</code></td>
+  </tr>
+</table>
+
+<div class="callout warn">
+  <strong>必须先查清的不确定点：</strong>两次构造说明存在两个代码分支，但
+  <code>/shapes</code> 只记录「构造」，不记录「发送」。
+  <strong>若真实发送的是第 2 次（12 参、全 false），那我方的值其实是对的，不能据此去改。</strong>
+  在确认哪一次真正上路之前，本节两项差异只能记为「待验证」，不能当作修改依据。
+</div>
+
+<h3>2.3 怎么确认「哪一次真的发出去」</h3>
+<p>可用手段（按可靠度排序）：</p>
+<pre>① 模块 logcat 的 REQ[execute] 行紧邻的构造顺序与时间戳对齐
+② 在确认登出状态下重放一次，只观察 confirm_otp 前后的构造次序
+③ 给模块的 dumpRequest 增加「仅记录本次构造对象字段」的能力（属模块改动，需先定方案）</pre>
+
+<h2><span class="n">3</span>手动 App 的完整调用序列（实测 logcat）</h2>
+
+<pre>【注册】
+POST /hatch/auth/start                       ← 建会话，拿 access_token
+POST /hatch/auth/send_otp                    ← 发验证码
+POST /hatch/auth/confirm_otp                 ← 验码，拿 completion_handle
+POST /hatch/auth/register_completion         ← ★ 带 attestation，建号
+POST /hatch/auth/save_account                ← 拿正式凭据
+
+【开户后初始化】
+GET  /hatch/viewer/profile
+GET  /hatch/tos_status
+GET  /hatch/activation_statuses?supported_retos_presentations[0]=dedicated_prose_screen&amp;...[1]=itemized_consent_screen&amp;device_id=...
+POST /hatch/auth/dbl_provision
+POST /hatch/auth/sso_account_info
+GET  /hatch/feature_invites/mine
+GET  /hatch/age_verification/status          ← 年龄核验判定
+GET  /hatch/checkpoint/status
+
+【条款与激活】
+POST /hatch/accept_tos                       ← 接受条款
+GET  /hatch/activation_statuses
+
+【租 VM】
+POST /hatch/lease_vm                         ← ★ 租到虚拟机
+POST /hatch/attribution/report_events
+GET  /hatch/feedback/config
+GET  https://&lt;vm-id&gt;.metaaivm.com/fs/raw/assets/avatar/reference/hatch.jpg   ← ★ VM 已可用
+GET  /hatch/subscription?include=agreement,offers&amp;payment_type=google_play</pre>
+
+<table>
+  <tr><th style="width:26%">账号</th><th style="width:74%">走到了哪一步</th></tr>
+  <tr>
+    <td><code>q8jsgm@uuf.me</code><br>（mail.td 域名）</td>
+    <td>走到 <code>dbl_provision</code> 停住，<strong>没有 <code>accept_tos</code>、没有 <code>lease_vm</code></strong>；
+        对应「要求信用卡验证」</td>
+  </tr>
+  <tr>
+    <td><code>EppLecocq751@outlook.com</code></td>
+    <td>走完全部，拿到 VM 域名 <code>0074c802-65e7-46ee-a651-11846c2fad36.metaaivm.com</code></td>
+  </tr>
+</table>
+
+<div class="callout warn">
+  两个样本只能说明<strong>「这一轮出现了不同结果」</strong>，
+  不足以判定邮箱域名是否决定年龄核验触发。需专门设计对照实验。
+</div>
+
+<h2><span class="n">4</span>分工矩阵</h2>
+
+<div class="rev" style="margin-bottom:18px">
+  <h3>本节相对 v2 的修正</h3>
+  <ol>
+    <li><strong>0.3 出口 sid 从「主程序」改为「实例配置」</strong>：设备代理只支持 host:port、不支持认证，
+        sid 必须在主机侧生效；但<strong>由谁设定不该是主程序在注册时做</strong>，应绑到实例（一实例一固定 sid）。</li>
+    <li><strong>阶段 4 拆成三段</strong>：采集（端点序列 + 界面）→ 判定与异常处理 → 回收入库。
+        v2 只有「判定成功」，没有 403 / 年龄核验 / 未知分支。</li>
+    <li><strong>新增「依据」列</strong>：每条分工说明为什么放在这一侧，避免以后再次争论归属。</li>
+    <li><strong>4.x 的「查询真实状态」降级为可选</strong>：UI 完成注册不等于主程序已有可用凭据。</li>
+    <li><strong>新增阶段 5</strong>：归档与清理（截图、日志、设备归还）。</li>
+  </ol>
+</div>
+
+<p>
+  <span class="badge b-mumu">MuMu / App</span>　
+  <span class="badge b-main">主程序</span>　
+  <span class="badge b-host">宿主机命令</span>　
+  <span class="badge b-unk">实例配置</span>
+</p>
+
+<table>
+  <tr>
+    <th style="width:5%">#</th><th style="width:22%">动作</th><th style="width:13%">在哪做</th>
+    <th style="width:28%">具体方式</th><th style="width:32%">依据（为什么放在这一侧）</th>
+  </tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 0 · 实例与环境准备（每个账号开始前，也用于首个账号）</td></tr>
+
+  <tr><td>0.1</td>
+    <td>轮换设备身份<br>AndroidID / IMEI / MAC / vdid / OAID</td>
+    <td><span class="badge b-host">宿主机</span></td>
+    <td><code>MuMuManager simulation -v N -sk &lt;key&gt; -sv &lt;value&gt;</code><br>
+        品牌/机型另用 <code>MuMuManager setting</code></td>
+    <td>只有 MuMu 能改这些；<code>settings put secure android_id</code> 对 App 无效
+        （实测 App 取的是 MuMu <code>simulation.json</code> 的值）</td></tr>
+
+  <tr><td>0.2</td>
+    <td>清上一账号登录态与 VM 数据</td>
+    <td><span class="badge b-host">宿主机</span></td>
+    <td>删 <code>device:user_ids</code>、<code>device:aura_user_session</code>、
+        <code>device:meta_token_storage</code>、<code>&lt;uid&gt;:*</code>、<code>vm_*:*</code></td>
+    <td><strong>禁止 <code>pm clear</code></strong>（会毁 LSPatch 注入，模块失效）；
+        且不清会走「已有账号」分支</td></tr>
+
+  <tr><td>0.3</td>
+    <td><strong>设定本实例的出口 sid</strong></td>
+    <td><span class="badge b-unk">实例配置</span></td>
+    <td>转发器按端口读各自 sid（建议 <code>outputs/shifter-sessions/&lt;port&gt;.txt</code>）；
+        设备代理指向本实例端口，如 <code>10.0.2.2:18901</code></td>
+    <td>设备全局代理<strong>只有 host:port、无认证字段</strong>，Shifter 认证只能由主机转发器补；
+        但「哪个 sid」是实例属性，不该由主程序在注册时决定</td></tr>
+
+  <tr><td>0.4</td>
+    <td>冷启 App 到干净首页</td>
+    <td><span class="badge b-host">宿主机</span></td>
+    <td><code>am force-stop</code> → <code>am start -n com.facebook.aura/.main.AuraMainActivity</code></td>
+    <td>已有 <code>tigon_bootstrap.ensure_ready()</code>；冷启会重置 tigon 连接池</td></tr>
+
+  <tr><td>0.5</td>
+    <td>清空 logcat 与模块 <code>/shapes</code></td>
+    <td><span class="badge b-host">宿主机</span></td>
+    <td><code>adb logcat -c</code>；<code>GET :18081/shapes/clear</code></td>
+    <td>保证本轮判定只看到本轮端点序列，不混入上一账号</td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">阶段 1 · 准备资料</td></tr>
+
+  <tr><td>1.1</td>
+    <td>分配邮箱</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>Outlook 池优先（<code>mail_provider=microsoft</code>）</td>
+    <td>池要状态机（可用/占用/已用）与去重，设备侧无此能力；
+        <strong>当前配置是 mailtd，需改</strong>，池内现有 3 个可用</td></tr>
+
+  <tr><td>1.2</td>
+    <td>生成资料（姓名 / 生日）</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>拼音姓名、成年生日</td>
+    <td>App 拒绝自动生成资料，必须显式给；由主程序统一记录便于回溯</td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 2 · 注册（请求全部由 App 自己发出）</td></tr>
+
+  <tr><td>2.1</td>
+    <td>输入邮箱并点「发送验证码」</td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td>uiautomator 定位输入框 → <code>input text</code> → 点击按钮</td>
+    <td>App 自己调 <code>/auth/start</code> + <code>/auth/send_otp</code>，参数天然正确</td></tr>
+
+  <tr><td>2.2</td>
+    <td>读取验证码</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td><code>MailTdMailbox.wait_for_code()</code> / Outlook 池读取</td>
+    <td>App 不读邮箱；已验证可用（mail.td 实测约 20–23 秒到信）</td></tr>
+
+  <tr><td>2.3</td>
+    <td>输入验证码并提交</td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td>uiautomator 填 6 位 OTP → 确认</td>
+    <td>App 调 <code>/auth/confirm_otp</code>，拿到 <code>completion_handle</code></td></tr>
+
+  <tr><td>2.4</td>
+    <td>填写姓名与生日</td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td>uiautomator 填表</td>
+    <td>界面字段直接决定请求体，不经主程序重组</td></tr>
+
+  <tr><td>2.5</td>
+    <td><strong>构造证明并提交开户</strong></td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td><strong>App 原生 <code>HatchRegistrationAttestor</code></strong></td>
+    <td>消除我方自行组织请求的差异；这是协议路径 403 的环节</td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 3 · 激活与租 VM（全部由 App 完成）</td></tr>
+
+  <tr><td>3.1</td>
+    <td>接受条款</td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td>uiautomator 点同意（可能是 itemized consent 列表）</td>
+    <td>App 调 <code>/hatch/accept_tos</code>；条款版本由 App 内部持有</td></tr>
+
+  <tr><td>3.2</td>
+    <td>等待激活状态推进</td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td>App 自动轮询 <code>/activation_statuses</code></td>
+    <td>协议路径此项被年龄核验硬阻断</td></tr>
+
+  <tr><td>3.3</td>
+    <td><strong>租 VM</strong></td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td><strong>App 原生 <code>/hatch/lease_vm</code></strong></td>
+    <td>已实测手动走通一次，拿到 VM 域名</td></tr>
+
+  <tr><td>3.4</td>
+    <td>确认 VM 可用</td>
+    <td><span class="badge b-mumu">MuMu / App</span></td>
+    <td>App 访问 <code>&lt;vm-id&gt;.metaaivm.com</code></td>
+    <td>该域名出现即说明 VM 已就绪</td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 4A · 采集（不判定，只留证据）</td></tr>
+
+  <tr><td>4A.1</td>
+    <td>采集端点序列</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td><code>adb logcat -d -s LSPTEST</code> 过滤 <code>REQ[execute]</code> 行</td>
+    <td><strong>这是 UI 模式下的权威判定依据</strong>（不依赖响应体，也不依赖界面文案）</td></tr>
+
+  <tr><td>4A.2</td>
+    <td>采集界面快照</td>
+    <td><span class="badge b-host">宿主机</span></td>
+    <td><code>uiautomator dump</code> + 截图</td>
+    <td>仅作佐证：区分「年龄核验页」与其他失败页；未知分支要靠它人工判断</td></tr>
+
+  <tr><td>4A.3</td>
+    <td>采集请求构造参数（可选）</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td><code>GET :18081/shapes</code></td>
+    <td>用于对比参数差异；<strong>只用于分析，不用于判定成功</strong></td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 4B · 判定与异常处理（本节 v2 缺失的部分）</td></tr>
+
+  <tr><td>4B.1</td>
+    <td><strong>判定是哪一类结果</strong></td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>有 <code>register_completion</code> 无 <code>save_account</code> → 开户被拒<br>
+        有 <code>save_account</code> 无 <code>lease_vm</code> → 卡激活/核验<br>
+        有 <code>lease_vm</code> → 成功路径</td>
+    <td>端点序列与 HTTP 状态无关，App 内部也能观察到；规则见 §5.2</td></tr>
+
+  <tr><td>4B.2</td>
+    <td>写账号状态与 <code>result_code</code></td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td><code>rejected</code> / <code>created_age_verification_required</code> /
+        <code>created_waitlisted</code> / <code>unknown</code></td>
+    <td>沿用现有字典，前端与统计不用改</td></tr>
+
+  <tr><td>4B.3</td>
+    <td><strong>开户被拒 → 立即停批</strong></td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>复用 <code>stop_on_registration_blocked=True</code></td>
+    <td>此前已落地；继续投放会加剧风控升级（<code>docs/archive/09/57</code>）</td></tr>
+
+  <tr><td>4B.4</td>
+    <td>年龄核验 → 记「未完成」并继续</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>按 §110 口径：不计 success</td>
+    <td>号已建成，可留待人工核验，不浪费</td></tr>
+
+  <tr><td>4B.5</td>
+    <td><strong>未知 → 暂停，不自动重试</strong></td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>保留截图与端点序列，等人工确认</td>
+    <td>自动重试会在不明原因下重复投放，代价大于收益</td></tr>
+
+  <tr><td>4B.6</td>
+    <td>决定是否换设备 / 换实例</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>触发阶段 0 重跑</td>
+    <td>连拒时换设备仍可能被拒（<code>docs/archive/09/57</code> 已记录），
+        因此换设备要配合空置，不是唯一手段</td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 4C · 结果回收与入库</td></tr>
+
+  <tr><td>4C.1</td>
+    <td>读账号 ID</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>读 <code>device:user_ids</code></td>
+    <td>实测内容含 <code>1539506895903435</code>、<code>1417246214813938</code></td></tr>
+
+  <tr><td>4C.2</td>
+    <td>读 VM 标识</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>读 <code>device:vm_ids</code>、<code>vm_&lt;uuid&gt;:vm_auth</code></td>
+    <td><code>vm_auth</code> 内为 JWT，<code>env_id</code> 即 VM 标识</td></tr>
+
+  <tr><td>4C.3</td>
+    <td>读 VM 连接信息</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>读 <code>vm_&lt;uuid&gt;:gateway_connection</code></td>
+    <td>—</td></tr>
+
+  <tr><td>4C.4</td>
+    <td>判定成功</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td><strong><code>access.vm == 'provisioned'</code> 才算成功</strong></td>
+    <td>年龄核验 / 白名单 / 仅建号 一律「未完成」（§110）</td></tr>
+
+  <tr><td>4C.5</td>
+    <td>查询真实状态（<strong>可选</strong>）</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>模块 <code>/forward</code> 发 <code>GET /hatch/activation_statuses</code></td>
+    <td><strong>需要凭据</strong>。UI 完成注册不代表主程序已拿到令牌 ——
+        拿不到就跳过，以 prefs + 端点序列为准</td></tr>
+
+  <tr><td>4C.6</td>
+    <td>入库、导出、展示</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>写 <code>accounts</code> / <code>muse_attempts</code></td>
+    <td>前端「未完成」计数改造见 <code>docs/75</code></td></tr>
+
+  <tr><td colspan="5" style="background:#1b212b;color:#8fa0b5;font-size:12.4px">
+    阶段 5 · 归档与清理</td></tr>
+
+  <tr><td>5.1</td>
+    <td>归档本轮证据</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>端点序列、界面快照、截图、shapes 一并落盘</td>
+    <td>未知分支必须留证据，否则无法复盘</td></tr>
+
+  <tr><td>5.2</td>
+    <td>释放邮箱占用 / 标记使用结果</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>成功 → used；失败 → 按可重试性决定回收</td>
+    <td>避免邮箱池被无效占用</td></tr>
+
+  <tr><td>5.3</td>
+    <td>设备归还 / 停止占用</td>
+    <td><span class="badge b-main">主程序</span></td>
+    <td>释放设备锁；必要时交还人工</td>
+    <td>沿用现有 <code>node_guard</code> / 人工接管机制</td></tr>
+</table>
+
+<div class="callout">
+  <strong>这张表的核心变化：</strong>「注册与激活」整段只有
+  <span class="badge b-mumu">MuMu / App</span>，
+  主程序的活集中在<strong>准备、采集、判定、回收</strong>四件事上，
+  不再碰请求构造。
+</div>
+
+<div class="callout warn">
+  <strong>待定项（需要你定或后续验证）：</strong>
+  <ul style="margin:8px 0 0;padding-left:20px">
+    <li>0.3 的多实例转发器<strong>尚未实现</strong>（当前是单端口单实例）。</li>
+    <li>4B.1 的端点序列判定<strong>尚未实现</strong>，需要先写采集与解析。</li>
+    <li>4C.5 的可选状态查询，<strong>凭据从哪来</strong>还没定（App 会话 vs 独立令牌）。</li>
+  </ul>
+</div>
+
+<h2><span class="n">5</span>异常分支：403 与年龄核验怎么判定、在哪处理</h2>
+
+<p>协议路径靠 HTTP 响应判定；UI 驱动后拿不到 HTTP 状态，<strong>必须换判定依据</strong>。
+这一节补齐原文档缺失的异常处理。</p>
+
+<h3>5.1 现有代码已经处理（协议路径）</h3>
+
+<table>
+  <tr><th style="width:14%">结果</th><th style="width:38%">检测点</th><th style="width:48%">后续动作</th></tr>
+  <tr>
+    <td><span class="badge b-bad">403 开户被拒</span></td>
+    <td><code>app_protocol.py:454</code> 判定 <code>type == "registrationBlocked"</code><br>
+        <code>app_protocol.py:456</code> 写 <code>result_code</code></td>
+    <td><code>account_state.py:128</code> → <code>NOT_CREATED</code> 阻断<br>
+        <code>batch.py:518</code> → <code>stop_on_registration_blocked=True</code> 立即停批</td>
+  </tr>
+  <tr>
+    <td><span class="badge b-warn">年龄核验</span></td>
+    <td><code>app_registration_engine.py:787</code> 设 <code>AGE_VERIFICATION_REQUIRED</code><br>
+        <code>:795</code> 写 <code>created_age_verification_required</code></td>
+    <td><code>action_contract.HARD_BLOCKERS</code> 含 <code>AGE_VERIFICATION</code><br>
+        每个动作再校验 <code>age_verification == 'not_required'</code> → <code>lease_vm</code> 被拒</td>
+  </tr>
+</table>
+
+<div class="callout danger">
+  <strong>问题：</strong>以上全部依赖 <code>register_completion</code> 的 HTTP 响应体。
+  UI 驱动后请求由 App 发出，<strong>主程序拿不到响应</strong>，这套判定立即失效。
+</div>
+
+<h3>5.2 UI 模式改用「端点序列」判定（不依赖响应体）</h3>
+
+<p>模块的传输层钩子会记录每一次真实请求的完整 URL（<code>REQ[execute] POST https://hatch-api.meta.ai/…</code>）。
+<strong>这比 UI 文案可靠得多</strong>：服务端返回的错误文案本身就是泛化串（实测 <code>"出现错误，请稍后重试。"</code>），
+且可能随语言/版本变化。</p>
+
+<table>
+  <tr><th style="width:44%">logcat 里观测到什么</th><th style="width:32%">判定</th><th style="width:24%">置信度</th></tr>
+  <tr>
+    <td>有 <code>register_completion</code>，<strong>无</strong> <code>save_account</code></td>
+    <td><span class="badge b-bad">开户被拒（403 类）</span></td>
+    <td><span class="badge b-ok">高</span></td>
+  </tr>
+  <tr>
+    <td>有 <code>save_account</code>，<strong>无</strong> <code>lease_vm</code></td>
+    <td><span class="badge b-warn">卡在激活 / 年龄核验</span></td>
+    <td><span class="badge b-ok">高</span></td>
+  </tr>
+  <tr>
+    <td>出现 <code>lease_vm</code> 且出现 <code>&lt;vm-id&gt;.metaaivm.com</code></td>
+    <td><span class="badge b-ok">成功（VM 已就绪）</span></td>
+    <td><span class="badge b-ok">高</span></td>
+  </tr>
+  <tr>
+    <td>只有 <code>start</code> + <code>send_otp</code></td>
+    <td><span class="badge b-unk">停在验证码环节</span></td>
+    <td><span class="badge b-ok">高</span></td>
+  </tr>
+  <tr>
+    <td><code>age_verification/status</code> 被反复请求、界面停在核验页</td>
+    <td><span class="badge b-warn">年龄核验</span></td>
+    <td><span class="badge b-unk">中（需界面佐证）</span></td>
+  </tr>
+  <tr>
+    <td>端点序列停在未知位置 / 界面无预期元素</td>
+    <td><span class="badge b-unk">未知</span></td>
+    <td><span class="badge b-bad">不猜</span></td>
+  </tr>
+</table>
+
+<p><strong>辅助手段：</strong>uiautomator dump 取当前界面文案与元素，
+用于区分「年龄核验页」与「其他失败页」——只作佐证，不作唯一依据。</p>
+
+<h3>5.3 判定之后怎么处理</h3>
+
+<table>
+  <tr>
+    <th style="width:18%">判定</th><th style="width:24%">账号状态</th>
+    <th style="width:30%">任务动作</th><th style="width:28%">后续</th>
+  </tr>
+  <tr>
+    <td>开户被拒</td>
+    <td>rejected</td>
+    <td><strong>立即停止本批</strong>（复用 <code>stop_on_registration_blocked</code>）</td>
+    <td>空置 ≥1 小时；考虑换设备 / 换出口</td>
+  </tr>
+  <tr>
+    <td>年龄核验</td>
+    <td><code>created_age_verification_required</code></td>
+    <td>继续下一个账号</td>
+    <td>按 §110 记「未完成」；号还在，可留待人工核验</td>
+  </tr>
+  <tr>
+    <td>候补</td>
+    <td><code>created_waitlisted</code></td>
+    <td>继续</td>
+    <td>记「未完成」</td>
+  </tr>
+  <tr>
+    <td>停在验证码</td>
+    <td>failed（可重试一次）</td>
+    <td>重取验证码或换邮箱</td>
+    <td>见 §7 验证码时序风险</td>
+  </tr>
+  <tr>
+    <td>未知</td>
+    <td>unknown</td>
+    <td><strong>暂停该账号</strong>，不自动重试</td>
+    <td>截图 + 人工确认后再决定</td>
+  </tr>
+</table>
+
+<h3>5.4 在哪执行</h3>
+
+<table>
+  <tr><th style="width:20%">环节</th><th style="width:20%">归属</th><th style="width:60%">说明</th></tr>
+  <tr><td>采集端点序列</td><td><span class="badge b-main">主程序</span></td>
+      <td>adb logcat 过滤 <code>LSPTEST</code> 的 <code>REQ[execute]</code> 行</td></tr>
+  <tr><td>采集界面状态</td><td><span class="badge b-host">宿主机</span></td>
+      <td><code>uiautomator dump</code>（佐证用）</td></tr>
+  <tr><td>判定结果</td><td><span class="badge b-main">主程序</span></td>
+      <td>端点序列 + 界面佐证 → 写入 attempt 的 <code>result_code</code></td></tr>
+  <tr><td>决定停批 / 换设备</td><td><span class="badge b-main">主程序</span></td>
+      <td>复用现有 <code>batch</code> 的停止策略</td></tr>
+  <tr><td>前端展示</td><td><span class="badge b-main">主程序</span></td>
+      <td>三态：已开 VM / 未完成 / 失败（见 <code>docs/75</code>）</td></tr>
+</table>
+
+<div class="callout warn">
+  <strong>一个必须接受的限制：</strong>UI 模式下我们只能判定「哪一类结果」，
+  <strong>拿不到服务端的具体拒绝原因</strong>（本来也拿不到 —— 响应体是泛化文案）。
+  因此「为什么 403」这个问题在 UI 模式下同样无解，只是不再阻塞建号流程。
+</div>
+
+<h2><span class="n">6</span>为什么「全在 MuMu 做」不会丢结果</h2>
+
+<div class="card">
+<pre>device:user_ids                          → 账号 ID（实测含 1539506895903435、1417246214813938）
+device:vm_ids                            → VM ID 列表
+device:aura_user_session                 → 会话
+&lt;uid&gt;:aura_user_profile                 → 该账号资料
+&lt;uid&gt;:hatch_confidential_vm_setup_v2    → VM 配置
+
+vm_&lt;uuid&gt;:vm_auth                        → JWT（含 env_id = VM 标识）
+vm_&lt;uuid&gt;:gateway_connection             → VM 连接信息
+vm_&lt;uuid&gt;:vm_notary                      → 公证信息
+vm_&lt;uuid&gt;:vm_confidentiality             → 机密性状态</pre>
+</div>
+
+<p>实测佐证：设备上已存在 <code>vm_0074c802-65e7-46ee-a651-11846c2fad36:vm_auth</code>，
+内容以 <code>muse-secret-edge-eyJ0eXAiOiJKV1Qi…</code> 开头，解出的 <code>env_id</code> 正是 VM 标识。</p>
+
+<h2><span class="n">7</span>需要在 MuMu 里驱动 UI 的界面清单</h2>
+
+<p>当前 App 界面已确认有稳定 <code>resource-id</code>（dump 实测 98 节点 / 13 个带 id）：</p>
+<pre>hatch-chat-view   hatch-message-input   hatch-message-assistant
+hatch-invite-friends-button   hatch-fixed-nav-bar   ...</pre>
+
+<table>
+  <tr><th style="width:8%">序号</th><th style="width:30%">界面</th><th style="width:62%">需要定位的元素</th></tr>
+  <tr><td>①</td><td>未登录首页 / 入口</td><td>「开始」「创建账户」按钮</td></tr>
+  <tr><td>②</td><td>邮箱输入页</td><td>邮箱输入框、发送按钮</td></tr>
+  <tr><td>③</td><td>验证码输入页</td><td>6 位 OTP 输入框、确认按钮</td></tr>
+  <tr><td>④</td><td>资料页</td><td>名、姓、生日选择器、提交按钮</td></tr>
+  <tr><td>⑤</td><td>条款页</td><td>同意按钮（可能是 itemized consent 列表）</td></tr>
+  <tr><td>⑥</td><td>激活 / 等待页</td><td>状态文字、VM 交付进度</td></tr>
+</table>
+
+<p><strong>这 6 个界面必须在登出状态下 dump 才能拿到</strong>，是后续所有工作的前提。</p>
+
+<h2><span class="n">8</span>代价与风险</h2>
+
+<table>
+  <tr><th style="width:20%">项</th><th style="width:80%">说明</th></tr>
+  <tr><td>速度</td><td>协议路径约 40 秒/账号；UI 驱动估 <strong>2–4 分钟/账号</strong></td></tr>
+  <tr><td>脆弱性</td><td>App 升级、界面改版、<code>resource-id</code> 变化都会断；需「找不到元素立即失败并截图」</td></tr>
+  <tr><td>登录态管理</td><td>每号之间必须登出 + 清 prefs，否则第二号会走「已有账号」分支</td></tr>
+  <tr><td>验证码时序</td><td>App 端有超时；实测 mail.td 约 20–23 秒到信，读信必须够快</td></tr>
+  <tr><td>结果回收</td><td>UI 完成注册不等于数据库拿到令牌；账号 ID / VM ID / 凭据须分别核实</td></tr>
+  <tr><td>共享代理</td><td>18900 是全局转发，会话切换会影响在途任务；先串行验证</td></tr>
+  <tr><td>不承诺</td><td><strong>采用 UI 模式可消除我方组织请求的差异，但不承诺消除服务端核验或所有 403</strong></td></tr>
+</table>
+
+<h2><span class="n">9</span>建议落地顺序</h2>
+
+<div class="card">
+  <p><span class="num">1</span><strong>先查清 <code>confirm_otp</code> 两次构造中哪一次真正发送</strong> —— 决定 §2.2 的差异是否成立，避免照错误结论改代码。</p>
+  <p><span class="num">2</span><strong>登出当前账号，dump 注册流程 6 个界面</strong> —— 拿到选择器清单，这是后续前提。</p>
+  <p><span class="num">3</span><strong>写最小可用的 UI 驱动脚本</strong>（单账号）：填邮箱 → 读码 → 填码 → 填资料 → 提交 → 等 VM。</p>
+  <p><span class="num">4</span><strong>接结果回收</strong>：读 prefs 拿 uid + vm_id + vm_auth，写进库。</p>
+  <p><span class="num">5</span><strong>加设备轮换</strong>：串上 0.1–0.4，实现一账号一设备一 IP。</p>
+  <p><span class="num">6</span><strong>验证邮箱域名假设</strong>：专门设计对照实验，不靠 2 个样本下结论。</p>
+  <p><span class="num">7</span><strong>再谈批量</strong>：单账号稳定后做队列与并发（同一时刻只能一个账号占用设备）。</p>
+</div>
+
+<div class="callout danger">
+  <strong>本次不再做的事：</strong>不以「找出协议路径 403 的确切原因」为当前目标继续投入。
+  原因是：同样 body、同样证明级别，App 能过而我们过不去，而
+  <strong>Hook 可见信息不足以定位最终网络层的差异</strong>。
+  转 UI 驱动的确定性更高；协议路径保留存档，日后若需再查可随时回到本文件与 P77 的核对记录。
+</div>
+
+<footer>
+  数据来源：2026-12-08 设备实测（logcat <code>LSPTEST</code>、模块 <code>/shapes</code>、
+  HAR、<code>outputs/muse-debug-raw</code>、App 私有 prefs）。<br>
+  配套：<code>76-1-Muse注册架构图.html</code>（架构图）、<code>77-Muse原生App注册执行方案.html</code>（执行口径，以它为准）。<br>
+  相关：<code>docs/72</code> §100–§112、<code>docs/75</code>（前端改造说明书）、
+  <code>docs/67</code>（403 历史分析）、<code>docs/69</code>（字段验证矩阵）。
+</footer>
+
+</div>
+</body>
+</html>

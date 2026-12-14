@@ -101,10 +101,13 @@ def build_commands(index: int, profile: dict) -> list[list[str]]:
         ['simulation', '-v', str(index), '-sk', 'mac_address', '-sv', profile['mac_address']],
         ['simulation', '-v', str(index), '-sk', 'vdid', '-sv', phone['vdid']],
         ['simulation', '-v', str(index), '-sk', 'oaid', '-sv', profile['oaid']],
-        ['setting', '-v', str(index), '-sk', 'phone_brand', '-sv', phone['brand']],
-        ['setting', '-v', str(index), '-sk', 'phone_manufacturer', '-sv', phone['manufacturer']],
-        ['setting', '-v', str(index), '-sk', 'phone_model', '-sv', phone['model']],
-        ['setting', '-v', str(index), '-sk', 'phone_miit', '-sv', phone['miit']],
+        # setting 必须用 -k/-val（-sk/-sv 会报 not handle cmd，2026-12-08 实测）
+        ['setting', '-v', str(index), '-k', 'phone_brand', '-val', phone['brand']],
+        # phone_manufacturer 是只读键（errmsg=key not writable），不写
+        ['setting', '-v', str(index), '-k', 'phone_model', '-val', phone['model']],
+        ['setting', '-v', str(index), '-k', 'phone_miit', '-val', phone['miit']],
+        # phone_imei 与 simulation.imei 是两处，必须同时改
+        ['setting', '-v', str(index), '-k', 'phone_imei', '-val', phone['imei']],
     ]
 
 

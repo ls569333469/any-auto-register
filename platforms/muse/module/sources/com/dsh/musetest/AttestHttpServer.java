@@ -316,44 +316,46 @@ final class AttestHttpServer implements Runnable {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        loop1: while (true) {
+        while (true) {
             iIndexOf++;
-            while (true) {
-                if (iIndexOf >= str.length()) {
-                    break loop1;
-                }
-                cCharAt = str.charAt(iIndexOf);
-                if (cCharAt == '\\') {
-                    int i = iIndexOf + 1;
-                    if (i >= str.length()) {
-                        break loop1;
-                    }
-                    char cCharAt2 = str.charAt(i);
-                    if (cCharAt2 == '\"') {
-                        sb.append('\"');
-                    } else if (cCharAt2 == '\\') {
-                        sb.append('\\');
-                    } else if (cCharAt2 == 'n') {
-                        sb.append('\n');
-                    } else if (cCharAt2 == 'r') {
-                        sb.append('\r');
-                    } else if (cCharAt2 == 't') {
-                        sb.append('\t');
-                    } else if (cCharAt2 == 'u') {
-                        if (iIndexOf + 5 < str.length()) {
-                            sb.append((char) Integer.parseInt(str.substring(iIndexOf + 2, iIndexOf + 6), 16));
-                            iIndexOf += 4;
-                        }
-                    } else {
-                        sb.append(cCharAt2);
-                    }
-                    iIndexOf += 2;
-                }
-            }
-            if (cCharAt == '\"') {
+            if (iIndexOf >= str.length()) {
                 break;
             }
-            sb.append(cCharAt);
+            char ch = str.charAt(iIndexOf);
+            if (ch == '\\') {
+                int esc = iIndexOf + 1;
+                if (esc >= str.length()) {
+                    break;
+                }
+                char e = str.charAt(esc);
+                if (e == '"') {
+                    sb.append('"');
+                } else if (e == '\\') {
+                    sb.append('\\');
+                } else if (e == 'n') {
+                    sb.append('\n');
+                } else if (e == 'r') {
+                    sb.append('\r');
+                } else if (e == 't') {
+                    sb.append('\t');
+                } else if (e == 'u') {
+                    if (iIndexOf + 5 < str.length()) {
+                        try {
+                            sb.append((char) Integer.parseInt(str.substring(iIndexOf + 2, iIndexOf + 6), 16));
+                        } catch (NumberFormatException ignore) {
+                        }
+                        iIndexOf += 4;
+                    }
+                } else {
+                    sb.append(e);
+                }
+                iIndexOf += 1;
+                continue;
+            }
+            if (ch == '"') {
+                break;
+            }
+            sb.append(ch);
         }
         return sb.toString();
     }

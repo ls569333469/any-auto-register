@@ -163,6 +163,10 @@ public class TestModule implements IXposedHookLoadPackage {
                             if (methodHookParam.result != null) {
                                 String strValueOf = String.valueOf(methodHookParam.result);
                                 Log.i(TestModule.TAG, "RESP[" + str + "] " + strValueOf.substring(0, Math.min(300, strValueOf.length())));
+                                try {
+                                    emit("RESP_BODY[" + str + "] " + reflectFields(methodHookParam.result, 0));
+                                } catch (Throwable ignoreResp) {
+                                }
                             }
                         }
                     });
@@ -334,7 +338,7 @@ public class TestModule implements IXposedHookLoadPackage {
                 emit("  BODY type=Empty");
                 return;
             }
-            emit("  BODY type=" + name + "\n" + String.valueOf(obj));
+            emit("  BODY type=" + name + "\n" + reflectFields(obj, 0));
         } catch (Throwable th) {
             Log.w(TAG, "dumpBody failed: " + th);
         }
@@ -346,7 +350,7 @@ public class TestModule implements IXposedHookLoadPackage {
         for (byte b : bArr) {
             int i2 = b & 255;
             if ((i2 < 32 && i2 != 10 && i2 != 13 && i2 != 9) || (i2 > 126 && i2 < 192)) {
-                while (i < bArr.length && i < 4096) {
+                while (i < bArr.length) {
                     sb.append(String.format("%02x", Integer.valueOf(bArr[i] & 255)));
                     i++;
                     if (i % 32 == 0) {
@@ -360,6 +364,70 @@ public class TestModule implements IXposedHookLoadPackage {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
+
+    /* ===== 采集增强：通用反射 dump（2026-12-08 加） =====
+       用于 Multipart 请求体与 HatchHttpResponse 响应体，这两类原先只打对象引用。 */
+    private static String reflectFields(Object obj, int depth) {
+        if (obj == null) {
+            return "null";
+        }
+        try {
+            if (obj instanceof byte[]) {
+                byte[] b = (byte[]) obj;
+                int cap = Math.min(b.length, 32768);
+                byte[] part = new byte[cap];
+                System.arraycopy(b, 0, part, 0, cap);
+                return "bytes[" + b.length + "] " + bytesToText(part) + (b.length > cap ? " ...(truncated)" : "");
+            }
+            if (obj instanceof CharSequence || obj instanceof Number
+                    || obj instanceof Boolean || obj instanceof Character) {
+                return String.valueOf(obj);
+            }
+            if (obj instanceof Map) {
+                StringBuilder m = new StringBuilder("{");
+                for (Object e : ((Map) obj).entrySet()) {
+                    Map.Entry en = (Map.Entry) e;
+                    m.append("\n  [").append(String.valueOf(en.getKey())).append("] = ")
+                     .append(reflectFields(en.getValue(), depth + 1));
+                }
+                return m.append("}").toString();
+            }
+            if (obj instanceof Iterable) {
+                StringBuilder it = new StringBuilder("[");
+                int n = 0;
+                for (Object v : (Iterable) obj) {
+                    if (n++ > 32) {
+                        it.append(" ...");
+                        break;
+                    }
+                    it.append("\n  #").append(n).append(" = ").append(reflectFields(v, depth + 1));
+                }
+                return it.append("]").toString();
+            }
+            Class<?> c = obj.getClass();
+            if (depth > 3) {
+                return String.valueOf(obj);
+            }
+            StringBuilder sb = new StringBuilder(c.getSimpleName());
+            for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
+                for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                        continue;
+                    }
+                    try {
+                        f.setAccessible(true);
+                        sb.append("\n    .").append(f.getName()).append(" = ")
+                          .append(reflectFields(f.get(obj), depth + 1));
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+            return sb.toString();
+        } catch (Throwable th) {
+            return "reflectFail:" + th;
+        }
+    }
+
     public static void emit(String str) {
         for (String str2 : str.split("\n")) {
             if (!str2.isEmpty()) {
@@ -395,7 +463,8 @@ public class TestModule implements IXposedHookLoadPackage {
             Log.i(TAG, str2);
             XposedBridge.log("LSPTEST " + str2);
             if (objectField3 instanceof Map) {
-                for (Map.Entry entry : ((Map) objectField3).entrySet()) {
+                for (Object objHdr : ((Map) objectField3).entrySet()) {
+                    Map.Entry entry = (Map.Entry) objHdr;
                     String strValueOf = String.valueOf(entry.getKey());
                     String strValueOf2 = String.valueOf(entry.getValue());
                     if ("User-Agent".equalsIgnoreCase(strValueOf) && !strValueOf2.isEmpty()) {

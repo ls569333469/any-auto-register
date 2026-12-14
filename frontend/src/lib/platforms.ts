@@ -24,7 +24,8 @@ export const PLATFORMS: Record<PlatformName, PlatformMeta> = {
     name: 'muse',
     label: 'Muse',
     color: '#8b6cc1',
-    executors: ['headed', 'headless', 'protocol'],
+    // 只保留 App 协议主线；网页端（Playwright）线已移除
+    executors: ['protocol'],
     usesMailbox: true,
     usesCaptcha: false,
   },

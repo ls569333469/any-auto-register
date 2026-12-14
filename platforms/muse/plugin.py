@@ -11,7 +11,10 @@ class MusePlatform(BasePlatform):
     name = "muse"
     display_name = "Muse"
     version = "0.2.0"
-    supported_executors = ["headed", "headless", "protocol"]
+    # 只保留 App 协议这一条主线。网页端（Playwright）线已删除：
+    # 它在 api/tasks.py 里只有 2 处提及，VM 判定 / 手动收码 / IP 记录 / 重试策略
+    # 全部只挂在 protocol 分支，属于半成品，不应继续保留第二条入口。
+    supported_executors = ["protocol"]
     # 候补只证明已加入候补，本阶段没有已证实的有效性探测。
     # 不能改成恒 True；调用方遇到不支持时应保持原状态，不得写 invalid。
     supports_validity_check = False
@@ -99,12 +102,10 @@ class MusePlatform(BasePlatform):
         self.mailbox = mailbox
 
     def register(self, email=None, password=None) -> Account:
-        if self.config.executor_type == "protocol":
-            from .app_registration_engine import MuseAppRegistrationEngine
-            return MuseAppRegistrationEngine(self).run(email=email)
-        from .registration_engine import MuseRegistrationEngine
+        """唯一注册主线：App 协议（经注入模块转发到 App 自己的 tigon）。"""
+        from .app_registration_engine import MuseAppRegistrationEngine
 
-        return MuseRegistrationEngine(self).run(email=email)
+        return MuseAppRegistrationEngine(self).run(email=email)
 
     def check_valid(self, account: Account) -> bool:
         # 未实现探测。调用方必须先看 supports_validity_check，不得把 False 当成已确认无效。

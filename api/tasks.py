@@ -588,14 +588,14 @@ def _prepare_register_request(req: RegisterTaskRequest) -> RegisterTaskRequest:
         raise HTTPException(400, f"{prepared.platform} 平台已下线，不再支持注册")
 
     if prepared.platform == "muse":
-        from platforms.muse.registration_engine import validate_profile
+        from platforms.muse.registration_options import validate_profile
         from core.plugin_catalog import list_catalog
 
         entry = next((item for item in list_catalog() if item["id"] == "muse"), {})
         if "register" not in entry.get("effective_capabilities", []):
             raise HTTPException(400, "Muse 注册能力当前不可用")
-        if prepared.executor_type not in ("headed", "headless", "protocol"):
-            raise HTTPException(400, "Muse 不支持该执行器")
+        if prepared.executor_type != "protocol":
+            raise HTTPException(400, "Muse 只支持 App 协议执行器（网页端线已移除）")
         if prepared.executor_type == "protocol":
             from platforms.muse.app_registration_engine import protocol_enabled
             if not protocol_enabled():

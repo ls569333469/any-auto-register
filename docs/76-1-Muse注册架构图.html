@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<title>Muse 注册架构图</title>
+<style>
+ body{margin:0;background:#0f1218;color:#e6ebf2;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+ .wrap{max-width:1660px;margin:0 auto;padding:24px 18px 60px}
+ h1{font-size:25px;margin:0 0 6px}
+ .sub{color:#95a1b3;font-size:13px;margin-bottom:18px}
+ .frame{background:#11161e;border:1px solid #2a3242;border-radius:14px;padding:10px}
+ table{width:100%;border-collapse:collapse;margin:26px 0 0;font-size:13.4px}
+ th,td{padding:9px 11px;border-bottom:1px solid #2a3242;text-align:left;vertical-align:top}
+ th{background:#1e242f;color:#b9c6d6;font-size:12.6px}
+ code{background:#10141b;border:1px solid #2a3242;border-radius:4px;padding:1px 5px;font-size:12.4px;color:#a9d5ff}
+ footer{margin-top:30px;color:#95a1b3;font-size:12.3px}
+</style></head><body><div class="wrap">
+<h1>Muse 注册架构图</h1>
+<div class="sub">三层分区：宿主机 / 网络出口 / MuMu 虚拟机 · 两条数据通路对比 · 数字标号对应下方流程</div>
+<div class="frame"><svg viewBox="0 0 1600 1320" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Microsoft YaHei,sans-serif">
+<defs>
+<marker id="arw-5aa9ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5aa9ff"/></marker>
+<marker id="arw-48c78e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#48c78e"/></marker>
+<marker id="arw-f0a020" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0a020"/></marker>
+<marker id="arw-f0655a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0655a"/></marker>
+<marker id="arw-b79cff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b79cff"/></marker>
+<marker id="arw-95a1b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#95a1b3"/></marker>
+</defs>
+<rect width="1600" height="1320" fill="#0f1218"/>
+<text x="40" y="42" fill="#e6ebf2" font-size="23" font-weight="700">Muse 注册架构：宿主机 / 网络 / MuMu</text>
+<text x="40" y="66" fill="#95a1b3" font-size="12.5">实线蓝＝主程序控制面　绿＝MuMu 内数据面　橙虚线＝宿主机命令　红＝当前断点　紫＝UI 驱动路径</text>
+<rect x="28" y="90" width="1544" height="470" rx="14" fill="none" stroke="#5aa9ff" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.55"/>
+<text x="44" y="112" fill="#5aa9ff" font-size="13" font-weight="700" letter-spacing="1">① 宿主机（Windows）</text>
+<rect x="48" y="122" width="250" height="118" rx="10" fill="#1a2130" stroke="#3a465e" stroke-width="1.4"/>
+<text x="62" y="146" fill="#e6ebf2" font-size="14" font-weight="600">前端页面</text>
+<text x="62" y="166" fill="#9aa7ba" font-size="11.6">注册任务表单 / 账号列表</text>
+<text x="62" y="183" fill="#9aa7ba" font-size="11.6">「刷新真实状态」按钮</text>
+<text x="62" y="200" fill="#9aa7ba" font-size="11.6">（未完成计数改造 → docs/75）</text>
+<rect x="320" y="122" width="560" height="250" rx="10" fill="#16202e" stroke="#5aa9ff" stroke-width="1.4"/>
+<text x="334" y="146" fill="#cfe3ff" font-size="15" font-weight="600">主程序后端  FastAPI :8000</text>
+<text x="334" y="166" fill="#9aa7ba" font-size="11.6">任务层   api/tasks.py（提交/计数/日志）</text>
+<text x="334" y="183" fill="#9aa7ba" font-size="11.6">编排层   platforms/muse/  engine · batch · advance</text>
+<text x="334" y="200" fill="#9aa7ba" font-size="11.6">邮箱层   core/base_mailbox + Outlook 池</text>
+<text x="334" y="217" fill="#9aa7ba" font-size="11.6">证据层   app_storage · public_schema · HAR · debug-raw</text>
+<text x="334" y="234" fill="#9aa7ba" font-size="11.6">状态层   live_state · account_state · action_contract</text>
+<rect x="48" y="258" width="250" height="114" rx="10" fill="#1a2130" stroke="#3a465e" stroke-width="1.4"/>
+<text x="62" y="282" fill="#e6ebf2" font-size="14" font-weight="600">任务入口</text>
+<text x="62" y="302" fill="#8fb3da" font-size="11.6">POST /api/tasks/register</text>
+<text x="62" y="319" fill="#8fb3da" font-size="11.6">count=1 并发=1 重试=0</text>
+<text x="62" y="336" fill="#8fb3da" font-size="11.6">mode → protocol / UI</text>
+<rect x="902" y="122" width="320" height="118" rx="10" fill="#1a2130" stroke="#3a465e" stroke-width="1.4"/>
+<text x="916" y="146" fill="#e6ebf2" font-size="14" font-weight="600">配置与凭据</text>
+<text x="916" y="166" fill="#9aa7ba" font-size="11.6">mail_provider（当前 mailtd）</text>
+<text x="916" y="183" fill="#9aa7ba" font-size="11.6">shifter_proxy_url</text>
+<text x="916" y="200" fill="#9aa7ba" font-size="11.6">sid 文件 outputs/shifter-session.txt</text>
+<rect x="1244" y="122" width="328" height="118" rx="10" fill="#152232" stroke="#48c78e" stroke-width="1.4"/>
+<text x="1258" y="146" fill="#b9f0d4" font-size="14" font-weight="600">进程内设备出口转发器</text>
+<text x="1258" y="166" fill="#8fbfa8" font-size="11.6">core/shifter_forwarder.py</text>
+<text x="1258" y="183" fill="#8fbfa8" font-size="11.6">监听 127.0.0.1:18900</text>
+<text x="1258" y="200" fill="#8fbfa8" font-size="11.6">异常自动重建，凭证读配置</text>
+<rect x="902" y="258" width="670" height="114" rx="10" fill="#1c1a14" stroke="#f0a020" stroke-width="1.4"/>
+<text x="916" y="282" fill="#ffe3b0" font-size="14" font-weight="600">宿主机控制面</text>
+<text x="916" y="302" fill="#c9a870" font-size="11.6">adb 桥接  127.0.0.1:16416      MuMuManager.exe  control / simulation / setting</text>
+<text x="916" y="319" fill="#c9a870" font-size="11.6">uiautomator dump（UI 层级）      am start / force-stop（App 生命周期）</text>
+<text x="916" y="336" fill="#c9a870" font-size="11.6">prefs 读取：su -c cat /data/data/&amp;lt;pkg&amp;gt;/app_light_prefs/...</text>
+<rect x="48" y="400" width="460" height="140" rx="10" fill="#2a1a1a" stroke="#f0655a" stroke-width="1.4"/>
+<text x="62" y="424" fill="#ffd0cb" font-size="14" font-weight="600">路径 A · 协议驱动（已存档）</text>
+<text x="62" y="444" fill="#d09a94" font-size="11.6">app_protocol.MuseAppClient</text>
+<text x="62" y="461" fill="#d09a94" font-size="11.6">四步：start → send_otp → confirm_otp → completion</text>
+<text x="62" y="478" fill="#d09a94" font-size="11.6">证明由 Python 生成（Software 级）</text>
+<text x="62" y="495" fill="#d09a94" font-size="11.6">经模块 /forward 反射构造请求</text>
+<rect x="530" y="400" width="500" height="140" rx="10" fill="#211a2e" stroke="#b79cff" stroke-width="1.4"/>
+<text x="544" y="424" fill="#e0d4ff" font-size="14" font-weight="600">路径 B · UI 驱动（目标）</text>
+<text x="544" y="444" fill="#a99ac9" font-size="11.6">uiautomator 填表 + 点击</text>
+<text x="544" y="461" fill="#a99ac9" font-size="11.6">App 自己发请求、自己生成证明</text>
+<text x="544" y="478" fill="#a99ac9" font-size="11.6">激活 / 接受条款 / 租 VM 全由 App 完成</text>
+<text x="544" y="495" fill="#a99ac9" font-size="11.6">主程序只做编排与结果回收</text>
+<rect x="1052" y="400" width="520" height="140" rx="10" fill="#152232" stroke="#48c78e" stroke-width="1.4"/>
+<text x="1066" y="424" fill="#b9f0d4" font-size="14" font-weight="600">结果回收（主程序读设备）</text>
+<text x="1066" y="444" fill="#8fbfa8" font-size="11.6">device:user_ids → 账号 ID        device:vm_ids → VM ID</text>
+<text x="1066" y="461" fill="#8fbfa8" font-size="11.6">vm_&amp;lt;uuid&amp;gt;:vm_auth → JWT（env_id 即 VM 标识）</text>
+<text x="1066" y="478" fill="#8fbfa8" font-size="11.6">vm_&amp;lt;uuid&amp;gt;:gateway_connection → 连接信息</text>
+<text x="1066" y="495" fill="#8fbfa8" font-size="11.6">判定：access.vm == provisioned 才算成功</text>
+<rect x="28" y="586" width="1544" height="176" rx="14" fill="none" stroke="#5aa9ff" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.55"/>
+<text x="44" y="608" fill="#5aa9ff" font-size="13" font-weight="700" letter-spacing="1">② 网络出口（住宅代理 + Meta 接口）</text>
+<rect x="120" y="620" width="400" height="118" rx="10" fill="#152232" stroke="#48c78e" stroke-width="1.4"/>
+<text x="134" y="644" fill="#b9f0d4" font-size="14" font-weight="600">Shifter 上游代理</text>
+<text x="134" y="664" fill="#8fbfa8" font-size="11.6">syd.p.shifter.io:443（HTTP CONNECT + Basic）</text>
+<text x="134" y="681" fill="#8fbfa8" font-size="11.6">粘性会话：用户名追加 -sid-&amp;lt;id&amp;gt;</text>
+<text x="134" y="698" fill="#8fbfa8" font-size="11.6">同 sid 固定同一出口 IP（实测 100% 稳定）</text>
+<rect x="1000" y="620" width="480" height="118" rx="10" fill="#231a24" stroke="#b07ad0" stroke-width="1.4"/>
+<text x="1014" y="644" fill="#e6cdf0" font-size="14" font-weight="600">Meta 服务端</text>
+<text x="1014" y="664" fill="#b394bd" font-size="11.6">hatch-api.meta.ai   /hatch/auth/*  /hatch/lease_vm</text>
+<text x="1014" y="681" fill="#b394bd" font-size="11.6">graph.facebook.com（分析上报）</text>
+<text x="1014" y="698" fill="#b394bd" font-size="11.6">&amp;lt;vm-id&amp;gt;.metaaivm.com（VM 就绪标志）</text>
+<rect x="560" y="620" width="400" height="118" rx="10" fill="#1c1a14" stroke="#f0a020" stroke-width="1.4"/>
+<text x="574" y="644" fill="#ffe3b0" font-size="14" font-weight="600">设备全局代理</text>
+<text x="574" y="664" fill="#c9a870" font-size="11.6">MuMu 内 setting: http_proxy</text>
+<text x="574" y="681" fill="#c9a870" font-size="11.6">→ 10.0.2.2:18900（宿主机转发器）</text>
+<text x="574" y="698" fill="#c9a870" font-size="11.6">tigon 实测遵守该代理（CONNECT 可见）</text>
+<rect x="28" y="788" width="1544" height="500" rx="14" fill="none" stroke="#5aa9ff" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.55"/>
+<text x="44" y="810" fill="#5aa9ff" font-size="13" font-weight="700" letter-spacing="1">③ MuMu 虚拟机（Android 12 · 无 TEE）</text>
+<rect x="48" y="822" width="470" height="250" rx="10" fill="#16202e" stroke="#5aa9ff" stroke-width="1.4"/>
+<text x="62" y="846" fill="#cfe3ff" font-size="15" font-weight="600">com.facebook.aura  Muse 18.0.0.8.161</text>
+<text x="62" y="866" fill="#9aa7ba" font-size="11.6">UI 层：注册表单 / OTP / 资料 / 条款 / 激活</text>
+<text x="62" y="883" fill="#9aa7ba" font-size="11.6">HatchRegistrationAttestor  ← 原生生成证明</text>
+<text x="62" y="900" fill="#9aa7ba" font-size="11.6">TigonHatchHttpClient        ← App 自己的网络栈</text>
+<text x="62" y="917" fill="#9aa7ba" font-size="11.6">lease_vm 由 App 原生发起</text>
+<text x="62" y="934" fill="#9aa7ba" font-size="11.6"></text>
+<text x="62" y="951" fill="#9aa7ba" font-size="11.6">证明级别实测：Software Attestation</text>
+<text x="62" y="968" fill="#9aa7ba" font-size="11.6">（模拟器无 TEE，真 App 也只能如此）</text>
+<rect x="548" y="822" width="440" height="250" rx="10" fill="#20182b" stroke="#b79cff" stroke-width="1.4"/>
+<text x="562" y="846" fill="#e0d4ff" font-size="14" font-weight="600">注入模块  com.dsh.musetest</text>
+<text x="562" y="866" fill="#a99ac9" font-size="11.6">classes.dex  fb3fc980…（唯一权威版本）</text>
+<text x="562" y="883" fill="#a99ac9" font-size="11.6">AttestHttpServer  :18081</text>
+<text x="562" y="900" fill="#a99ac9" font-size="11.6">  /device   设备身份快照</text>
+<text x="562" y="917" fill="#a99ac9" font-size="11.6">  /forward  代发请求（走 App tigon）</text>
+<text x="562" y="934" fill="#a99ac9" font-size="11.6">  /attest   生成证明</text>
+<text x="562" y="951" fill="#a99ac9" font-size="11.6">  /shapes   已捕获的请求构造参数</text>
+<text x="562" y="968" fill="#a99ac9" font-size="11.6">钩子：6 个 Provider · 4 个传输方法 ·</text>
+<text x="562" y="985" fill="#a99ac9" font-size="11.6">      4 个请求类构造 · 证明对象</text>
+<rect x="1018" y="822" width="554" height="250" rx="10" fill="#152232" stroke="#48c78e" stroke-width="1.4"/>
+<text x="1032" y="846" fill="#b9f0d4" font-size="14" font-weight="600">App 私有数据  app_light_prefs</text>
+<text x="1032" y="866" fill="#8fbfa8" font-size="11.2">device:user_ids               账号 ID 列表</text>
+<text x="1032" y="883" fill="#8fbfa8" font-size="11.2">device:aura_user_session      登录会话</text>
+<text x="1032" y="900" fill="#8fbfa8" font-size="11.2">device:vm_ids                 VM ID 列表</text>
+<text x="1032" y="917" fill="#8fbfa8" font-size="11.2">&amp;lt;uid&amp;gt;:aura_user_profile       账号资料</text>
+<text x="1032" y="934" fill="#8fbfa8" font-size="11.2">&amp;lt;uid&amp;gt;:hatch_confidential_vm_setup_v2</text>
+<text x="1032" y="951" fill="#8fbfa8" font-size="11.2">vm_&amp;lt;uuid&amp;gt;:vm_auth              JWT（env_id = VM 标识）</text>
+<text x="1032" y="968" fill="#8fbfa8" font-size="11.2">vm_&amp;lt;uuid&amp;gt;:gateway_connection   连接信息</text>
+<rect x="48" y="1120" width="470" height="130" rx="10" fill="#2a1a1a" stroke="#f0655a" stroke-width="1.4"/>
+<text x="62" y="1144" fill="#ffd0cb" font-size="14" font-weight="600">禁止动作</text>
+<text x="62" y="1164" fill="#d09a94" font-size="11.6">✗ 不能 pm clear com.facebook.aura</text>
+<text x="62" y="1181" fill="#d09a94" font-size="11.6">  （会毁掉 LSPatch 注入，模块即失效）</text>
+<text x="62" y="1198" fill="#d09a94" font-size="11.6">✓ 只能逐文件删除 prefs 指定条目</text>
+<rect x="548" y="1120" width="440" height="130" rx="10" fill="#1c1a14" stroke="#f0a020" stroke-width="1.4"/>
+<text x="562" y="1144" fill="#ffe3b0" font-size="14" font-weight="600">设备身份可变项</text>
+<text x="562" y="1164" fill="#c9a870" font-size="11.6">MuMuManager simulation：android_id / imei /</text>
+<text x="562" y="1181" fill="#c9a870" font-size="11.6">  mac_address / vdid / oaid</text>
+<text x="562" y="1198" fill="#c9a870" font-size="11.6">MuMuManager setting：品牌/机型/IMEI</text>
+<rect x="1018" y="1120" width="554" height="130" rx="10" fill="#211a2e" stroke="#b79cff" stroke-width="1.4"/>
+<text x="1032" y="1144" fill="#e0d4ff" font-size="14" font-weight="600">UI 自动化可行性</text>
+<text x="1032" y="1164" fill="#a99ac9" font-size="11.6">uiautomator dump 实测：98 节点 / 13 个 resource-id</text>
+<text x="1032" y="1181" fill="#a99ac9" font-size="11.6">稳定 id 示例：hatch-message-input / hatch-chat-view</text>
+<text x="1032" y="1198" fill="#a99ac9" font-size="11.6">待确认：注册流程 6 个界面的选择器</text>
+<line x1="298" y1="181" x2="320" y2="181" stroke="#5aa9ff" stroke-width="2" marker-end="url(#arw-5aa9ff)"/>
+<rect x="286.0" y="170.0" width="46" height="19" rx="5" fill="#0f1218" stroke="#5aa9ff" stroke-width="0.8" opacity="0.95"/>
+<text x="309.0" y="184.0" fill="#5aa9ff" font-size="11" text-anchor="middle">提交任务</text>
+<circle cx="306" cy="167" r="11" fill="#0f1218" stroke="#5aa9ff" stroke-width="1.2"/>
+<text x="306" y="171" fill="#5aa9ff" font-size="11" font-weight="700" text-anchor="middle">1</text>
+<line x1="880" y1="230" x2="902" y2="230" stroke="#f0a020" stroke-width="2" marker-end="url(#arw-f0a020)"/>
+<rect x="868.0" y="219.0" width="46" height="19" rx="5" fill="#0f1218" stroke="#f0a020" stroke-width="0.8" opacity="0.95"/>
+<text x="891.0" y="233.0" fill="#f0a020" font-size="11" text-anchor="middle">adb 命令</text>
+<circle cx="888" cy="216" r="11" fill="#0f1218" stroke="#f0a020" stroke-width="1.2"/>
+<text x="888" y="220" fill="#f0a020" font-size="11" font-weight="700" text-anchor="middle">2</text>
+<line x1="1244" y1="181" x2="1222" y2="181" stroke="#48c78e" stroke-width="2" marker-end="url(#arw-48c78e)"/>
+<line x1="1180" y1="372" x2="1180" y2="520" stroke="#f0655a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-f0655a)"/>
+<line x1="1180" y1="520" x2="768" y2="872" stroke="#f0655a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-f0655a)"/>
+<rect x="931.1" y="685.0" width="85.8" height="19" rx="5" fill="#0f1218" stroke="#f0655a" stroke-width="0.8" opacity="0.95"/>
+<text x="974.0" y="699.0" fill="#f0655a" font-size="11" text-anchor="middle">POST /forward</text>
+<circle cx="754" cy="858" r="11" fill="#0f1218" stroke="#f0655a" stroke-width="1.2"/>
+<text x="754" y="862" fill="#f0655a" font-size="11" font-weight="700" text-anchor="middle">3</text>
+<line x1="548" y1="947" x2="518" y2="947" stroke="#48c78e" stroke-width="2" marker-end="url(#arw-48c78e)"/>
+<rect x="510.0" y="936.0" width="46" height="19" rx="5" fill="#0f1218" stroke="#48c78e" stroke-width="0.8" opacity="0.95"/>
+<text x="533.0" y="950.0" fill="#48c78e" font-size="11" text-anchor="middle">反射调用</text>
+<circle cx="504" cy="933" r="11" fill="#0f1218" stroke="#48c78e" stroke-width="1.2"/>
+<text x="504" y="937" fill="#48c78e" font-size="11" font-weight="700" text-anchor="middle">4</text>
+<line x1="283" y1="822" x2="283" y2="738" stroke="#48c78e" stroke-width="2" marker-end="url(#arw-48c78e)"/>
+<rect x="256.6" y="769.0" width="52.8" height="19" rx="5" fill="#0f1218" stroke="#48c78e" stroke-width="0.8" opacity="0.95"/>
+<text x="283.0" y="783.0" fill="#48c78e" font-size="11" text-anchor="middle">tigon 出网</text>
+<circle cx="269" cy="724" r="11" fill="#0f1218" stroke="#48c78e" stroke-width="1.2"/>
+<text x="269" y="728" fill="#48c78e" font-size="11" font-weight="700" text-anchor="middle">5</text>
+<line x1="560" y1="679" x2="520" y2="679" stroke="#48c78e" stroke-width="2" marker-end="url(#arw-48c78e)"/>
+<line x1="520" y1="679" x2="1000" y2="679" stroke="#b79cff" stroke-width="2" marker-end="url(#arw-b79cff)"/>
+<rect x="737.0" y="668.0" width="46" height="19" rx="5" fill="#0f1218" stroke="#b79cff" stroke-width="0.8" opacity="0.95"/>
+<text x="760.0" y="682.0" fill="#b79cff" font-size="11" text-anchor="middle">HTTPS</text>
+<circle cx="986" cy="665" r="11" fill="#0f1218" stroke="#b79cff" stroke-width="1.2"/>
+<text x="986" y="669" fill="#b79cff" font-size="11" font-weight="700" text-anchor="middle">6</text>
+<line x1="1000" y1="315" x2="1000" y2="400" stroke="#b79cff" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-b79cff)"/>
+<line x1="1000" y1="400" x2="500" y2="430" stroke="#b79cff" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-b79cff)"/>
+<line x1="500" y1="430" x2="283" y2="822" stroke="#b79cff" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-b79cff)"/>
+<rect x="335.4" y="615.0" width="112.19999999999999" height="19" rx="5" fill="#0f1218" stroke="#b79cff" stroke-width="0.8" opacity="0.95"/>
+<text x="391.5" y="629.0" fill="#b79cff" font-size="11" text-anchor="middle">uiautomator 填表/点击</text>
+<circle cx="269" cy="808" r="11" fill="#0f1218" stroke="#b79cff" stroke-width="1.2"/>
+<text x="269" y="812" fill="#b79cff" font-size="11" font-weight="700" text-anchor="middle">7</text>
+<line x1="1295" y1="822" x2="1295" y2="540" stroke="#48c78e" stroke-width="2" marker-end="url(#arw-48c78e)"/>
+<rect x="1271.9" y="670.0" width="46.199999999999996" height="19" rx="5" fill="#0f1218" stroke="#48c78e" stroke-width="0.8" opacity="0.95"/>
+<text x="1295.0" y="684.0" fill="#48c78e" font-size="11" text-anchor="middle">读 prefs</text>
+<circle cx="1281" cy="526" r="11" fill="#0f1218" stroke="#48c78e" stroke-width="1.2"/>
+<text x="1281" y="530" fill="#48c78e" font-size="11" font-weight="700" text-anchor="middle">8</text>
+<line x1="1295" y1="540" x2="990" y2="470" stroke="#48c78e" stroke-width="2" marker-end="url(#arw-48c78e)"/>
+<text x="48" y="1272" fill="#95a1b3" font-size="12" font-weight="600">图例</text>
+<line x1="94" y1="1268" x2="120" y2="1268" stroke="#5aa9ff" stroke-width="2.4"/>
+<text x="128" y="1272" fill="#95a1b3" font-size="11.5">主程序控制流</text>
+<line x1="204" y1="1268" x2="230" y2="1268" stroke="#48c78e" stroke-width="2.4"/>
+<text x="238" y="1272" fill="#95a1b3" font-size="11.5">MuMu 内数据流 / 结果回收</text>
+<line x1="434" y1="1268" x2="460" y2="1268" stroke="#f0a020" stroke-width="2.4"/>
+<text x="468" y="1272" fill="#95a1b3" font-size="11.5">宿主机命令</text>
+<line x1="532" y1="1268" x2="558" y2="1268" stroke="#f0655a" stroke-width="2.4"/>
+<text x="566" y="1272" fill="#95a1b3" font-size="11.5">路径 A（已存档，403）</text>
+<line x1="726" y1="1268" x2="752" y2="1268" stroke="#b79cff" stroke-width="2.4"/>
+<text x="760" y="1272" fill="#95a1b3" font-size="11.5">路径 B（UI 驱动，目标）</text>
+</svg></div>
+
+<table>
+<tr><th style="width:6%">编号</th><th style="width:30%">流转</th><th style="width:64%">说明</th></tr>
+<tr><td>1</td><td>前端 → 主程序</td><td>提交注册任务。当前协议模式与本图路径 A 对应；转 UI 驱动后改走路径 B。</td></tr>
+<tr><td>2</td><td>主程序 → 宿主机控制面</td><td>adb / MuMuManager 发命令：设备轮换、清 prefs、冷启 App、uiautomator dump。</td></tr>
+<tr><td>3</td><td>主程序 → 模块 /forward（路径 A）</td><td>反射构造请求交给 App 的 tigon 代发。四步走到 completion 后被服务端 <code>403 registrationBlocked</code>。</td></tr>
+<tr><td>4</td><td>模块 → App tigon</td><td>模块通过反射调用 <code>TigonHatchHttpClient</code>，与 App 原生请求共用连接池。</td></tr>
+<tr><td>5</td><td>App → 设备代理</td><td>设备 <code>http_proxy</code> 指向 <code>10.0.2.2:18900</code>，即宿主机转发器。</td></tr>
+<tr><td>6</td><td>转发器 → Shifter → Meta</td><td>转发器补 Basic 认证并追加 <code>-sid-</code> 保证出口固定；实测 tigon 遵守该代理。</td></tr>
+<tr><td>7</td><td>主程序 → App UI（路径 B）</td><td>uiautomator 填表点击，由 App 自己发请求、自己生成证明、自己完成激活与租 VM。</td></tr>
+<tr><td>8</td><td>prefs → 主程序</td><td>注册完成后读 <code>device:user_ids</code>、<code>vm_&lt;uuid&gt;:vm_auth</code> 等回收结果。</td></tr>
+</table>
+
+<footer>
+关键事实：手动在 MuMu 内注册 2/2 成功并租到 VM；协议路径 6 次全部 403 或年龄核验。
+两边 body 长度 3797 vs 3799、字段集合相同、证明同为 Software 级 ——
+唯一未排除的差异是请求头（App 只发 3 个，我们发 5 个）。
+</footer>
+</div></body></html>

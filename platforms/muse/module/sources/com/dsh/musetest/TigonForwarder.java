@@ -137,7 +137,8 @@ final class TigonForwarder {
         if (appUserAgent == null || appUserAgent.isEmpty()) {
             return;
         }
-        for (String str2 : new ArrayList(map.keySet())) {
+        for (Object objUa : new ArrayList(map.keySet())) {
+            String str2 = String.valueOf(objUa);
             if ("User-Agent".equalsIgnoreCase(str2)) {
                 map.remove(str2);
             }
@@ -488,7 +489,6 @@ final class TigonForwarder {
 
     private static Object executeSync(Object obj, boolean z) throws Throwable {
         Class clsFindClass;
-        final Class clsFindClass2;
         final Object obj2;
         final AtomicReference atomicReference = new AtomicReference();
         final CountDownLatch countDownLatch = new CountDownLatch(1);
@@ -511,11 +511,13 @@ final class TigonForwarder {
         if (clsFindClass == null) {
             throw new IllegalStateException("continuation_interface_not_found");
         }
+        Class tmpRespClass;
         try {
-            clsFindClass2 = XposedHelpers.findClass("com.facebook.aura.network.transport.HatchHttpResponse", classLoader);
+            tmpRespClass = XposedHelpers.findClass("com.facebook.aura.network.transport.HatchHttpResponse", classLoader);
         } catch (Throwable unused2) {
-            clsFindClass2 = null;
+            tmpRespClass = null;
         }
+        final Class clsFindClass2 = tmpRespClass;
         Object obj3 = z ? null : capturedContext;
         if (obj3 != null) {
             Object objRebuildWithoutJob = rebuildWithoutJob(obj3);

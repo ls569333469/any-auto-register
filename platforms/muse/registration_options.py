@@ -44,3 +44,25 @@ def execution_origin(extra: dict) -> dict:
             or type(attempt_no) is not int or attempt_no < 1):
         raise ValueError('Muse批次来源需要明确的正整数batch_id和attempt_no')
     return {'source': 'batch', 'batch_id': batch_id, 'attempt_no': attempt_no}
+
+
+def validate_profile(extra: dict) -> tuple[str, str, "date"]:
+    """校验姓名与出生日期（原 registration_engine.validate_profile，随网页端线一并迁移）。"""
+    from datetime import date
+
+    from core.task_runtime import NonRetryableRegisterError
+
+    first = str(extra.get("muse_first_name") or "").strip()
+    last = str(extra.get("muse_last_name") or "").strip()
+    try:
+        raw_birthdate = extra.get("muse_birthdate")
+        if not isinstance(raw_birthdate, str):
+            raise ValueError()
+        birthday = date.fromisoformat(raw_birthdate)
+        if birthday.isoformat() != raw_birthdate:
+            raise ValueError()
+    except ValueError:
+        raise NonRetryableRegisterError("Muse 需要填写出生日期（YYYY-MM-DD）") from None
+    if not first or not last:
+        raise NonRetryableRegisterError("Muse 需要填写名和姓")
+    return first, last, birthday

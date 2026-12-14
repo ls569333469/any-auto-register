@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P78 · MuMu 注册前置操作手册（0.1–0.5）</title>
+<style>
+  :root{--bg:#0f1218;--panel:#171c25;--panel2:#1e242f;--line:#2a3242;--ink:#e6ebf2;
+        --dim:#95a1b3;--ok:#48c78e;--warn:#f5c451;--bad:#f0655a;--blue:#5aa9ff;--host:#f0a020}
+  *{box-sizing:border-box}
+  body{margin:0;padding:36px 22px 90px;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,"Segoe UI","Microsoft YaHei",Roboto,sans-serif;line-height:1.66;font-size:15px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin-bottom:24px}
+  h2{font-size:19px;margin:40px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h2 .n{color:var(--blue);font-weight:700;margin-right:8px}
+  h3{font-size:15.5px;margin:24px 0 10px;color:#cdd6e2}
+  p{margin:10px 0}
+  code{background:#10141b;border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+       font-family:"Cascadia Mono",Consolas,monospace;font-size:12.8px;color:#a9d5ff}
+  pre{background:#10141b;border:1px solid var(--line);border-radius:9px;padding:14px 16px;
+      overflow-x:auto;font-family:"Cascadia Mono",Consolas,monospace;font-size:12.6px;
+      line-height:1.62;color:#c3cfdd;margin:12px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.6px}
+  th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);color:#b9c6d6;font-weight:600;font-size:12.8px;letter-spacing:.3px}
+  tr:hover td{background:#1a202a}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .step-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+             padding:0;margin:18px 0;overflow:hidden}
+  .step-head{background:var(--panel2);padding:12px 18px;font-weight:600;font-size:14.5px;
+             display:flex;justify-content:space-between;align-items:center}
+  .step-body{padding:14px 18px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.6px;font-weight:600;white-space:nowrap}
+  .b-ok{background:rgba(72,199,142,.15);color:var(--ok);border:1px solid rgba(72,199,142,.35)}
+  .b-bad{background:rgba(240,101,90,.15);color:var(--bad);border:1px solid rgba(240,101,90,.35)}
+  .b-warn{background:rgba(245,196,81,.15);color:var(--warn);border:1px solid rgba(245,196,81,.35)}
+  .b-host{background:rgba(240,160,32,.15);color:var(--host);border:1px solid rgba(240,160,32,.35)}
+  .b-blue{background:rgba(90,169,255,.15);color:var(--blue);border:1px solid rgba(90,169,255,.35)}
+  .callout{border-left:3px solid var(--blue);background:rgba(90,169,255,.07);
+           padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0}
+  .callout.ok{border-color:var(--ok);background:rgba(72,199,142,.07)}
+  .callout.warn{border-color:var(--warn);background:rgba(245,196,81,.07)}
+  .callout.bad{border-color:var(--bad);background:rgba(240,101,90,.07)}
+  .kv{display:grid;grid-template-columns:190px 1fr;gap:7px 16px;font-size:13.8px}
+  .kv dt{color:var(--dim)}
+  .kv dd{margin:0;font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;color:#a9d5ff}
+  footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:12.4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>P78 · MuMu 注册前置操作手册（0.1–0.5）</h1>
+<div class="sub">2026-12-08 · 每个账号注册前执行一遍 · 已用本流程成功注册并租到 VM</div>
+
+<div class="callout ok">
+  <strong>本次实证（这套流程跑出来的结果）：</strong>
+  账号 <code>1389959330877694</code>，VM <code>74915500-120f-42e2-8e5a-5f32fb06ad5a</code>，
+  31 个请求走完 <code>register_completion → save_account → accept_tos → lease_vm → vm/wake</code>，
+  VM 域名资源可正常拉取。
+</div>
+
+<h2><span class="n">1</span>一条命令搞定</h2>
+
+<pre>cd "D:\Axiangmu\Snow Auto Register"
+.\.venv\Scripts\python.exe tools\mumu_prepare.py</pre>
+
+默认执行完整 0.1–0.5，最后打印状态汇总。预计 2–3 分钟（含关机重启）。
+
+<table>
+  <tr><th style="width:32%">用法</th><th style="width:68%">说明</th></tr>
+  <tr><td><code>mumu_prepare.py</code></td><td>完整 0.1–0.5</td></tr>
+  <tr><td><code>--keep-identity</code></td><td>不换设备身份，只清数据 / 切 sid / 冷启（≈30 秒）</td></tr>
+  <tr><td><code>--only 0.2,0.3</code></td><td>只跑指定步骤</td></tr>
+  <tr><td><code>--index 2</code></td><td>指定 MuMu 实例号（默认 1）</td></tr>
+</table>
+
+<h2><span class="n">2</span>五步逐条说明</h2>
+
+<div class="step-card">
+  <div class="step-head"><span>0.1 · 轮换设备身份</span><span class="badge b-host">宿主机命令</span></div>
+  <div class="step-body">
+    <p>改 5 个 simulation 参数 + 4 个 setting 参数，然后重启实例。</p>
+<pre>MuMuManager.exe simulation -v 1 -sk android_id  -sv &lt;16位hex&gt;
+MuMuManager.exe simulation -v 1 -sk imei        -sv &lt;Luhn校验通过的15位&gt;
+MuMuManager.exe simulation -v 1 -sk mac_address -sv &lt;08开头 12位hex&gt;
+MuMuManager.exe simulation -v 1 -sk vdid        -sv &lt;uuid&gt;
+MuMuManager.exe simulation -v 1 -sk oaid        -sv &lt;uuid&gt;
+MuMuManager.exe setting -v 1 -k phone_brand     -val &lt;品牌&gt;
+MuMuManager.exe setting -v 1 -k phone_model     -val &lt;型号&gt;
+MuMuManager.exe setting -v 1 -k phone_miit      -val &lt;入网型号&gt;
+MuMuManager.exe setting -v 1 -k phone_imei      -val &lt;同上面的 imei&gt;
+MuMuManager.exe control -v 1 shutdown   →  control -v 1 launch</pre>
+    <p><strong>必须实例停止才能写配置</strong>，所以顺序是：关机 → 写入 → 启动。</p>
+    <div class="callout warn">
+      <strong>三个坑：</strong><br>
+      ① <code>setting</code> 用 <code>-k/-val</code>，<strong>不是</strong> <code>-sk/-sv</code>（后者返回 <code>not handle cmd</code>）<br>
+      ② <code>phone_manufacturer</code> 是<strong>只读键</strong>（<code>key not writable</code>），别写<br>
+      ③ <code>phone_imei</code> 与 <code>simulation.imei</code> 是<strong>两个独立字段</strong>，都要改
+    </div>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-head"><span>0.2 · 清上一账号登录态与 VM 数据</span><span class="badge b-host">宿主机命令</span></div>
+  <div class="step-body">
+    <p>先整目录打包备份到 <code>outputs/device-reset/&lt;时间戳&gt;/prefs-before.tar</code>，再逐文件删。</p>
+<pre>身份级（5 个）
+  permanent:aura_device
+  permanent:saved_aymh_info
+  permanent:hatch_attribution
+  permanent:native_login_remembered_accounts
+  permanent:native_login_one_tap
+
+登录态（5 个）
+  device:user_ids            device:aura_user_session
+  device:user_session_store  device:meta_token_storage
+  device:aura_user_data_fetch
+
+作用域（按前缀全删）
+  &lt;uid&gt;:*     账号资料、VM 配置
+  vm_*:*      VM 认证、网关、公证</pre>
+    <div class="callout bad">
+      <strong>绝对禁止 <code>pm clear com.facebook.aura</code></strong> ——
+      会删除 LSPatch 注入缓存，模块直接失效，只能重装。
+    </div>
+    <p>本次实测：86 个文件 → 清掉 72 个 → 剩 14 个；<code>device:user_ids</code> 与全部 <code>vm_*</code> 清零。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-head"><span>0.3 · 设定本实例出口 sid</span><span class="badge b-blue">实例配置</span></div>
+  <div class="step-body">
+    <p>写入 <code>outputs/shifter-session.txt</code>，转发器每次新连接热读取。</p>
+<pre>sid = "mu1x" + android_id 前 10 位      # 例：mumu1a36ffac81 → mu1x36ffac81</pre>
+    <div class="callout bad">
+      <strong>sid 只能用字母和数字</strong>。带连字符（如 <code>mumu1-36ffac81</code>）会让 Shifter 返回
+      <code>HTTP 400 Bad Request</code>，实测踩过。
+    </div>
+    <p>为什么在主机侧：Android 全局代理只有 <code>host:port</code>，<strong>没有认证字段</strong>，
+    Shifter 的 Basic 认证只能由主机转发器补。</p>
+    <p><strong>为什么不用 MuMu 自带的 Shifter 开关：</strong>那是单实例全局开关，无法做到一账号一 IP；
+    我们的转发器支持 <code>-sid-</code> 粘性会话，能固定出口 IP 并按账号切换。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-head"><span>0.4 · 冷启 App</span><span class="badge b-host">宿主机命令</span></div>
+  <div class="step-body">
+<pre>adb -s 127.0.0.1:16416 shell am force-stop com.facebook.aura
+adb -s 127.0.0.1:16416 shell am start -n com.facebook.aura/.main.AuraMainActivity</pre>
+    <div class="callout warn">
+      <strong>实例重启后 <code>adb forward</code> 会丢</strong>，18081 就连不上。必须重建：
+      <pre>adb -s 127.0.0.1:16416 forward tcp:18081 tcp:18081</pre>
+      重建后轮询 <code>http://127.0.0.1:18081/device</code> 直到 200。
+    </div>
+    <p>注意：<code>force-stop</code> 会杀掉 App 进程，模块也随之消失；所以顺序是
+    <strong>先冷启 → 再重建 forward → 再等模块</strong>。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-head"><span>0.5 · 清空 logcat 与模块 shapes</span><span class="badge b-host">宿主机命令</span></div>
+  <div class="step-body">
+<pre>adb -s 127.0.0.1:16416 logcat -c
+curl http://127.0.0.1:18081/shapes/clear</pre>
+    <p>目的：注册后的判定只看本轮端点序列，不混入上一账号的记录。</p>
+  </div>
+</div>
+
+<h2><span class="n">3</span>注册前自检清单</h2>
+
+<table>
+  <tr><th style="width:34%">检查项</th><th style="width:36%">期望</th><th style="width:30%">命令</th></tr>
+  <tr><td>后端在跑</td><td>PID 存在</td>
+      <td><code>Get-NetTCPConnection -LocalPort 8000</code></td></tr>
+  <tr><td>转发器在监听</td><td>18900 有监听（由后端托管）</td>
+      <td>同上换 18900</td></tr>
+  <tr><td>设备代理</td><td><code>10.0.2.2:18900</code></td>
+      <td><code>settings get global http_proxy</code></td></tr>
+  <tr><td>设备出口</td><td>Shifter 住宅 IP，<strong>不是</strong> 69.33.182.67</td>
+      <td><code>curl --proxy http://10.0.2.2:18900 ifconfig.me/ip</code></td></tr>
+  <tr><td>模块健康</td><td>HTTP 200</td>
+      <td><code>curl 127.0.0.1:18081/device</code></td></tr>
+  <tr><td>无残留账号</td><td>无 <code>device:user_ids</code>、无 <code>vm_*</code></td>
+      <td><code>ls .../app_light_prefs/com.facebook.aura</code></td></tr>
+  <tr><td>界面在注册页</td><td>出现「欢迎加入Muse」「手机号或邮箱」</td>
+      <td><code>uiautomator dump</code></td></tr>
+</table>
+
+<h2><span class="n">4</span>注册完成后怎么取结果</h2>
+
+<h3>4.1 端点序列（判定走到哪一步）</h3>
+<pre>adb -s 127.0.0.1:16416 logcat -d -s LSPTEST | Select-String "REQ\[.*hatch"</pre>
+
+<table>
+  <tr><th style="width:52%">观测到</th><th style="width:48%">判定</th></tr>
+  <tr><td>有 <code>register_completion</code>，无 <code>save_account</code></td>
+      <td><span class="badge b-bad">开户被拒</span>（403 类）</td></tr>
+  <tr><td>有 <code>save_account</code>，无 <code>lease_vm</code></td>
+      <td><span class="badge b-warn">卡在激活 / 年龄核验</span></td></tr>
+  <tr><td>有 <code>lease_vm</code> + <code>vm/wake</code> + <code>&lt;vm-id&gt;.metaaivm.com</code></td>
+      <td><span class="badge b-ok">成功，VM 已就绪</span></td></tr>
+  <tr><td>只有 <code>send_otp</code></td><td><span class="badge b-warn">停在验证码</span></td></tr>
+</table>
+
+<h3>4.2 账号与 VM 数据</h3>
+<pre>PREFS=/data/data/com.facebook.aura/app_light_prefs/com.facebook.aura
+
+# 账号 ID
+adb -s 127.0.0.1:16416 shell "su -c 'cat $PREFS/device:user_ids'"
+
+# VM ID 列表（含 default 与历史）
+adb -s 127.0.0.1:16416 shell "su -c 'cat $PREFS/device:vm_ids'"
+
+# 该 VM 的认证与连接（JWT 里 env_id 就是 VM 标识）
+adb -s 127.0.0.1:16416 shell "su -c 'cat $PREFS/vm_&lt;uuid&gt;:vm_auth'"
+adb -s 127.0.0.1:16416 shell "su -c 'cat $PREFS/vm_&lt;uuid&gt;:gateway_connection'"</pre>
+
+<h3>4.3 本次成功样本（可作为对照基准）</h3>
+<div class="card">
+<dl class="kv">
+  <dt>账号 ID</dt><dd>1389959330877694</dd>
+  <dt>VM ID</dt><dd>74915500-120f-42e2-8e5a-5f32fb06ad5a</dd>
+  <dt>VM 域名</dt><dd>74915500-...metaaivm.com（资源拉取成功）</dd>
+  <dt>App device_id</dt><dd>2d793ce2-110a-4086-b4a3-035d5bccb171</dd>
+  <dt>MuMu android_id</dt><dd>36ffac810b1b2082</dd>
+  <dt>IMEI</dt><dd>867139053926687</dd>
+  <dt>MAC</dt><dd>08261BF272D2</dd>
+  <dt>机型</dt><dd>vivo S18 Pro / V2344A</dd>
+  <dt>出口 sid</dt><dd>mumu1a36ffac81</dd>
+  <dt>出口 IP</dt><dd>106.155.0.128（Shifter）</dd>
+</dl>
+</div>
+
+<h3>4.4 完整请求序列（本次实测，31 个）</h3>
+<pre>POST /hatch/auth/start
+POST /hatch/auth/send_otp
+POST /hatch/auth/confirm_otp
+POST /hatch/auth/register_completion        ← 带 attestation
+POST /hatch/auth/save_account               ← 拿凭据
+GET  /hatch/activation_statuses
+GET  /hatch/tos_status
+GET  /hatch/viewer/profile
+POST /hatch/auth/dbl_provision
+POST /hatch/auth/sso_account_info
+GET  /hatch/feature_invites/mine
+GET  /hatch/tos_status  ×2
+GET  /agreements/&lt;id&gt;/&lt;token&gt;
+POST /hatch/accept_tos                      ← 接受条款
+GET  /hatch/activation_statuses
+GET  /hatch/tos_status
+GET  /hatch/viewer/profile
+GET  /hatch/checkpoint/status
+GET  /hatch/sharing/recipients
+GET  /hatch/attribution/compliance_action
+POST /hatch/lease_vm                        ★ 租 VM
+POST /hatch/attribution/report_events
+POST /hatch/vm/wake                         ★★ 唤醒 VM
+GET  &lt;vm-id&gt;.metaaivm.com/.../hatch.jpg     ← VM 可用
+GET  /hatch/feedback/config
+GET  /hatch/subscription
+GET  &lt;vm-id&gt;.metaaivm.com/.../hatch_rgba_working_light.mp4</pre>
+
+<div class="callout ok">
+  <strong>注意 <code>POST /hatch/vm/wake</code></strong>：这是 P72-18 里我们自己想实现但没做的
+  「真实唤醒」。交给 App 后它是原生行为，不需要我们写。
+</div>
+
+<h2><span class="n">5</span>五个已踩过的坑（务必记住）</h2>
+
+<table>
+  <tr><th style="width:6%">#</th><th style="width:34%">现象</th><th style="width:60%">原因与做法</th></tr>
+  <tr><td>1</td><td><code>setting</code> 返回 <code>not handle cmd</code></td>
+      <td>参数写错。必须 <code>-k &lt;key&gt; -val &lt;value&gt;</code>，不是 <code>-sk/-sv</code></td></tr>
+  <tr><td>2</td><td><code>phone_manufacturer</code> 返回 <code>key not writable</code></td>
+      <td>只读键，跳过即可，不影响身份轮换</td></tr>
+  <tr><td>3</td><td>IMEI 改了但 App 仍报旧机型/旧 IMEI</td>
+      <td><code>simulation.imei</code> 与 <code>setting.phone_imei</code> 是两处，都要写</td></tr>
+  <tr><td>4</td><td>实例重启后 18081 连不上</td>
+      <td><code>adb forward</code> 丢失，需重建 <code>tcp:18081 tcp:18081</code></td></tr>
+  <tr><td>5</td><td>设备出口返回 <code>HTTP 400 Bad Request</code></td>
+      <td>sid 含连字符。只用字母数字，如 <code>mumu1a36ffac81</code></td></tr>
+</table>
+
+<h2><span class="n">6</span>相关文件与工具</h2>
+
+<table>
+  <tr><th style="width:44%">路径</th><th style="width:56%">用途</th></tr>
+  <tr><td><code>tools/mumu_prepare.py</code></td><td>一键执行 0.1–0.5（本手册对应工具）</td></tr>
+  <tr><td><code>tools/clear_account_state.py</code></td><td>只做 0.2（备份 + 清账号/VM 数据）</td></tr>
+  <tr><td><code>tools/mumu_device_rotate.py</code></td><td>只做 0.1（generate / apply / verify / reset-app）</td></tr>
+  <tr><td><code>core/shifter_forwarder.py</code></td><td>设备出口转发器（由后端进程托管，18900）</td></tr>
+  <tr><td><code>outputs/shifter-session.txt</code></td><td>当前实例的 sid</td></tr>
+  <tr><td><code>outputs/device-reset/&lt;ts&gt;/prefs-before.tar</code></td><td>每次 0.2 的 prefs 备份</td></tr>
+  <tr><td><code>docs/76-Muse注册流程与分工.html</code></td><td>分工矩阵与异常分支判定</td></tr>
+  <tr><td><code>docs/76-1-Muse注册架构图.html</code></td><td>分层架构图</td></tr>
+</table>
+
+<footer>
+  数据来源：2026-12-08 22:20–22:24 实测（MuMu 实例 1、logcat <code>LSPTEST</code>、
+  模块 <code>/shapes</code>、设备 prefs、后端转发器日志）。<br>
+  本手册对应 P76 阶段 0 的 0.1–0.5；阶段 1–5（邮箱、资料、注册、激活、回收）仍由人工在 App 内完成。
+</footer>
+
+</div>
+</body>
+</html>
