@@ -55,7 +55,7 @@
 
 | 模拟器现场安装版本 | §49已读取：18.0.0.8.161、1062301896 | 安装包、内嵌原包和模块哈希均与审计材料一致；模块运行时版本接口仍缺失 |
 
-完整身份、哈希、路径见 [实际 APK 提取报告](reviews/2026-12-08-Muse实际APK设备信息提取.md)。原包输出在 `outputs/muse-device-audit-20261208/origin-jadx/sources/`，smali 在同目录 `origin-smali/`，模块在 `module-jadx/sources/`。
+完整身份、哈希、路径见 [实际 APK 提取报告](reviews/00-汇总.md)。原包输出在 `outputs/muse-device-audit-20261208/origin-jadx/sources/`，smali 在同目录 `origin-smali/`，模块在 `module-jadx/sources/`。
 
 JADX 原包有 747 个错误，选中设备文件中也有未反编译方法。Java 输出用于定位，关键分支以同版 smali 交叉核对；不宣称 native 层已全部还原。现场安装包与证据版本不一致时，先重新建立对应关系。
 
@@ -65,7 +65,7 @@ JADX 原包有 747 个错误，选中设备文件中也有未反编译方法。J
 
 ## 3. P67—P71 的最终采纳与修正
 
-结合 [P67—P70 审计复核 R01—R11](reviews/2026-12-08-P67-P70-审计复核.md) 和目标 APK，统一如下。
+结合 [P67—P70 审计复核 R01—R11](reviews/00-汇总.md) 和目标 APK，统一如下。
 
 | 来源 | 保留的目标 | 必须纠正的实施方式 |
 

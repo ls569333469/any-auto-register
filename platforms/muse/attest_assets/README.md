@@ -35,5 +35,5 @@ Muse App 在模拟器上产生的正是 Software 链，所以这条路径与真�
 ## 校验
 
 `intermediate.key.pem` 的公钥参数与 `intermediate.pem` 的公钥一致；
-`intermediate.pem` 的签名由 `root.pem` 验证通过。单测 `test_muse_attestation_local.py`
+`intermediate.pem` 的签名由 `root.pem` 验证通过。单测 `test_muse_attestation_local.py`（测试目录已于 2026-12-14 清理）
 覆盖这两项检查，防止资产被替换。

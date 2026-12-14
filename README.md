@@ -413,7 +413,7 @@ services/turnstile_solver/solver.log
 | 无头服务器 | `Dockerfile.server` + `docker-compose.server.yml` | 约 1.1GB | 只跑 Web UI 与 ChatGPT/iCloud 注册，不装浏览器栈 |
 
 ChatGPT 切到纯协议后两个平台都不用浏览器，服务器部署推荐用无头版，详见
-[docs/SERVER_DEPLOY.md](docs/SERVER_DEPLOY.md)（含反向代理配置和**必须先设登录密码**的说明）。
+`docs/SERVER_DEPLOY.md`（该文档已随服务器部署主题一并移除）（含反向代理配置和**必须先设登录密码**的说明）。
 
 以下是完整版的部署内容：
 

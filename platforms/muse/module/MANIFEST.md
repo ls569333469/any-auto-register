@@ -43,4 +43,6 @@
 
 - `outputs/mitm/nmod2.log`：采集原始日志
 - `outputs/mitm/analytics-full.bin`：解压后的 thrift 批次
-- `tools/parse_analytics.py` / `tools/parse_analytics_events.py`：提取与归类脚本
+- 提取与归类脚本原为 `tools/parse_analytics.py` / `tools/parse_analytics_events.py`，
+  2026-12-14 清理时删除（一次性分析脚本，可从 git 历史取回）；
+  采集本身由模块的 `dumpBody`/`dumpResponse` 完成，不依赖它们
